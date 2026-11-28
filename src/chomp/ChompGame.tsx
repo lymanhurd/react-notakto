@@ -299,7 +299,7 @@ export default function ChompGame() {
           <li>On a full rectangle the <strong>first player can always win</strong>. If the second player had a winning plan, the first player could steal it by eating just the top right square, since any reply would leave a board the first player could have made in one bite. This proves a winning move exists without saying what it is!</li>
           <li>On a <strong>square</strong> board, eat everything except the bottom row and left column. That leaves an L with two equal arms. Then copy each of your opponent's bites on the other arm.</li>
           <li>On a board with <strong>two rows</strong>, try to keep the bottom row exactly one square longer than the top row.</li>
-          <li>Three rows were solved by a high school student, and for four or more rows nobody knows a simple rule. The computer simply searches every position it could reach.</li>
+          <li>Two rows have a simple rule (above). For three or more rows, nobody knows one. The computer simply searches every position it could reach.</li>
           <li>On the 4 × 7 bar, start by eating the 2 × 4 block in the upper right, leaving (3, 3, 7, 7). Turn on <strong>Show position label</strong> to follow along with the lookup table.</li>
         </ul>
       </section>
