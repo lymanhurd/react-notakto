@@ -82,6 +82,7 @@ export default defineConfig({
         progress: resolve(__dirname, 'progress/index.html'),
         daily: resolve(__dirname, 'daily/index.html'),
         chomp: resolve(__dirname, 'chomp/index.html'),
+        sum: resolve(__dirname, 'sum/index.html'),
       },
     },
   },

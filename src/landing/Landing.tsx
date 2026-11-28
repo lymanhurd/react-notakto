@@ -70,6 +70,22 @@ const Landing = () => (
               </li>
             ))}
             <li>
+              <a className="game-card" href="/sum/">
+                <h3>Game Sums</h3>
+                <p>
+                  Play two games side by side, moving in one of them each turn. A tracker shows each game's nimber
+                  and their Nim sum, the key to the Grand Tournament.
+                </p>
+                <ul className="tags">
+                  <li>vs. computer</li>
+                  <li>Mix and match</li>
+                </ul>
+                <span className="play">
+                  Play <span aria-hidden="true">→</span>
+                </span>
+              </a>
+            </li>
+            <li>
               <div className="game-card coming-soon">
                 <h3>More coming soon</h3>
                 <p>New games will appear here as they're added.</p>

@@ -14,6 +14,7 @@ import Progress from './progress/Progress'
 import Privacy from './privacy/Privacy'
 import About from './about/About'
 import Landing from './landing/Landing'
+import SumGame from './sum/SumGame'
 
 afterEach(() => {
   cleanup()
@@ -47,6 +48,7 @@ const pages: [string, () => ReactElement][] = [
   ['Privacy', () => <Privacy />],
   ['About', () => <About />],
   ['Landing', () => <Landing />],
+  ['Game Sums', () => <SumGame />],
 ]
 
 describe('accessibility (axe-core)', () => {

@@ -1,0 +1,152 @@
+/* Game Sums: several games side by side, plus the nimber tracker.
+   Each board reuses its own game's styles (imported in main.tsx). */
+
+.sum-intro {
+  max-width: 68ch;
+  margin: 0 0 14px;
+}
+
+.sum-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.sum-slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.sum-slot legend {
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0 4px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sum-pick select {
+  min-height: 36px;
+  padding: 4px 8px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.sum-add {
+  align-self: center;
+}
+
+.sum-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sum-part {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.sum-part-title {
+  margin: 0 0 2px;
+  font-size: 1.1rem;
+}
+
+.sum-part-name {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 8px;
+  font-size: 0.85rem;
+  color: var(--surface);
+  background: var(--accent);
+  border-radius: 999px;
+  vertical-align: 2px;
+}
+
+.sum-how {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* The boards sit inside the part's card, so they drop their own card styling. */
+.sum-part .sum-board.nim-board,
+.sum-part .sum-board.wy-piles {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.sum-part .board-description {
+  margin: 0;
+}
+
+.sum-part .strip-scroll {
+  overflow-x: auto;
+}
+
+.sum-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.sum-table th,
+.sum-table td {
+  padding: 6px 4px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.sum-table thead th {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.sum-table-sub {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.sum-value {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.sum-table td.no-reach {
+  color: var(--muted);
+}
+
+.sum-total {
+  margin: 10px 0 4px;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sum-total strong {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+}
+
+.sum-links {
+  font-size: 0.9rem;
+}
