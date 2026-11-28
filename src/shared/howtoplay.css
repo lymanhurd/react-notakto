@@ -1,0 +1,520 @@
+/* "How to play" button, first-visit invitation and the animated run-through dialog. */
+
+.page-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.page-top .back-link {
+  margin-bottom: 0;
+}
+
+.howto-button {
+  min-height: 36px;
+  padding: 4px 14px;
+  font-size: 0.9rem;
+}
+
+.howto-invite {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  animation: howto-in 0.35s ease-out both;
+}
+
+.howto-invite p {
+  margin: 0;
+}
+
+.howto-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@keyframes howto-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- Dialog ---------------------------------------------------- */
+
+.howto-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Fallback placement where <dialog> has no top layer. */
+.howto-dialog[open]:not(:modal) {
+  position: fixed;
+  inset: 16px 0 auto;
+  margin: 0 auto;
+  z-index: 1000;
+}
+
+.howto-dialog::backdrop {
+  background: rgba(16, 22, 42, 0.55);
+}
+
+.howto-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.howto-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.howto-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: -6px -8px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.howto-close:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.howto-close:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.howto-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 210px;
+  margin: 12px 0 10px;
+  padding: 34px 12px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.howto-who {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.howto-who.computer {
+  background: var(--muted);
+  color: var(--surface);
+}
+
+.howto-scene {
+  animation: howto-in 0.3s ease-out both;
+}
+
+.howto-caption {
+  min-height: 4.5em;
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+
+.howto-progress {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.howto-progress span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.howto-progress .done {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.howto-progress .on {
+  background: var(--accent);
+}
+
+.howto-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.howto-count {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- Scenes ---------------------------------------------------- */
+
+/* Pieces in this step's move wait a beat, glow, then go. */
+@keyframes tw-go {
+  0%, 30% { opacity: 1; transform: none; box-shadow: 0 0 0 0 var(--last); }
+  50% { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 4px var(--last); }
+  100% { opacity: 0; transform: scale(0.4); box-shadow: 0 0 0 4px var(--last); }
+}
+
+.tw-rows {
+  display: grid;
+  gap: 10px;
+}
+
+.tw-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tw-row-label {
+  width: 4.2em;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tw-stones {
+  display: flex;
+  gap: 6px;
+  min-height: 28px;
+  align-items: center;
+}
+
+.tw-stone {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.tw-going {
+  animation: tw-go 1.6s ease-in-out both;
+  animation-delay: calc(var(--i, 0) * 60ms + 300ms);
+}
+
+.tw-empty {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+/* Silver Dollar strip */
+.tw-strip {
+  --cell: 40px;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.tw-star {
+  width: var(--cell);
+  text-align: center;
+  font-size: 1.6rem;
+  color: var(--brand-gold);
+}
+
+.tw-square {
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  background: var(--surface);
+  border: 1.5px solid var(--grid);
+  border-radius: 6px;
+}
+
+.tw-coin {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f3f4f7, #9aa1ad);
+  border: 2px solid #6d7480;
+}
+
+@keyframes tw-slide {
+  0%, 25% { transform: translateX(calc(var(--d) * (var(--cell) + 3px))); box-shadow: 0 0 0 3px var(--last); }
+  85% { box-shadow: 0 0 0 3px var(--last); }
+  100% { transform: none; box-shadow: none; }
+}
+
+.tw-sliding {
+  animation: tw-slide 1.8s ease-in-out both;
+}
+
+/* Grundy groups */
+.tw-groups {
+  display: flex;
+  gap: 26px;
+}
+
+.tw-group {
+  display: flex;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.tw-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+
+@keyframes tw-split {
+  0%, 30% { margin-left: -27px; box-shadow: 0 0 0 0 var(--last); }
+  60% { box-shadow: -4px 0 0 0 var(--last); }
+  100% { margin-left: 0; box-shadow: none; }
+}
+
+.tw-splitting {
+  animation: tw-split 1.6s ease-in-out both;
+}
+
+/* Kayles pins */
+.tw-pins {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  height: 80px;
+}
+
+.tw-pin {
+  width: 22px;
+  height: 64px;
+  border-radius: 11px 11px 6px 6px;
+  background: linear-gradient(var(--surface) 0 22%, var(--last) 22% 32%, var(--surface) 32%);
+  border: 2px solid var(--grid);
+  transform-origin: 50% 100%;
+}
+
+.tw-down {
+  opacity: 0.2;
+  transform: rotate(80deg) translateY(4px);
+}
+
+@keyframes tw-knock {
+  0%, 35% { transform: none; opacity: 1; }
+  100% { transform: rotate(80deg) translateY(4px); opacity: 0.2; }
+}
+
+.tw-knocking {
+  animation: tw-knock 1.4s ease-in both;
+}
+
+/* Chomp */
+.tw-chomp {
+  display: grid;
+  grid-template-columns: repeat(var(--w), 44px);
+  gap: 3px;
+}
+
+.tw-choc {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 4px;
+  background: #7a4a2b;
+  box-shadow: inset 0 0 0 3px #915c39;
+  color: #fff;
+  font-weight: 700;
+}
+
+.tw-choc.tw-gone {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--border);
+}
+
+.tw-poison {
+  background: #4b2c18;
+}
+
+.tw-eating {
+  animation: tw-go 1.6s ease-in-out both;
+}
+
+.tw-bite {
+  outline: 3px solid var(--last);
+  outline-offset: 1px;
+}
+
+/* NoTakTo */
+.tw-ttt {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  grid-template-rows: repeat(3, 48px);
+  background: var(--grid);
+  gap: 3px;
+  border-radius: 4px;
+}
+
+.tw-cell {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--mark);
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+}
+
+.tw-cell.tw-line {
+  background: var(--last-soft);
+}
+
+.tw-cell.tw-line b {
+  color: var(--last-text);
+}
+
+.tw-ttt.tw-dead .tw-cell:not(.tw-line) {
+  opacity: 0.55;
+}
+
+@keyframes tw-pop {
+  0%, 30% { opacity: 0; transform: scale(0.3); }
+  70% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 1; transform: none; }
+}
+
+.tw-new {
+  display: inline-block;
+  color: var(--last-text);
+  animation: tw-pop 1s ease-out both;
+}
+
+/* Wythoff grid */
+.tw-grid {
+  --cell: 22px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--cell));
+  gap: 2px;
+}
+
+.tw-sq {
+  height: var(--cell);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.tw-sq.tw-path {
+  background: var(--accent-soft);
+}
+
+.tw-sq.tw-corner {
+  background: var(--brand-gold);
+}
+
+.tw-marker {
+  --step: calc(var(--cell) + 2px);
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: 50%;
+  background: var(--last);
+  box-shadow: 0 0 0 3px var(--surface);
+  transform: translate(calc(var(--x) * var(--step)), calc(var(--y) * var(--step) * -1));
+  animation: tw-walk 3.4s ease-in-out both;
+}
+
+@keyframes tw-walk {
+  0%, 12% { transform: translate(calc(var(--x0) * var(--step)), calc(var(--y0) * var(--step) * -1)); }
+  37%, 45% { transform: translate(calc(var(--x1) * var(--step)), calc(var(--y1) * var(--step) * -1)); }
+  70%, 78% { transform: translate(calc(var(--x2) * var(--step)), calc(var(--y2) * var(--step) * -1)); }
+  100% { transform: translate(calc(var(--x) * var(--step)), calc(var(--y) * var(--step) * -1)); }
+}
+
+@media (max-width: 480px) {
+  .howto-dialog {
+    padding: 14px 14px 12px;
+  }
+
+  .tw-strip {
+    --cell: 32px;
+  }
+
+  .tw-coin {
+    width: 24px;
+    height: 24px;
+  }
+
+  .tw-stone {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Reduced motion: nothing moves. Pieces about to move are outlined, then the next step shows the result. */
+@media (prefers-reduced-motion: reduce) {
+  .howto-invite,
+  .howto-scene,
+  .tw-going,
+  .tw-eating,
+  .tw-sliding,
+  .tw-splitting,
+  .tw-knocking,
+  .tw-new,
+  .tw-marker {
+    animation: none;
+  }
+
+  .tw-going,
+  .tw-eating,
+  .tw-knocking {
+    opacity: 0.45;
+    box-shadow: 0 0 0 3px var(--last);
+  }
+
+  .tw-sliding,
+  .tw-new {
+    box-shadow: 0 0 0 3px var(--last);
+  }
+}

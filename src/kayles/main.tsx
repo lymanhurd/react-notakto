@@ -5,6 +5,7 @@ import '../shared/play.css';
 import './kayles.css';
 import KaylesGame from './KaylesGame';
 import SiteFooter from '../shared/SiteFooter';
+import HowToPlay from '../shared/HowToPlay';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Failed to find root element');
@@ -12,7 +13,10 @@ if (!rootElement) throw new Error('Failed to find root element');
 createRoot(rootElement).render(
   <StrictMode>
     <div className="page">
-      <nav aria-label="Home"><a className="back-link" href="/">← Lyman's Logic Games</a></nav>
+      <div className="page-top">
+        <nav aria-label="Home"><a className="back-link" href="/">← Lyman's Logic Games</a></nav>
+        <HowToPlay game="kayles" />
+      </div>
       <main id="main">
         <KaylesGame />
       </main>
