@@ -18,7 +18,20 @@ declare global {
   }
 }
 
+/** Window event fired when a game (or the Daily Challenge) is finished on this page. */
+export const GAME_FINISHED = 'llg-game-finished';
+
+/** Events that mean the player finished a game (a quit doesn't count). */
+const FINISHING = new Set(['game-end', 'daily-solved', 'daily-revealed']);
+
 export function track(event: string, data?: EventData): void {
+  if (FINISHING.has(event) && !data?.quit) {
+    try {
+      window.dispatchEvent(new Event(GAME_FINISHED));
+    } catch {
+      // No window (tests without a DOM): nothing is listening anyway.
+    }
+  }
   try {
     window.umami?.track(event, data);
   } catch {

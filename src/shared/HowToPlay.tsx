@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WALKTHROUGHS } from './walkthroughs';
 import type { Walkthrough } from './walkthroughs';
-import { track } from './analytics';
+import { GAME_FINISHED, track } from './analytics';
 import { load, save } from './storage';
 import './howtoplay.css';
 
@@ -168,6 +168,13 @@ export default function HowToPlay({ game }: { game: string }) {
   useEffect(() => {
     if (invite) markSeen(game);
   }, [invite, game]);
+  // Finishing a game shows the player knows the rules: the invitation goes away.
+  useEffect(() => {
+    if (!invite) return;
+    const hide = () => setInvite(false);
+    window.addEventListener(GAME_FINISHED, hide);
+    return () => window.removeEventListener(GAME_FINISHED, hide);
+  }, [invite]);
   const returnTo = useRef<HTMLElement | null>(null);
 
   const show = useCallback((source: 'invite' | 'button') => {

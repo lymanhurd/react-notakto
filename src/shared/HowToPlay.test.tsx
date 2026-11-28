@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import HowToPlay, { SEEN_KEY, STEP_MS } from './HowToPlay'
 import { WALKTHROUGHS } from './walkthroughs'
+import { trackGameEnd } from './analytics'
 
 afterEach(() => {
   cleanup()
@@ -26,6 +27,14 @@ describe('HowToPlay', () => {
     localStorage.setItem('chompStats', JSON.stringify({ humanWins: 1, computerWins: 0 }))
     render(<HowToPlay game="chomp" />)
     expect(screen.queryByText(/New to Chomp\?/)).not.toBeInTheDocument()
+  })
+
+  it('hides the invitation once a game is finished, but not after a quit', () => {
+    render(<HowToPlay game="silver" />)
+    act(() => trackGameEnd('silver', 'computer', true))
+    expect(screen.getByText(/New to Silver Dollar Game\?/)).toBeInTheDocument()
+    act(() => trackGameEnd('silver', 'human'))
+    expect(screen.queryByText(/New to Silver Dollar Game\?/)).not.toBeInTheDocument()
   })
 
   it('"No thanks" hides the invitation without opening the walkthrough', async () => {
