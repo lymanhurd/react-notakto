@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useDisplayZoom } from './shared/displayZoom';
 import { Button } from "react-bootstrap";
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './shared/theme.css';
@@ -58,10 +59,11 @@ function themeColor(el: Element, name: string, fallback: string): string {
 }
 
 /** Size the canvas backing store for the screen's pixel density so lines stay crisp. */
-function prepareCanvas(c: HTMLCanvasElement): CanvasRenderingContext2D | null {
+function prepareCanvas(c: HTMLCanvasElement, zoom = 1): CanvasRenderingContext2D | null {
   const ctx = c.getContext('2d');
   if (!ctx) return null;
-  const dpr = window.devicePixelRatio || 1;
+  // Display mode enlarges the page with CSS zoom: draw at that size too, so it isn't blurry.
+  const dpr = (window.devicePixelRatio || 1) * zoom;
   const px = Math.round(CANVAS_SIZE * dpr);
   if (c.width !== px) {
     c.width = px;
@@ -216,12 +218,13 @@ function Board({ contents, className, index, total, dead = false, locked = false
   const squareRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [active, setActive] = useState(() => Math.max(0, contents.indexOf('-')));
   const dark = useColorScheme();
+  const zoom = useDisplayZoom();
   const hintKey = hints.join(',');
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = prepareCanvas(canvas);
+    const ctx = prepareCanvas(canvas, zoom);
     if (!ctx) return;
     drawBoard(canvas, ctx);
     const mark = themeColor(canvas, '--mark', '#2b4c9b');
@@ -237,7 +240,7 @@ function Board({ contents, className, index, total, dead = false, locked = false
     hints.forEach(sq => drawHintX(ctx, sq, hintColor));
     // hintKey stands in for the hints array, which is a new object each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contents, dark, hintKey]);
+  }, [contents, dark, hintKey, zoom]);
 
   function onKeyDown(e: React.KeyboardEvent) {
     const row = Math.floor(active / 3);

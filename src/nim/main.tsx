@@ -6,6 +6,7 @@ import './nim.css';
 import NimGame from './NimGame';
 import SiteFooter from '../shared/SiteFooter';
 import HowToPlay from '../shared/HowToPlay';
+import DisplayMode from '../shared/DisplayMode';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Failed to find root element');
@@ -15,6 +16,7 @@ createRoot(rootElement).render(
     <div className="page">
       <div className="page-top">
         <nav aria-label="Home"><a className="back-link" href="/">← Lyman's Logic Games</a></nav>
+        <DisplayMode game="nim" />
         <HowToPlay game="nim" />
       </div>
       <main id="main">

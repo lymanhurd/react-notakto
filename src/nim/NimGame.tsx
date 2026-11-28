@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   applyMove,
   clusters,
@@ -292,9 +292,14 @@ export default function NimGame({ misere = false }: { misere?: boolean }) {
     if (parsed) chooseBoard(parsed);
   }
 
+  const selectionRef = useRef(selection);
+  useEffect(() => { selectionRef.current = selection; });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelection(null);
+      if (e.key !== 'Escape' || selectionRef.current === null) return;
+      // Mark Esc as used, so it drops the selection without also leaving display mode.
+      e.preventDefault();
+      setSelection(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

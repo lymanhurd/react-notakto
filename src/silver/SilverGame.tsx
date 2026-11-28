@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   applyMove,
   computerMove,
@@ -83,9 +83,14 @@ export default function SilverGame() {
   const [hover, setHover] = useState<number | null>(null);
   const [hint, setHint] = useState<Move | 'balanced' | null>(null);
 
+  const selectedRef = useRef(selected);
+  useEffect(() => { selectedRef.current = selected; });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelected(null);
+      if (e.key !== 'Escape' || selectedRef.current === null) return;
+      // Mark Esc as used, so it drops the selection without also leaving display mode.
+      e.preventDefault();
+      setSelected(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

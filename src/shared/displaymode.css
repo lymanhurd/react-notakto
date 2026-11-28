@@ -1,0 +1,84 @@
+/* Display mode: just the game, scaled up to fill the window for a classroom projector. */
+
+.page-top .display-mode-button {
+  margin-left: auto;
+}
+
+.display-mode-button {
+  min-height: 36px;
+  padding: 4px 14px;
+  font-size: 0.9rem;
+}
+
+/* The page is drawn at its usual desktop width, then DisplayMode.tsx scales it (CSS zoom) to fit. */
+html.display-mode .page {
+  width: 960px;
+  max-width: none;
+  padding: 12px 16px;
+}
+
+@media (max-width: 767px) {
+  html.display-mode .page {
+    width: auto;
+  }
+}
+
+/* Everything that isn't the board or its controls: the teacher does the explaining. */
+html.display-mode .page-top,
+html.display-mode .site-footer,
+html.display-mode .store-note,
+html.display-mode .rules-card,
+html.display-mode .next-game,
+html.display-mode .next-challenge,
+html.display-mode .new-badges-wrap,
+html.display-mode .daily-rules,
+html.display-mode .daily-note,
+html.display-mode .daily-practice,
+html.display-mode .copy-link {
+  display: none !important;
+}
+
+html.display-mode .game-header {
+  margin-top: 0;
+}
+
+/* Exit and full-screen controls, kept small and out of the way in the top corner. */
+.display-bar {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 1000;
+  display: flex;
+  gap: 8px;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+.display-bar:hover,
+.display-bar:focus-within {
+  opacity: 1;
+}
+
+.display-bar .btn-theme {
+  min-height: 32px;
+  padding: 2px 12px;
+  font-size: 0.85rem;
+  background: var(--surface, var(--bg));
+}
+
+.display-bar kbd {
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-family: inherit;
+  color: var(--muted);
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .display-bar {
+    transition: none;
+  }
+}
