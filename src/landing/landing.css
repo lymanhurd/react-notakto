@@ -276,58 +276,33 @@ a.game-card:hover .play span {
   margin: 0 0 18px;
 }
 
-/* ---- About ---------------------------------------------------- */
+/* ---- Work-in-progress note ----------------------------------- */
 
-.about {
-  margin-top: 48px;
-  scroll-margin-top: 16px;
-}
-
-.about-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: 24px 32px;
-  align-items: start;
-}
-
-.about-body p {
-  margin: 0 0 14px;
-  max-width: 68ch;
-}
-
-.about-facts {
-  list-style: none;
-  margin: 0;
-  padding: 18px 20px;
+.wip-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 32px;
+  padding: 14px 20px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-top: 4px solid var(--brand-orange);
+  border-left: 5px solid var(--brand-gold);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
 }
 
-.about-facts li {
-  padding: 8px 0;
-  color: var(--muted);
-  font-size: 0.95rem;
+.wip-note p {
+  margin: 0;
 }
 
-.about-facts li + li {
-  border-top: 1px solid var(--border);
+/* ---- About teaser --------------------------------------------- */
+
+.about-teaser {
+  margin-top: 48px;
 }
 
-.about-facts strong {
-  display: block;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.05rem;
-}
-
-@media (max-width: 720px) {
-  .about-grid {
-    grid-template-columns: 1fr;
-  }
+.about-teaser p {
+  max-width: 68ch;
 }
 
 /* ---- Contact -------------------------------------------------- */

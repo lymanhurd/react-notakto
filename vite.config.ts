@@ -78,6 +78,7 @@ export default defineConfig({
         wythoff: resolve(__dirname, 'wythoff/index.html'),
         misere: resolve(__dirname, 'misere-nim/index.html'),
         privacy: resolve(__dirname, 'privacy/index.html'),
+        about: resolve(__dirname, 'about/index.html'),
         progress: resolve(__dirname, 'progress/index.html'),
         daily: resolve(__dirname, 'daily/index.html'),
         chomp: resolve(__dirname, 'chomp/index.html'),

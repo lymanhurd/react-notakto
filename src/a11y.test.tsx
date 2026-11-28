@@ -12,6 +12,7 @@ import GrundyGame from './grundy/GrundyGame'
 import DailyChallenge from './daily/DailyChallenge'
 import Progress from './progress/Progress'
 import Privacy from './privacy/Privacy'
+import About from './about/About'
 import Landing from './landing/Landing'
 
 afterEach(() => {
@@ -44,6 +45,7 @@ const pages: [string, () => ReactElement][] = [
   ['Daily Challenge', () => <DailyChallenge />],
   ['Progress', () => <Progress />],
   ['Privacy', () => <Privacy />],
+  ['About', () => <About />],
   ['Landing', () => <Landing />],
 ]
 

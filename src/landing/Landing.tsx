@@ -12,7 +12,7 @@ const Landing = () => (
       <div className="brand-inner">
         <nav className="brand-nav" aria-label="Site">
           <a href="#games">Games</a>
-          <a href="#about">About</a>
+          <a href="/about/">About</a>
           <a href="#contact">Contact</a>
           <a href={STORE_URL} target="_blank" rel="noopener" {...storeClickAttrs('home-nav')}>
             Store <span aria-hidden="true">↗</span>
@@ -39,6 +39,13 @@ const Landing = () => (
     <div className="page landing">
       <main>
         <Welcome />
+        <aside className="wip-note" aria-label="Site news">
+          <p>
+            <strong>This site is a work in progress.</strong> More explanation tying the games together is on the
+            way, and maybe a new game or two, so check back often.
+          </p>
+          <a href="/about/">What's planned</a>
+        </aside>
         <DailyTeaser />
         <section id="games" aria-labelledby="games-heading">
           <p className="eyebrow">Play free, right in your browser</p>
@@ -86,44 +93,14 @@ const Landing = () => (
           </a>
         </section>
 
-        <section id="about" className="about" aria-labelledby="about-heading">
+        <section className="about-teaser" aria-labelledby="about-heading">
           <p className="eyebrow">About</p>
-          <h2 id="about-heading" className="section-heading">Hi, I'm Lyman Hurd</h2>
-          <div className="about-grid">
-            <div className="about-body">
-              <p>
-                I'm a mathematician, software architect and longtime enrichment educator who loves turning deep
-                mathematical ideas into playable games and visual puzzles. I've taught hands-on workshops to middle
-                and high school students through the <a href="https://esp.mit.edu/" target="_blank" rel="noopener"><strong>MIT Educational Studies Program</strong></a> (Splash,
-                Spark, Cascade and HSSP) and <strong>Google Tech Day</strong>, and spent three summers mentoring
-                high school researchers at the <a href="https://education.wolfram.com/summer-research-high-school/" target="_blank" rel="noopener"><strong>Wolfram Summer Research Program</strong></a>.
-              </p>
-              <p>
-                My teaching philosophy is <strong>“play first, formalize second.”</strong> Whether students are
-                exploring Nim, NoTakTo, Kayles, Grundy's Game or Chomp, they start by playing and spotting patterns
-                before they meet any heavy notation. The best moment is watching a student go from guessing moves
-                to discovering the hidden symmetry behind a game, and realizing they can beat the computer every
-                single time.
-              </p>
-              <p>
-                Outside the classroom, I was a postdoctoral researcher in chaotic dynamical systems and cellular
-                automata at the University of Maryland, then spent more than three decades as a research scientist
-                and software engineer, including nearly nine years at Google/YouTube. I'm the author of{' '}
-                <em>Fractal Image Compression</em> and an inventor on five U.S. patents. I live in Concord, New
-                Hampshire, and when I'm not designing math games I enjoy aviation.
-              </p>
-            </div>
-            <ul className="about-facts">
-              <li><strong>Ph.D. in Mathematics</strong> Princeton University</li>
-              <li><strong>B.S. in Mathematics</strong> MIT</li>
-              <li><strong>Postdoctoral Fellow</strong> University of Maryland</li>
-              <li>
-                <strong>Teaching</strong>{' '}
-                <a href="https://esp.mit.edu/" target="_blank" rel="noopener">MIT ESP</a> · Google Tech Day ·{' '}
-                <a href="https://education.wolfram.com/summer-research-high-school/" target="_blank" rel="noopener">Wolfram Summer Research Program</a>
-              </li>
-            </ul>
-          </div>
+          <h2 id="about-heading" className="section-heading">The class behind the games</h2>
+          <p>
+            These games form the arc of <strong>The Mathematics of Games</strong>, a class I've taught for students
+            in the MIT Educational Studies Program and at the Wolfram Summer Research Program.{' '}
+            <a href="/about/">Read more about me and the class</a>.
+          </p>
         </section>
 
         <section id="contact" className="contact" aria-labelledby="contact-heading">
