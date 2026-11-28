@@ -150,3 +150,9 @@
 .sum-links {
   font-size: 0.9rem;
 }
+
+/* Display mode (projector): keep the boards and tracker, drop the explanation. */
+html.display-mode .sum-intro,
+html.display-mode .sum-how {
+  display: none;
+}

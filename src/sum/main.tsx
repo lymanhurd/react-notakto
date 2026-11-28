@@ -11,6 +11,7 @@ import '../wythoff/wythoff.css';
 import './sum.css';
 import SumGame from './SumGame';
 import SiteFooter from '../shared/SiteFooter';
+import DisplayMode from '../shared/DisplayMode';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Failed to find root element');
@@ -20,6 +21,7 @@ createRoot(rootElement).render(
     <div className="page">
       <div className="page-top">
         <nav aria-label="Home"><a className="back-link" href="/">← Lyman's Logic Games</a></nav>
+        <DisplayMode game="sum" />
       </div>
       <main id="main">
         <SumGame />
