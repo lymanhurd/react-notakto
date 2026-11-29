@@ -99,3 +99,37 @@ describe('badge shelf', () => {
     expect(screen.getByRole('heading', { name: 'Badges' })).toBeDefined()
   })
 })
+
+describe('badge analytics', () => {
+  afterEach(() => { delete window.umami })
+
+  it('sends one Umami event per newly earned badge, with the game and a running total', () => {
+    const trackSpy = vi.fn()
+    window.umami = { track: trackSpy }
+    localStorage.setItem(BADGES_KEY, JSON.stringify({ 'daily-first': '2026-11-20' }))
+    localStorage.setItem('dailyChallenge', JSON.stringify({
+      days: { '2026-11-20': { tries: 1, solved: true, revealed: false } }, streak: 1, best: 1, lastSolved: '2026-11-20',
+    }))
+    localStorage.setItem('nimStats', JSON.stringify({ humanWins: 1, computerWins: 0, cleanWins: 1 }))
+    syncBadges('2026-11-29')
+    const badgeCalls = trackSpy.mock.calls.filter(c => c[0] === 'badge-earned').map(c => c[1])
+    expect(badgeCalls).toEqual([
+      { badge: 'nim-learner', title: 'Learner', game: 'nim', group: 'game', total: 2 },
+      { badge: 'nim-strategist', title: 'Strategist', game: 'nim', group: 'game', total: 3 },
+    ])
+    trackSpy.mockReset()
+    syncBadges('2026-11-30')
+    expect(trackSpy).not.toHaveBeenCalled()
+  })
+
+  it('tags Daily Challenge badges with "daily"', () => {
+    const trackSpy = vi.fn()
+    window.umami = { track: trackSpy }
+    localStorage.setItem('dailyChallenge', JSON.stringify({
+      days: { '2026-11-20': { tries: 1, solved: true, revealed: false } }, streak: 1, best: 1, lastSolved: '2026-11-20',
+    }))
+    syncBadges('2026-11-29')
+    expect(trackSpy).toHaveBeenCalledWith('badge-earned',
+      { badge: 'daily-first', title: 'First Puzzle', game: 'daily', group: 'daily', total: 1 })
+  })
+})

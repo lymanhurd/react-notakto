@@ -1,5 +1,7 @@
 // Badges, worked out from what the site already saves in this browser: each game's
-// score and the Daily Challenge record. Nothing is sent anywhere.
+// score and the Daily Challenge record. When a badge is first earned, an anonymous
+// "badge-earned" count goes to Umami (which badge, which game, how many so far),
+// so we can see how far players get. No name or other personal data is sent.
 //
 // The only thing badges add to localStorage is the date each one was first seen
 // (under "badges"), so a game can say "New badge!" the moment one is earned.
@@ -7,6 +9,7 @@
 import { games } from '../landing/games';
 import { readRecord } from './player';
 import { load, save } from './storage';
+import { track } from './analytics';
 import { dateKey, loadDaily, puzzleFor } from '../daily/logic';
 import type { Kind } from '../daily/logic';
 
@@ -25,6 +28,8 @@ export interface Badge {
   group: BadgeGroup;
   /** The game's title, for game badges. */
   game?: string;
+  /** The game's short name ("nim", "silver", …), for game badges. */
+  gameId?: string;
   earned: boolean;
 }
 
@@ -75,7 +80,7 @@ export function allBadges(): Badge[] {
   ].map(b => ({ ...b, group: 'daily' as const }));
 
   for (const { id, game, record } of records) {
-    const g = { group: 'game' as const, game: game.title };
+    const g = { group: 'game' as const, game: game.title, gameId: id };
     badges.push(
       { ...g, id: `${id}-learner`, title: 'Learner', how: `Beat the computer at ${game.title}.`, earned: record.wins > 0 },
       {
@@ -135,8 +140,21 @@ export function earnedDates(): Record<string, string> {
 export function syncBadges(today: string = dateKey()): Badge[] {
   const dates = earnedDates();
   const fresh = allBadges().filter(b => b.earned && !dates[b.id]);
-  if (fresh.length > 0) save(BADGES_KEY, { ...dates, ...Object.fromEntries(fresh.map(b => [b.id, today])) });
+  if (fresh.length > 0) {
+    save(BADGES_KEY, { ...dates, ...Object.fromEntries(fresh.map(b => [b.id, today])) });
+    const before = Object.keys(dates).length;
+    fresh.forEach((b, i) => trackBadge(b, before + i + 1));
+  }
   return fresh;
+}
+
+/**
+ * Record a newly earned badge in Umami. `game` is the game's short name for game
+ * badges, or "daily" / "cross" for Daily Challenge and across-games badges;
+ * `total` is how many badges this player has earned, counting this one.
+ */
+function trackBadge(b: Badge, total: number): void {
+  track('badge-earned', { badge: b.id, title: b.title, game: b.gameId ?? b.group, group: b.group, total });
 }
 
 /** A badge's name with its game, e.g. "Strategist (Nim)". */

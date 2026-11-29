@@ -50,8 +50,8 @@ export default function Privacy() {
           We use <a href="https://umami.is/" target="_blank" rel="noopener">Umami</a>, a privacy-focused analytics
           service, to count visits. It uses no cookies and doesn't store your IP address. It records things like
           which page was visited, the website that linked here, the type of browser and device, and the country.
-          We also count a few actions, such as a game being started or finished (and who won), and clicks on links
-          to the worksheet store.
+          We also count a few actions, such as a game being started or finished (and who won), a badge being
+          earned, and clicks on links to the worksheet store.
         </p>
         <p>
           These counts can't identify you, and they never include your name or anything you type. If your browser
