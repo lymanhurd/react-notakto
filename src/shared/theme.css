@@ -544,3 +544,120 @@ a:hover {
   border: 1px solid var(--brand-gold);
   border-radius: var(--radius);
 }
+
+/* ---- Accommodation settings (classes set by a11yPrefs.ts) ---------------- */
+
+/* Larger pieces. */
+html.a11y-large {
+  --stone: clamp(18px, calc((100vw - 120px) / 15), 38px);
+}
+html.a11y-large .wy-piles > * {
+  --stone: min(
+    clamp(18px, calc((100vw - 120px) / 15), 38px),
+    max(14px, calc((100cqi - 5.5rem - 10px) / (var(--wy-longest, 15) * 7 / 6 - 1 / 6)))
+  );
+}
+html.a11y-large .wythoff {
+  --cell: clamp(18px, calc((100vw - 96px) / 16), 40px);
+}
+html.a11y-large .ch-board {
+  --cell: clamp(26px, calc((100vw - 110px) / var(--cols, 10) - 1px), 62px);
+}
+html.a11y-large .strip {
+  --cell: clamp(30px, calc((100cqw - 36px) / var(--squares)), 64px);
+}
+html.a11y-large div.boards {
+  zoom: 1.35;
+}
+
+/* Numbers and patterns alongside colors. */
+html.a11y-patterns .show-clusters .nim-cluster .nim-stone,
+html.a11y-patterns .swatch,
+html.a11y-patterns .coin {
+  position: relative;
+}
+html.a11y-patterns .show-clusters .nim-cluster .nim-stone::after,
+html.a11y-patterns .swatch::after,
+html.a11y-patterns .coin.penny::after,
+html.a11y-patterns .coin.dime::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 700 calc(var(--stone, 20px) * 0.5) / 1 var(--font-body);
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+  pointer-events: none;
+}
+html.a11y-patterns .show-clusters .nim-cluster.c8 .nim-stone::after,
+html.a11y-patterns .swatch.c8::after { content: '8'; }
+html.a11y-patterns .show-clusters .nim-cluster.c4 .nim-stone::after,
+html.a11y-patterns .swatch.c4::after { content: '4'; }
+html.a11y-patterns .show-clusters .nim-cluster.c2 .nim-stone::after,
+html.a11y-patterns .swatch.c2::after { content: '2'; }
+html.a11y-patterns .show-clusters .nim-cluster.c1 .nim-stone::after,
+html.a11y-patterns .swatch.c1::after { content: '1'; }
+html.a11y-patterns .swatch {
+  width: 1.1em;
+  height: 1.1em;
+}
+html.a11y-patterns .swatch::after {
+  font-size: 0.7em;
+}
+html.a11y-patterns .coin.penny::after { content: 'P'; font-size: calc(var(--coin-size, 30px) * 0.4); }
+html.a11y-patterns .coin.dime::after { content: 'D'; font-size: calc(var(--coin-size, 30px) * 0.4); }
+/* Suggested moves get a dashed outline; the computer's chosen move a dotted one. */
+html.a11y-patterns .hint:not(.hint-note):not(.hint-x) {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+}
+html.a11y-patterns .pending {
+  outline: 3px dotted var(--last-text);
+  outline-offset: 2px;
+}
+
+/* High contrast. */
+html.a11y-contrast {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #000000;
+  --muted: #1f2433;
+  --border: #4a5064;
+  --grid: #000000;
+  --accent: #0b4f4c;
+  --accent-strong: #063634;
+  --last-text: #8f2a0b;
+}
+@media (prefers-color-scheme: dark) {
+  html.a11y-contrast {
+    --bg: #000000;
+    --surface: #000000;
+    --ink: #ffffff;
+    --muted: #e6e6e6;
+    --border: #b8bdcc;
+    --grid: #ffffff;
+    --accent: #8ff0e4;
+    --accent-strong: #c4fff7;
+    --last-text: #ffb08f;
+  }
+}
+html.a11y-contrast .btn-theme,
+html.a11y-contrast .preset,
+html.a11y-contrast .rules-card,
+html.a11y-contrast .play-board,
+html.a11y-contrast .tally-card {
+  border-width: 2px;
+  border-color: var(--ink);
+}
+html.a11y-contrast a {
+  text-decoration: underline;
+}
+
+/* Reduce motion (as the operating system's setting does). */
+html.a11y-calm *,
+html.a11y-calm *::before,
+html.a11y-calm *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

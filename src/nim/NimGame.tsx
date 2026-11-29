@@ -16,7 +16,8 @@ import {
   winningMoves,
 } from './logic';
 import type { Move, Preset, Rows } from './logic';
-import { BalanceTally, BoardDescription, CopyLinkButton, NextSteps } from '../shared/GameParts';
+import { BalanceTally, BoardDescription, CopyLinkButton, NextSteps, ComputerGo } from '../shared/GameParts';
+import { useComputerPace } from '../shared/useComputerPace';
 import { useBoardNav } from '../shared/useBoardNav';
 import { keyboardFocus } from '../shared/keyboardFocus';
 import { useBoardDescription } from '../shared/useBoardDescription';
@@ -229,17 +230,22 @@ export default function NimGame({ misere = false }: { misere?: boolean }) {
   // The computer's move is chosen when its turn starts and shown as `pending`;
   // after a short pause it is played. Changing the board clears `pending`,
   // which cancels the timer.
-  useEffect(() => {
+  // The computer's pause before playing (null: wait for "Let the computer move").
+  const delay = useComputerPace(COMPUTER_DELAY_MS);
+  function playPending() {
     if (!pending) return;
     const move = pending;
-    const timer = window.setTimeout(() => {
-      setPending(null);
-      setLastComputerMove(move);
-      play('computer', move);
-    }, COMPUTER_DELAY_MS);
+    setPending(null);
+    setLastComputerMove(move);
+    play('computer', move);
+  }
+
+  useEffect(() => {
+    if (!pending || delay === null) return;
+    const timer = window.setTimeout(playPending, delay);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per computer move
-  }, [pending]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per computer move (or pace change)
+  }, [pending, delay]);
 
   const humanToMove = phase !== 'over' && turn === 'human' && pending === null;
 
@@ -400,6 +406,7 @@ export default function NimGame({ misere = false }: { misere?: boolean }) {
       </section>
 
       <div className="play-controls">
+        <ComputerGo waiting={pending !== null && delay === null} onGo={playPending} />
         {/* Once a stone is picked, the first move has begun: only Take and Cancel apply. */}
         {phase === 'setup' && !selection && (
           <>

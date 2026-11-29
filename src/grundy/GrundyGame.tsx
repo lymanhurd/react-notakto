@@ -12,7 +12,7 @@ import {
 } from './logic';
 import type { Groups, Split } from './logic';
 import { CLUSTER_SIZES, isBalanced } from '../shared/balance';
-import { BalanceTally, CopyLinkButton, NextSteps, ResultBanner, Scoreboard, ValueChips, ValueTable, BoardDescription } from '../shared/GameParts';
+import { BalanceTally, CopyLinkButton, NextSteps, ResultBanner, Scoreboard, ValueChips, ValueTable, BoardDescription, ComputerGo } from '../shared/GameParts';
 import { useBoardNav } from '../shared/useBoardNav';
 import { keyboardFocus } from '../shared/keyboardFocus';
 import { useBoardDescription } from '../shared/useBoardDescription';
@@ -121,6 +121,7 @@ export default function GrundyGame() {
       </header>
 
       <div className="play-controls">
+        <ComputerGo waiting={game.waiting} onGo={game.computerGo} />
         {game.phase === 'setup' && (
           <>
             <span className="size-stepper" aria-label="Number of dots">

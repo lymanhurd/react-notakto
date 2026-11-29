@@ -256,3 +256,29 @@ export function BoardDescription({ id, text, spoken, onDescribe }: {
     </div>
   );
 }
+
+/**
+ * With the "wait for me" setting, the computer shows its chosen move and waits:
+ * this button (or the C key) lets it play.
+ */
+export function ComputerGo({ waiting, onGo }: { waiting: boolean; onGo: () => void }) {
+  useEffect(() => {
+    if (!waiting) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'c' && e.key !== 'C') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      e.preventDefault();
+      onGo();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [waiting, onGo]);
+  if (!waiting) return null;
+  return (
+    <button type="button" className="btn-theme primary computer-go" onClick={onGo} aria-keyshortcuts="C">
+      Let the computer move <span className="key-hint" aria-hidden="true">(C)</span>
+    </button>
+  );
+}

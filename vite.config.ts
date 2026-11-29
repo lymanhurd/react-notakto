@@ -66,7 +66,8 @@ export default defineConfig({
   plugins: [react(), versionPlugin(), analyticsPlugin()],
   build: {
     rollupOptions: {
-      // One HTML entry per page. Add new games here (e.g. foo: resolve(__dirname, 'foo/index.html')).
+      // One HTML entry per page. Add new games here (e.g. foo: resolve(__dirname, 'foo/index.html')),
+      // and make them pass the checklist in ACCESSIBILITY.md.
       input: {
         main: resolve(__dirname, 'index.html'),
         notakto: resolve(__dirname, 'notakto/index.html'),
@@ -83,6 +84,7 @@ export default defineConfig({
         daily: resolve(__dirname, 'daily/index.html'),
         chomp: resolve(__dirname, 'chomp/index.html'),
         sum: resolve(__dirname, 'sum/index.html'),
+        accessibility: resolve(__dirname, 'accessibility/index.html'),
       },
     },
   },

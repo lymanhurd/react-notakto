@@ -1,4 +1,8 @@
 import VersionInfo from './VersionInfo';
+import { applyA11y } from './a11yPrefs';
+
+// Every page has the footer, so this puts the saved accommodation settings on every page.
+applyA11y();
 import { useBadgeBaseline } from './useBadgeBaseline';
 import { CONTACT_EMAIL, STORE_URL, contactClickAttrs, storeClickAttrs } from './links';
 
@@ -43,6 +47,7 @@ const SiteFooter = ({ showStore = true }: { showStore?: boolean }) => {
         <a href="/progress/">Progress</a>
         <a href="/about/">About</a>
         <a href={`mailto:${CONTACT_EMAIL}`} {...contactClickAttrs(`footer:${pageName()}`)}>Contact</a>
+        <a href="/accessibility/">Accessibility</a>
         <a href="/privacy/">Privacy</a>
       </nav>
       <VersionInfo />

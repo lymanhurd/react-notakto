@@ -13,6 +13,7 @@ import DailyChallenge from './daily/DailyChallenge'
 import Progress from './progress/Progress'
 import Privacy from './privacy/Privacy'
 import About from './about/About'
+import Accessibility from './accessibility/Accessibility'
 import Landing from './landing/Landing'
 import SumGame from './sum/SumGame'
 
@@ -49,6 +50,7 @@ const pages: [string, () => ReactElement][] = [
   ['About', () => <About />],
   ['Landing', () => <Landing />],
   ['Game Sums', () => <SumGame />],
+  ['Accessibility', () => <Accessibility />],
 ]
 
 describe('accessibility (axe-core)', () => {

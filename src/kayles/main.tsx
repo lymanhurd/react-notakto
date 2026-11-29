@@ -7,6 +7,7 @@ import KaylesGame from './KaylesGame';
 import SiteFooter from '../shared/SiteFooter';
 import HowToPlay from '../shared/HowToPlay';
 import DisplayMode from '../shared/DisplayMode';
+import AccessibilityOptions from '../shared/AccessibilityOptions';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Failed to find root element');
@@ -16,6 +17,7 @@ createRoot(rootElement).render(
     <div className="page">
       <div className="page-top">
         <nav aria-label="Home"><a className="back-link" href="/">← Lyman's Logic Games</a></nav>
+        <AccessibilityOptions />
         <DisplayMode game="kayles" />
         <HowToPlay game="kayles" />
       </div>

@@ -34,3 +34,32 @@
 .privacy .rules-card p {
   max-width: 62ch;
 }
+
+/* Accessibility page (shares this stylesheet). */
+.accessibility .a11y-keys {
+  width: 100%;
+  max-width: 820px;
+  border-collapse: collapse;
+}
+.accessibility .a11y-keys th,
+.accessibility .a11y-keys td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--border);
+}
+.accessibility .a11y-keys th[scope="row"] {
+  white-space: nowrap;
+}
+.accessibility kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 0.9em;
+}
+@media (max-width: 560px) {
+  .accessibility .a11y-keys th[scope="row"] {
+    white-space: normal;
+  }
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { CopyLinkButton, NextSteps, ResultBanner, Scoreboard, ValueChips } from '../shared/GameParts';
+import { CopyLinkButton, NextSteps, ResultBanner, Scoreboard, ValueChips, ComputerGo } from '../shared/GameParts';
 import { usePlayAgainFocus } from '../shared/usePlayAgainFocus';
+import { useFocusRescue } from '../shared/useFocusRescue';
 import { load, save } from '../shared/storage';
 import { useTurnGame } from '../shared/useTurnGame';
 import { GAMES, HOW, build, defaultSetup, gameInfo, isGameId, pieces, setupLabel } from './components';
@@ -116,6 +117,8 @@ export default function SumGame() {
   else if (game.lastComputerMove) prompt = `The computer chose to ${game.lastComputerMove.text}. Your move.`;
   else prompt = 'Your move: play in any one game.';
 
+  const partsRef = useFocusRescue();
+
   return (
     <div className="sum-game">
       <header className="game-header">
@@ -189,6 +192,7 @@ export default function SumGame() {
       )}
 
       <div className="play-controls">
+        <ComputerGo waiting={game.waiting} onGo={game.computerGo} />
         {game.phase === 'setup' && (
           <>
             <button type="button" className="btn-theme primary" onClick={game.computerFirst}>
@@ -240,7 +244,7 @@ export default function SumGame() {
       )}
 
       <div className={`play-layout${prefs.showTracker ? '' : ' no-tally'}`}>
-        <div className="sum-parts">
+        <div ref={partsRef} className="sum-parts">
           {state.map((c, i) => (
             <section key={i} className={`sum-part play-board ${c.game === 'silver' ? 'silver' : ''}${c.game === 'wythoff' ? 'wythoff' : ''}`}
               aria-labelledby={`sum-part-${i}`}>

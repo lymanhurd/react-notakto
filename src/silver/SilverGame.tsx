@@ -15,7 +15,7 @@ import {
 } from './logic';
 import type { Coins, Move } from './logic';
 import { CLUSTER_SIZES, isBalanced } from '../shared/balance';
-import { BalanceTally, BoardDescription, CopyLinkButton, NextSteps, ResultBanner, Scoreboard } from '../shared/GameParts';
+import { BalanceTally, BoardDescription, CopyLinkButton, NextSteps, ResultBanner, Scoreboard, ComputerGo } from '../shared/GameParts';
 import { useBoardNav } from '../shared/useBoardNav';
 import { keyboardFocus } from '../shared/keyboardFocus';
 import { useBoardDescription } from '../shared/useBoardDescription';
@@ -223,6 +223,7 @@ export default function SilverGame() {
       </header>
 
       <div className="play-controls">
+        <ComputerGo waiting={game.waiting} onGo={game.computerGo} />
         {game.phase === 'setup' && (
           <>
             <span className="size-stepper" aria-label="Number of coins">

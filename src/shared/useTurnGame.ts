@@ -3,6 +3,7 @@ import { load, save } from './storage';
 import { trackGameEnd, trackGameStart } from './analytics';
 import type { Player, Stats } from './GameParts';
 import { useHelpTracker } from './help';
+import { useComputerPace } from './useComputerPace';
 
 export type Phase = 'setup' | 'playing' | 'over';
 
@@ -86,17 +87,23 @@ export function useTurnGame<S, M>({
     }
   }
 
-  useEffect(() => {
+  // The computer plays its chosen move after a pause, or (with the "wait for me"
+  // setting) when the player presses "Let the computer move".
+  const delay = useComputerPace(delayMs);
+  function playPending() {
     if (pending === null) return;
     const move = pending;
-    const timer = window.setTimeout(() => {
-      setPending(null);
-      setLastComputerMove(move);
-      play('computer', move);
-    }, delayMs);
+    setPending(null);
+    setLastComputerMove(move);
+    play('computer', move);
+  }
+
+  useEffect(() => {
+    if (pending === null || delay === null) return;
+    const timer = window.setTimeout(playPending, delay);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per computer move
-  }, [pending]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per computer move (or pace change)
+  }, [pending, delay]);
 
   const humanToMove = phase !== 'over' && turn === 'human' && pending === null;
 
@@ -105,6 +112,10 @@ export function useTurnGame<S, M>({
     phase,
     winner,
     pending,
+    /** The computer has chosen its move and is waiting for the player to let it play. */
+    waiting: pending !== null && delay === null,
+    /** Play the computer's chosen move now. */
+    computerGo: playPending,
     lastComputerMove,
     stats,
     humanToMove,

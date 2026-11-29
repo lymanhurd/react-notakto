@@ -1,0 +1,81 @@
+/* The "Accessibility" button and settings panel (AccessibilityOptions.tsx). */
+
+.a11y-button {
+  min-height: 36px;
+  padding: 4px 14px;
+  font-size: 0.9rem;
+}
+
+.a11y-panel {
+  flex-basis: 100%;
+  order: 10;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.a11y-panel[hidden] {
+  display: none;
+}
+
+.a11y-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+}
+
+.a11y-settings fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.a11y-settings legend {
+  margin-bottom: 6px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.a11y-option {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.a11y-option input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.a11y-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.a11y-saved,
+.a11y-more {
+  flex-basis: 100%;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.computer-go .key-hint {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.page-top .a11y-button {
+  margin-left: auto;
+}
+.page-top .a11y-button ~ .display-mode-button {
+  margin-left: 0;
+}

@@ -20,7 +20,7 @@ import {
   winningMoves,
 } from './logic';
 import type { Bite, Board, Size } from './logic';
-import { BoardDescription, CopyLinkButton, NextSteps, ResultBanner, Scoreboard } from '../shared/GameParts';
+import { BoardDescription, CopyLinkButton, NextSteps, ResultBanner, Scoreboard, ComputerGo } from '../shared/GameParts';
 import { useBoardNav } from '../shared/useBoardNav';
 import { keyboardFocus } from '../shared/keyboardFocus';
 import { useBoardDescription } from '../shared/useBoardDescription';
@@ -209,6 +209,7 @@ export default function ChompGame() {
       </section>
 
       <div className="play-controls">
+        <ComputerGo waiting={game.waiting} onGo={game.computerGo} />
         {game.phase === 'setup' && (
           <>
             <button type="button" className="btn-theme primary" onClick={() => {
