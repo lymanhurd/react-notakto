@@ -93,6 +93,28 @@ a.game-card:hover .play span {
   transform: translateX(4px);
 }
 
+/* "New" ribbon across the top right corner of a newly added game's card. */
+.new-ribbon {
+  position: absolute;
+  top: 14px;
+  right: -34px;
+  width: 120px;
+  padding: 3px 0;
+  transform: rotate(45deg);
+  background: var(--brand-gold);
+  color: var(--brand-navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.game-card.is-new h3 {
+  padding-right: 48px;
+}
+
 .coming-soon {
   background: transparent;
   border: 1.5px dashed var(--border);

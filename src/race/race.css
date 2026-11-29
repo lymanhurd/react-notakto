@@ -1,0 +1,191 @@
+/* Race to 21: the number track. Shared game styles are in src/shared/play.css. */
+
+.rc-size {
+  margin-top: 0;
+}
+
+.rc-board-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+.rc-total {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-total-label,
+.rc-total-goal {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.rc-total-value {
+  min-width: 2ch;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2.6rem;
+  line-height: 1;
+  color: var(--accent-strong);
+}
+
+.rc-track {
+  /* Cells shrink so a row of 10 fits a phone (--cols is set on the element). */
+  --cell: clamp(30px, calc((100vw - 110px) / var(--cols, 7) - 6px), 64px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rc-row {
+  display: flex;
+  gap: 6px;
+}
+
+.rc-cell {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: var(--cell);
+  height: var(--cell);
+  box-sizing: border-box;
+  padding: 0;
+  font: inherit;
+  color: var(--muted);
+  background: transparent;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--cell) * 0.38);
+  line-height: 1;
+}
+
+.rc-who {
+  margin-top: 2px;
+  font-size: max(10px, calc(var(--cell) * 0.2));
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* The finish line. */
+.rc-cell.goal {
+  border: 2.5px solid var(--brand-gold);
+  color: var(--ink);
+}
+
+/* Numbers already said: teal for you, coral for the computer (and labelled "You" / "CPU"). */
+.rc-cell.said.human {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.rc-cell.said.computer {
+  background: var(--last-soft);
+  border-color: var(--last);
+  color: var(--last-text);
+}
+
+.rc-cell.said.current {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px currentColor;
+}
+
+/* The numbers you can say now. */
+.rc-cell.open {
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.rc-cell.open .rc-who {
+  color: var(--accent);
+}
+
+.rc-cell.open:hover:not([aria-disabled="true"]),
+.rc-cell.open.preview {
+  background: var(--accent-soft);
+  transform: translateY(-2px);
+}
+
+.rc-cell.open[aria-disabled="true"] {
+  cursor: default;
+}
+
+.rc-cell.open:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.rc-cell.open.pending {
+  background: var(--last-soft);
+  border-color: var(--last);
+  box-shadow: 0 0 0 3px var(--last);
+}
+
+.rc-cell.open.hint {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--accent);
+  animation: rc-hint 1.2s ease-in-out infinite;
+}
+
+@keyframes rc-hint {
+  50% {
+    box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px transparent;
+  }
+}
+
+/* Safe numbers (with "Show safe numbers"): a star in the corner and a gold wash. */
+.rc-cell.safe:not(.said):not(.open) {
+  background: color-mix(in srgb, var(--brand-gold) 16%, transparent);
+}
+
+.rc-safe {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-size: max(8px, calc(var(--cell) * 0.22));
+  line-height: 1;
+  color: var(--ink);
+}
+
+.strategy-card {
+  margin-top: 16px;
+}
+
+html.a11y-large .rc-track {
+  --cell: clamp(40px, calc((100vw - 110px) / var(--cols, 7) - 6px), 84px);
+}
+
+/* Pattern mode: dashed outline for Hint, dotted for the computer's choice; the
+   "You" / "CPU" labels already say who said each number. */
+html.a11y-patterns .rc-cell.said.computer {
+  border-style: dashed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-cell.open {
+    transition: none;
+  }
+  .rc-cell.open.hint {
+    animation: none;
+  }
+}
+

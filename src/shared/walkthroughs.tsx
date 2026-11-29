@@ -8,7 +8,7 @@
 
 import type { ReactNode } from 'react';
 import {
-  ChompScene, GridScene, GroupsScene, PinsScene, RowsScene, StripScene, TicTacToeScene,
+  ChompScene, GridScene, GroupsScene, PinsScene, RowsScene, StripScene, TicTacToeScene, TrackScene,
 } from './WalkthroughScenes';
 
 export type Mover = 'you' | 'computer';
@@ -28,6 +28,42 @@ export interface Walkthrough {
 // ---- Scripts ----------------------------------------------------
 
 const STRATEGY_TIP = 'Want to win every time? The strategy is explained below the board, and Hint shows a winning move when you are stuck.';
+
+const race = (said: Record<number, 'you' | 'computer'>, placed?: { n: number; who: 'you' | 'computer' }) =>
+  <TrackScene target={21} cols={7} said={said} placed={placed} />;
+
+const race21: Walkthrough = {
+  title: 'Race to 21',
+  steps: [
+    { caption: 'Race to 21 starts with a total of 0. You and the computer take turns.', scene: race({}) },
+    {
+      who: 'you',
+      caption: 'On your turn, add 1, 2 or 3 to the total and say the new number. You add 3 and say 3.',
+      scene: race({}, { n: 3, who: 'you' }),
+    },
+    { who: 'computer', caption: 'The computer adds 3 and says 6.', scene: race({ 3: 'you' }, { n: 6, who: 'computer' }) },
+    { who: 'you', caption: 'You add 3 and say 9.', scene: race({ 3: 'you', 6: 'computer' }, { n: 9, who: 'you' }) },
+    {
+      who: 'you',
+      caption: 'A few turns later, you say 17.',
+      scene: race({ 3: 'you', 6: 'computer', 9: 'you', 10: 'computer', 13: 'you', 15: 'computer' }, { n: 17, who: 'you' }),
+    },
+    {
+      who: 'computer',
+      caption: 'From 17 the computer can only reach 18, 19 or 20. It says 19.',
+      scene: race({ 3: 'you', 6: 'computer', 9: 'you', 10: 'computer', 13: 'you', 15: 'computer', 17: 'you' }, { n: 19, who: 'computer' }),
+    },
+    {
+      who: 'you',
+      caption: 'You add 2 and say 21, so you win!',
+      scene: race({ 3: 'you', 6: 'computer', 9: 'you', 10: 'computer', 13: 'you', 15: 'computer', 17: 'you', 19: 'computer' }, { n: 21, who: 'you' }),
+    },
+    {
+      caption: 'Why was 17 so good? Work backwards from 21 to find more numbers like it. The strategy is below the board, and Hint shows a winning move when you are stuck.',
+      scene: race({ 3: 'you', 6: 'computer', 9: 'you', 10: 'computer', 13: 'you', 15: 'computer', 17: 'you', 19: 'computer', 21: 'you' }),
+    },
+  ],
+};
 
 const nim: Walkthrough = {
   title: 'Nim',
@@ -227,6 +263,7 @@ const daily: Walkthrough = {
 };
 
 export const WALKTHROUGHS: Record<string, Walkthrough> = {
+  'race-to-21': race21,
   nim,
   'misere-nim': misere,
   wythoff,

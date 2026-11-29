@@ -53,7 +53,8 @@ const Landing = () => (
           <ul className="game-list">
             {games.map(game => (
               <li key={game.href}>
-                <a className="game-card" href={game.href}>
+                <a className={`game-card${game.isNew ? ' is-new' : ''}`} href={game.href}>
+                  {game.isNew && <span className="new-ribbon">New</span>}
                   <h3>{game.title}</h3>
                   <p>{game.description}</p>
                   {game.tags && game.tags.length > 0 && (

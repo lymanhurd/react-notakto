@@ -70,6 +70,7 @@ export default defineConfig({
       // and make them pass the checklist in ACCESSIBILITY.md.
       input: {
         main: resolve(__dirname, 'index.html'),
+        race: resolve(__dirname, 'race-to-21/index.html'),
         notakto: resolve(__dirname, 'notakto/index.html'),
         discussion: resolve(__dirname, 'discussion.html'),
         nim: resolve(__dirname, 'nim/index.html'),

@@ -4,6 +4,7 @@ import { CONTACT_EMAIL, contactClickAttrs } from '../shared/links';
 const UPDATED = 'November 29, 2026';
 
 const GAME_KEYS: { game: string; href: string; keys: string }[] = [
+  { game: 'Race to 21', href: '/race-to-21/', keys: 'Left/Right move between the numbers you can say next; Enter says that number.' },
   { game: 'Nim and Misère Nim', href: '/nim/', keys: 'Left/Right move along a row, Up/Down change rows. Enter picks a stone (it and every stone to its right); Enter again, or Take, confirms. Escape cancels.' },
   { game: "Wythoff's Nim", href: '/wythoff/', keys: 'On the grid, the arrow keys move between the squares you can reach; Enter moves the marker there. In the piles view, Up/Down choose pile A, both piles, or pile B.' },
   { game: 'Silver Dollar', href: '/silver/', keys: 'Left/Right move along the strip. Enter picks up a coin, then Left moves to the squares it can slide to; Enter slides it. Escape puts the coin back.' },

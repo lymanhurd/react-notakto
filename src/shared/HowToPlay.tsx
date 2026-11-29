@@ -10,6 +10,7 @@ export const SEEN_KEY = 'howToPlaySeen';
 
 /** Each game's score key: a player with a saved score isn't new, so isn't invited. */
 const STATS_KEYS: Record<string, string> = {
+  'race-to-21': 'raceStats',
   nim: 'nimStats',
   'misere-nim': 'misereNimStats',
   wythoff: 'wythoffStats',

@@ -140,3 +140,28 @@ export function GridScene({ size, path }: { size: number; path: [number, number]
     </div>
   );
 }
+
+/**
+ * Race to 21 number track: `said` maps each number already said to who said it;
+ * `placed` is the number said in this step.
+ */
+export function TrackScene({ target, cols, said, placed }: {
+  target: number;
+  cols: number;
+  said: Record<number, 'you' | 'computer'>;
+  placed?: { n: number; who: 'you' | 'computer' };
+}) {
+  return (
+    <div className="tw-track" style={{ '--cols': cols } as CSSProperties}>
+      {Array.from({ length: target }, (_, i) => {
+        const n = i + 1;
+        const who = placed?.n === n ? placed.who : said[n];
+        return (
+          <span key={n} className={`tw-num${who ? ` tw-${who}` : ''}${n === target ? ' tw-goal' : ''}`}>
+            <b className={placed?.n === n ? 'tw-new' : undefined}>{n}</b>
+          </span>
+        );
+      })}
+    </div>
+  );
+}

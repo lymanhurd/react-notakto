@@ -33,9 +33,9 @@ const slug = (href: string) => href.replace(/\//g, '');
 
 /**
  * Games where the computer can move first and still lose, so the player can win as the
- * second player. (Chomp and Kayles starts are always first-player wins.)
+ * second player. (Race to 21 counts: a race to 20 is a second-player win. Chomp and Kayles starts are always first-player wins.)
  */
-const SECOND_MOVER_GAMES = new Set(['nim', 'misere-nim', 'silver', 'wythoff', 'grundy', 'notakto']);
+const SECOND_MOVER_GAMES = new Set(['race-to-21', 'nim', 'misere-nim', 'silver', 'wythoff', 'grundy', 'notakto']);
 
 /** Wins in games where the computer moved first. */
 export function readSecondWins(statsKey: string): number {

@@ -15,14 +15,27 @@ export interface GameEntry {
   statsKey: string;
   /** What counts as help: a win with none of these is a "win without help". */
   helpers: string[];
+  /** Show a "New" ribbon on the card (take it off once the game has settled in). */
+  isNew?: boolean;
 }
 
 // Listed in the suggested order to learn them:
+// 0. Race to 21, the free warm-up: work backwards to find the safe numbers.
 // 1. Nim, then two games that turn into Nim with a simple formula (Silver Dollar, Wythoff's Nim).
 // 2. Games whose positions can be computed, though a closed formula for each value is less
 //    obvious (Kayles, Grundy's Game, Chomp).
 // 3. Misère play, where the last move loses (Misère Nim, then NoTakTo).
 export const games: GameEntry[] = [
+  {
+    title: 'Race to 21',
+    href: '/race-to-21/',
+    statsKey: 'raceStats',
+    helpers: ['Hint', 'Show safe numbers'],
+    description:
+      'Take turns adding 1, 2 or 3 to a running total. Whoever says 21 wins. Work backwards from 21 to find the safe numbers, and you can win every time.',
+    tags: ['vs. computer', 'Start here'],
+    isNew: true,
+  },
   {
     title: 'Nim',
     href: '/nim/',

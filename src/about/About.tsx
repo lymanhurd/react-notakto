@@ -4,8 +4,12 @@ const WSRP_URL = 'https://education.wolfram.com/summer-research-high-school/';
 /** One step in the arc of the Mathematics of Games class, linked to its game(s). */
 const arc: { games: { title: string; href: string }[]; idea: string }[] = [
   {
+    games: [{ title: 'Race to 21', href: '/race-to-21/' }],
+    idea: 'The warm-up: work backwards from the goal to find the safe numbers, the idea behind every game that follows.',
+  },
+  {
     games: [{ title: 'Nim', href: '/nim/' }],
-    idea: 'Where it all starts: binary numbers and the "nim-sum" tell you exactly which positions are winning.',
+    idea: 'The real test of working backwards: binary numbers and the "nim-sum" tell you exactly which positions are safe.',
   },
   {
     games: [{ title: 'Silver Dollar Game', href: '/silver/' }],

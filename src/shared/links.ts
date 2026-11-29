@@ -27,9 +27,10 @@ export interface NextGame {
 
 /**
  * The game to suggest when each game ends: the same order as the front page.
- * Nim → Silver Dollar → Wythoff's Nim → Kayles → Grundy's Game → Chomp → Misère Nim → NoTakTo → Nim.
+ * Race to 21 → Nim → Silver Dollar → Wythoff's Nim → Kayles → Grundy's Game → Chomp → Misère Nim → NoTakTo → Nim.
  */
 export const NEXT_GAME: Record<string, NextGame> = {
+  'race-to-21': { title: 'Nim', href: '/nim/', pitch: 'The same idea, with rows of stones: find the safe positions.' },
   nim: { title: 'Silver Dollar Game', href: '/silver/', pitch: 'Slide coins, and watch the gaps turn into Nim piles.' },
   silver: { title: "Wythoff's Nim", href: '/wythoff/', pitch: 'Nim with a twist: you can take from both piles at once.' },
   wythoff: { title: 'Kayles', href: '/kayles/', pitch: 'Knock down pins: each run of pins has its own Nim value.' },

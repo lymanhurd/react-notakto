@@ -16,6 +16,7 @@ import About from './about/About'
 import Accessibility from './accessibility/Accessibility'
 import Landing from './landing/Landing'
 import SumGame from './sum/SumGame'
+import RaceGame from './race/RaceGame'
 
 afterEach(() => {
   cleanup()
@@ -37,6 +38,7 @@ async function violations(ui: ReactElement) {
 
 const pages: [string, () => ReactElement][] = [
   ['Notakto', () => <App />],
+  ['Race to 21', () => <RaceGame />],
   ['Nim', () => <NimGame />],
   ['Misère Nim', () => <NimGame misere />],
   ["Wythoff's Nim", () => <WythoffGame />],

@@ -82,8 +82,8 @@ describe('Progress page', () => {
     const nim = screen.getByRole('link', { name: 'Nim' }).closest('tr')!
     expect([...nim.querySelectorAll('td')].slice(0, 3).map(td => td.textContent)).toEqual(['3', '1 ★', '2'])
     expect(screen.getByRole('link', { name: 'Nim' }).getAttribute('href')).toBe('/nim/')
-    expect(screen.getAllByRole('row')).toHaveLength(1 + 8)
-    expect(screen.getByText(/played/).textContent).toMatch(/2 of 8.*4 times.*1 of them without help/)
+    expect(screen.getAllByRole('row')).toHaveLength(1 + 9)
+    expect(screen.getByText(/played/).textContent).toMatch(/2 of 9.*4 times.*1 of them without help/)
   })
 
   it('invites the player to try games they have not played', () => {

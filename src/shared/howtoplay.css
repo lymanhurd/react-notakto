@@ -427,6 +427,44 @@
   animation: tw-pop 1s ease-out both;
 }
 
+/* Race to 21 number track */
+.tw-track {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 7), 36px);
+  gap: 4px;
+}
+
+.tw-num {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.tw-num.tw-goal {
+  border: 2.5px solid var(--brand-gold);
+}
+
+.tw-num.tw-you {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.tw-num.tw-computer {
+  background: var(--last-soft);
+  border-color: var(--last);
+  color: var(--last-text);
+}
+
+.tw-num .tw-new {
+  color: inherit;
+}
+
 /* Wythoff grid */
 .tw-grid {
   --cell: 22px;
