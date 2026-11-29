@@ -258,6 +258,25 @@
   gap: 6px;
 }
 
+/*
+ * Next to the grid ("Both" view) the card can be narrower than a full pile of
+ * full-size stones, so shrink the stones to fit the card's width: --wy-longest
+ * stones (set by WythoffGame) and the gaps between them (a gap is a sixth of a
+ * stone), after the 5.5rem label and its 10px gap. Never larger than the
+ * site-wide stone size in src/shared/play.css.
+ */
+.wy-piles {
+  container-type: inline-size;
+}
+
+.wy-piles > * {
+  --stone: min(
+    clamp(14px, calc((100vw - 120px) / 20), 26px),
+    max(12px, calc((100cqi - 5.5rem - 10px) / (var(--wy-longest, 15) * 7 / 6 - 1 / 6)))
+  );
+  --stone-gap: calc(var(--stone) / 6);
+}
+
 .wy-pile-row {
   display: flex;
   align-items: center;

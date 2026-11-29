@@ -244,7 +244,9 @@ export default function WythoffGame() {
 
   const piles = (
     <div ref={pilesRef} className="play-board wy-piles" role="group" aria-label="Piles"
-      aria-describedby="wythoff-board-text">
+      aria-describedby="wythoff-board-text"
+      // The longest row the stones must fit (sized to the starting piles, so they don't grow mid-game).
+      style={{ '--wy-longest': Math.max(prefs.start.a, prefs.start.b, pos.a, pos.b, 1) } as React.CSSProperties}>
       {stoneRow('a', 0)}
       <div className="wy-pile-row wy-links-row">
         <span className="wy-pile-label wy-links-label">Both</span>
