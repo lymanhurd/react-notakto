@@ -86,6 +86,8 @@ export default defineConfig({
         chomp: resolve(__dirname, 'chomp/index.html'),
         sum: resolve(__dirname, 'sum/index.html'),
         accessibility: resolve(__dirname, 'accessibility/index.html'),
+        computing: resolve(__dirname, 'computing/index.html'),
+        cellularAutomata: resolve(__dirname, 'computing/cellular-automata/index.html'),
       },
     },
   },

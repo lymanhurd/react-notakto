@@ -17,6 +17,8 @@ import Accessibility from './accessibility/Accessibility'
 import Landing from './landing/Landing'
 import SumGame from './sum/SumGame'
 import RaceGame from './race/RaceGame'
+import Computing from './computing/Computing'
+import CellularAutomata from './computing/cellular-automata/CellularAutomata'
 
 afterEach(() => {
   cleanup()
@@ -53,6 +55,8 @@ const pages: [string, () => ReactElement][] = [
   ['Landing', () => <Landing />],
   ['Game Sums', () => <SumGame />],
   ['Accessibility', () => <Accessibility />],
+  ['Computing in the Small', () => <Computing />],
+  ['Cellular Automata', () => <CellularAutomata />],
 ]
 
 describe('accessibility (axe-core)', () => {

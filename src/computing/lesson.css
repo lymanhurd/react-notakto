@@ -1,0 +1,39 @@
+/* Computing in the Small lesson pages. Shared styles are in src/shared/theme.css. */
+
+.lesson-page .eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--last-text);
+}
+
+.lesson-page h1 {
+  margin-top: 0;
+}
+
+.lesson-page p {
+  max-width: 68ch;
+}
+
+.lesson-lead {
+  font-size: 1.1rem;
+}
+
+.lesson-page .wip-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 24px 0;
+  padding: 14px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--brand-gold);
+  border-radius: var(--radius);
+}
+
+.lesson-page .wip-note p {
+  margin: 0;
+}

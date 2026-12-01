@@ -4,6 +4,7 @@ import { games } from './games';
 import SiteFooter from '../shared/SiteFooter';
 import Welcome from './Welcome';
 import DailyTeaser from './DailyTeaser';
+import CourseSwitch from '../shared/CourseSwitch';
 import { CONTACT_EMAIL, STORE_URL, contactClickAttrs, storeClickAttrs } from '../shared/links';
 
 const Landing = () => (
@@ -12,6 +13,7 @@ const Landing = () => (
       <div className="brand-inner">
         <nav className="brand-nav" aria-label="Site">
           <a href="#games">Games</a>
+          <a href="/computing/">Computing</a>
           <a href="/about/">About</a>
           <a href="#contact">Contact</a>
           <a href={STORE_URL} target="_blank" rel="noopener" {...storeClickAttrs('home-nav')}>
@@ -31,6 +33,7 @@ const Landing = () => (
                 Get the classroom worksheets
               </a>
             </p>
+            <CourseSwitch current="games" />
           </div>
         </div>
       </div>
@@ -93,6 +96,21 @@ const Landing = () => (
               </div>
             </li>
           </ul>
+        </section>
+
+        <section className="store-callout computing-callout" aria-labelledby="computing-heading">
+          <div>
+            <p className="eyebrow">New course</p>
+            <h2 id="computing-heading">Computing in the Small</h2>
+            <p>
+              How much can a tiny program do? Explore cellular automata and other simple systems that turn out to be
+              as powerful as any computer.
+            </p>
+          </div>
+          <a className="store-button" href="/computing/" data-umami-event="computing-click"
+            data-umami-event-location="home-panel">
+            Explore the course <span aria-hidden="true">→</span>
+          </a>
         </section>
 
         <section className="store-callout" aria-labelledby="store-heading">

@@ -43,6 +43,7 @@ const SiteFooter = ({ showStore = true }: { showStore?: boolean }) => {
       </a>
       <nav className="footer-links" aria-label="Footer">
         <a href="/#games">Games</a>
+        <a href="/computing/">Computing</a>
         <a href="/daily/">Daily challenge</a>
         <a href="/progress/">Progress</a>
         <a href="/about/">About</a>
