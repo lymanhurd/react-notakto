@@ -32,7 +32,7 @@ const Computing = () => (
       <main>
         <aside className="wip-note" aria-label="Course news">
           <p>
-            <strong>This course is brand new.</strong> The first lesson, on cellular automata, is on the way, with
+            <strong>This course is brand new.</strong> The first lesson, on cellular automata, is ready to explore, with
             more to follow. Check back soon.
           </p>
         </aside>

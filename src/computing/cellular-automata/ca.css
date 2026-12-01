@@ -1,0 +1,238 @@
+/* Cellular automata explorer. */
+
+.ca-page {
+  --ca-on: var(--ink);
+  --ca-off: var(--surface);
+}
+
+.ca-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin: 24px 0 40px;
+}
+
+.ca-figure {
+  margin: 0;
+}
+
+.ca-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background: var(--surface);
+}
+
+.ca-figure figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.ca-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.ca-group {
+  margin: 0;
+  min-width: 0;
+  padding: 14px 18px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.ca-group legend,
+.ca-group h3 {
+  float: left;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.ca-group legend + * {
+  clear: left;
+}
+
+.ca-rule {
+  grid-column: 1 / -1;
+}
+
+.ca-page .ca-hint {
+  margin: 4px 0 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.ca-rule-number,
+.ca-seed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ca-page input[type='number'],
+.ca-page select {
+  font: inherit;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.ca-page input[type='number'] {
+  width: 7.5em;
+}
+
+.ca-binary code {
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+}
+
+.ca-bits {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ca-bit-button {
+  font: inherit;
+  padding: 8px 2px 4px;
+  min-height: 44px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ca-bit-button:hover {
+  border-color: var(--accent);
+}
+
+.ca-bit-button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ca-pattern {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.ca-triple {
+  display: flex;
+}
+
+.ca-cell {
+  display: inline-block;
+  width: clamp(8px, 2.4vw, 16px);
+  height: clamp(8px, 2.4vw, 16px);
+  border: 1px solid var(--muted);
+  background: var(--ca-off);
+}
+
+.ca-cell.on {
+  background: var(--ca-on);
+}
+
+.ca-bit {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-relatives {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ca-relative {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+  padding: 6px 12px;
+}
+
+.ca-relative-name {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.ca-same {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.ca-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.ca-radios label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.ca-radios input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.ca-properties ul {
+  clear: left;
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.ca-classes p {
+  max-width: 68ch;
+}
+
+.ca-class-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ca-class-list .btn-theme {
+  margin-right: 8px;
+}
+
+.ca-back {
+  margin-top: 32px;
+}
+
+.ca-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ca-stack > .ca-properties {
+  flex-grow: 1;
+}

@@ -21,7 +21,7 @@ export const lessons: LessonEntry[] = [
     href: '/computing/cellular-automata/',
     description:
       'A row of cells, each on or off, and one simple rule for what comes next. Watch tiny rules grow into triangles, chaos, and even a working computer.',
-    tags: ['Coming soon'],
+    tags: ['Interactive explorer'],
     isNew: true,
   },
 ];
