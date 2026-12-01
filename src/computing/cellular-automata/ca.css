@@ -236,3 +236,8 @@
 .ca-stack > .ca-properties {
   flex-grow: 1;
 }
+
+.ca-relative[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}

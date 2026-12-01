@@ -3,39 +3,55 @@ import '../../shared/theme.css';
 import '../lesson.css';
 import './ca.css';
 import {
-  PATTERNS, type Start, distinctEquivalents, equivalents, evolve, initialRow, isAffine, isBijective,
-  isLinear, isSurjective, linearFormula, nextEquivalent, output, patternLabel, seedFromClock, toggleBit,
+  PATTERNS, type Start, equivalents, evolve, initialRow, isAffine, isBijective,
+  isLinear, isSurjective, linearFormula, mirror, complement, output, patternLabel, seedFromClock, toggleBit,
 } from './logic';
 
 /** Cells across the picture. Odd, so a single starting cell sits exactly in the middle. */
 const RESOLUTIONS = [51, 101, 201, 401, 801] as const;
 const DEFAULT_RESOLUTION = 201;
 
+/** Which relative of the chosen rule is shown, as named in the address bar. */
+const VARIANTS = ['original', 'mirror', 'complement', 'both'] as const;
+
 interface Settings {
-  rule: number;
+  /** The rule the user chose; the four related-rule buttons stay anchored to it. */
+  base: number;
+  /** Which of its relatives is drawn: 0 original, 1 mirror, 2 complement, 3 both. */
+  variant: number;
   start: Start;
   seed: number;
   cells: number;
 }
 
+/** Rule number of one relative of a rule: 0 itself, 1 mirror, 2 complement, 3 both. */
+const variantRule = (base: number, variant: number) =>
+  variant === 1 ? mirror(base) : variant === 2 ? complement(base) : variant === 3 ? mirror(complement(base)) : base;
+
 const clampRule = (n: number) => Math.min(255, Math.max(0, Math.round(n)));
 
-/** Settings from the address bar (?rule=30&start=random&seed=123&cells=401), so a picture can be shared. */
+/**
+ * Settings from the address bar (?rule=30&view=mirror&start=random&seed=123&cells=401), so a picture can
+ * be shared.
+ */
 function settingsFromUrl(): Settings {
   const q = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
   const rule = Number(q.get('rule'));
   const seed = Number(q.get('seed'));
   const cells = Number(q.get('cells'));
+  const variant = VARIANTS.indexOf((q.get('view') ?? 'original') as (typeof VARIANTS)[number]);
   return {
-    rule: q.has('rule') && Number.isFinite(rule) ? clampRule(rule) : 30,
+    base: q.has('rule') && Number.isFinite(rule) ? clampRule(rule) : 30,
+    variant: Math.max(0, variant),
     start: q.get('start') === 'random' ? 'random' : 'single',
     seed: q.has('seed') && Number.isInteger(seed) && seed >= 0 ? seed : seedFromClock(),
     cells: (RESOLUTIONS as readonly number[]).includes(cells) ? cells : DEFAULT_RESOLUTION,
   };
 }
 
-function writeUrl({ rule, start, seed, cells }: Settings) {
-  const q = new URLSearchParams({ rule: String(rule) });
+function writeUrl({ base, variant, start, seed, cells }: Settings) {
+  const q = new URLSearchParams({ rule: String(base) });
+  if (variant > 0) q.set('view', VARIANTS[variant]);
   if (start === 'random') {
     q.set('start', 'random');
     q.set('seed', String(seed));
@@ -83,7 +99,8 @@ const CLASS_EXAMPLES: { rule: number; text: string }[] = [
 
 const CellularAutomata = () => {
   const [settings, setSettings] = useState(settingsFromUrl);
-  const { rule, start, seed, cells } = settings;
+  const { base, variant, start, seed, cells } = settings;
+  const rule = variantRule(base, variant);
   const [ruleDraft, setRuleDraft] = useState(String(rule));
   const [seedDraft, setSeedDraft] = useState(String(seed));
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -111,12 +128,28 @@ const CellularAutomata = () => {
 
   const update = (next: Partial<Settings>) => {
     setSettings(s => ({ ...s, ...next }));
-    if (next.rule !== undefined) setRuleDraft(String(next.rule));
     if (next.seed !== undefined) setSeedDraft(String(next.seed));
   };
 
-  const relatives = equivalents(rule);
-  const distinct = distinctEquivalents(rule);
+  const relatives = equivalents(base);
+
+  /** Choose a new rule outright: it becomes the anchor of the related rules. */
+  const chooseRule = (r: number) => {
+    update({ base: r, variant: 0 });
+    setRuleDraft(String(r));
+  };
+
+  /** Show one of the anchored rule's relatives, without changing the anchor. */
+  const chooseVariant = (v: number) => {
+    update({ variant: v });
+    setRuleDraft(String(relatives[v].rule));
+  };
+
+  // The first button for each different rule; later buttons with the same rule are marked "(same)".
+  const firstIndex = (i: number) => relatives.findIndex(o => o.rule === relatives[i].rule);
+  const distinctIndexes = relatives.map((_, i) => i).filter(i => firstIndex(i) === i);
+  const shownIndex = firstIndex(variant);
+  const nextVariant = distinctIndexes[(distinctIndexes.indexOf(shownIndex) + 1) % distinctIndexes.length];
   const formula = linearFormula(rule);
   const binary = rule.toString(2).padStart(8, '0');
   const startText = start === 'single' ? 'a single cell' : `a random row (seed ${seed})`;
@@ -163,7 +196,7 @@ const CellularAutomata = () => {
                 onChange={e => {
                   setRuleDraft(e.target.value);
                   const n = Number(e.target.value);
-                  if (e.target.value !== '' && Number.isFinite(n)) setSettings(s => ({ ...s, rule: clampRule(n) }));
+                  if (e.target.value !== '' && Number.isFinite(n)) update({ base: clampRule(n), variant: 0 });
                 }}
                 onBlur={() => setRuleDraft(String(rule))}
               />
@@ -184,7 +217,7 @@ const CellularAutomata = () => {
                     className="ca-bit-button"
                     aria-pressed={value === 1}
                     aria-label={`${patternLabel(p).split('').join(' ')} becomes ${value}`}
-                    onClick={() => update({ rule: toggleBit(rule, p) })}
+                    onClick={() => chooseRule(toggleBit(rule, p))}
                   >
                     <Pattern p={p} value={value} />
                   </button>
@@ -194,11 +227,14 @@ const CellularAutomata = () => {
           </fieldset>
 
           <fieldset className="ca-group">
-            <legend>Related rules</legend>
+            <legend>Rules related to rule {base}</legend>
             <p className="ca-hint">
               Mirror swaps left and right (100 with 001, 110 with 011). Complement swaps on and off.
-              {distinct.length < 4 && (
-                <> Rule {rule} has only {distinct.length === 1 ? 'itself' : `${distinct.length} different relatives`}.</>
+              {distinctIndexes.length < 4 && (
+                <>
+                  {' '}Rule {base} has only{' '}
+                  {distinctIndexes.length === 1 ? 'itself' : `${distinctIndexes.length} different relatives`}.
+                </>
               )}
             </p>
             <div className="ca-relatives">
@@ -207,18 +243,19 @@ const CellularAutomata = () => {
                   key={r.name}
                   type="button"
                   className="btn-theme ca-relative"
-                  onClick={() => update({ rule: r.rule })}
+                  aria-pressed={i === variant}
+                  onClick={() => chooseVariant(i)}
                 >
                   <span className="ca-relative-name">{r.name}</span> <span>{r.rule}</span>
-                  {relatives.findIndex(o => o.rule === r.rule) < i && <span className="ca-same"> (same)</span>}
+                  {firstIndex(i) < i && <span className="ca-same"> (same)</span>}
                 </button>
               ))}
             </div>
             <button
               type="button"
               className="btn-theme primary"
-              disabled={distinct.length === 1}
-              onClick={() => update({ rule: nextEquivalent(rule) })}
+              disabled={distinctIndexes.length === 1}
+              onClick={() => chooseVariant(nextVariant)}
             >
               Next related rule
             </button>
@@ -309,7 +346,10 @@ const CellularAutomata = () => {
         <ul className="ca-class-list">
           {CLASS_EXAMPLES.map(({ rule: r, text }) => (
             <li key={r}>
-              <button type="button" className="btn-theme" onClick={() => update({ rule: r, start: 'random' })}>
+              <button type="button" className="btn-theme" onClick={() => {
+                chooseRule(r);
+                update({ start: 'random' });
+              }}>
                 {text}: rule {r}
               </button>{' '}
               {r === 32 && 'Everything dies out to a single uniform state.'}
