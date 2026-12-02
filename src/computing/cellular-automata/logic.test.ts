@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   complement, dependsOn, distinctEquivalents, evolve, initialRow, isAffine, isBijective, isLinear, isNeighborsOnly,
   isSurjective, linearFormula, mirror, nextEquivalent, representative, rerandomizeParity, step, toggleBit,
-  usedPatterns, wolframClass,
+  usedPatterns, wolframClass, evolveWithFlips, toggleFlip,
 } from './logic'
 import { CATEGORIES } from './categories'
 
@@ -143,5 +143,26 @@ describe('Wolfram classes', () => {
 describe('category examples', () => {
   it('every example rule belongs to its category', () => {
     for (const c of CATEGORIES) for (const r of c.examples) expect([c.id, r, c.applies(r)]).toEqual([c.id, r, true])
+  })
+})
+
+describe('flipping cells by hand', () => {
+  it('flips a cell and recomputes everything below it', () => {
+    const first = initialRow(21, 'single', 0)
+    const plain = evolve(90, first, 8)
+    const flipped = evolveWithFlips(90, first, 8, [[3, 4]])
+    for (let t = 0; t < 3; t++) expect(flipped[t]).toEqual(plain[t])
+    expect(flipped[3][4]).toBe(plain[3][4] ^ 1)
+    // Rule 90 is linear, so the difference is rule 90 run from that one cell.
+    const diff = flipped.map((row, t) => row.map((v, x) => v ^ plain[t][x]))
+    const fromOne = evolve(90, Uint8Array.from({ length: 21 }, (_, x) => (x === 4 ? 1 : 0)), 5)
+    for (let t = 3; t < 8; t++) expect(diff[t]).toEqual(fromOne[t - 3])
+    expect(first).toEqual(initialRow(21, 'single', 0))
+  })
+
+  it('ignores flips outside the picture and toggles flips off again', () => {
+    const first = initialRow(9, 'single', 0)
+    expect(evolveWithFlips(30, first, 4, [[9, 1], [1, 20]])).toEqual(evolve(30, first, 4))
+    expect(toggleFlip(toggleFlip([], 2, 3), 2, 3)).toEqual([])
   })
 })

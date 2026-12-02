@@ -122,4 +122,22 @@ describe('Cellular automata explorer additions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restore starting row' }))
     expect(window.location.search).toBe('?rule=90&start=random&seed=5&parity=on')
   })
+
+  it('flips a cell by column and step, and clears it again', () => {
+    render(<CellularAutomata />)
+    fireEvent.change(screen.getByLabelText('Column'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Step'), { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Flip cell' }))
+    expect(window.location.search).toBe('?rule=30&flip=5.10')
+    expect(screen.getByText(/^1 cell flipped, \d+ cells differ in all\.$/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear flipped cells' }))
+    expect(window.location.search).toBe('?rule=30')
+    expect(screen.getByText('No cells flipped.')).toBeInTheDocument()
+  })
+
+  it('reads flipped cells from the address bar', () => {
+    window.history.replaceState(null, '', '/?rule=90&flip=0.3,2.7')
+    render(<CellularAutomata />)
+    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/2 cells were flipped by hand/)
+  })
 })

@@ -3,7 +3,7 @@ import '../../shared/theme.css';
 import '../lesson.css';
 import './ca.css';
 import {
-  PATTERNS, type Start, complement, dependsOn, equivalents, evolve, initialRow, isNeighborsOnly, mirror, output,
+  PATTERNS, type Flip, type Start, complement, evolveWithFlips, toggleFlip, dependsOn, equivalents, evolve, initialRow, isNeighborsOnly, mirror, output,
   patternLabel, rerandomizeParity, seedFromClock, toggleBit, usedPatterns,
 } from './logic';
 import { CATEGORIES, NEIGHBORS_ONLY, type CategoryId } from './categories';
@@ -31,7 +31,12 @@ interface Settings {
   /** Seeds that re-randomized the even or odd cells of the starting row (neighbors-only rules only). */
   evenSeed: number | null;
   oddSeed: number | null;
+  /** Cells flipped by hand, to watch a change spread. */
+  flips: Flip[];
 }
+
+/** At most this many flipped cells are kept (and written to the address bar). */
+const MAX_FLIPS = 200;
 
 type Show = 'both' | 'even' | 'odd';
 
@@ -56,6 +61,10 @@ function settingsFromUrl(): Settings {
     return q.has(name) && Number.isInteger(n) && n >= 0 ? n : null;
   };
   const show = q.get('show');
+  const flips = (q.get('flip') ?? '').split(',').filter(Boolean).slice(0, MAX_FLIPS)
+    .map(f => f.split('.').map(Number))
+    .filter(([t, x]) => Number.isInteger(t) && Number.isInteger(x) && t >= 0 && x >= 0)
+    .map(([t, x]) => [t, x] as const);
   return {
     base: q.has('rule') && Number.isFinite(rule) ? clampRule(rule) : 30,
     variant: Math.max(0, variant),
@@ -66,10 +75,11 @@ function settingsFromUrl(): Settings {
     show: show === 'even' || show === 'odd' ? show : 'both',
     evenSeed: seedParam('even'),
     oddSeed: seedParam('odd'),
+    flips,
   };
 }
 
-function writeUrl({ base, variant, start, seed, cells, parity, show, evenSeed, oddSeed }: Settings) {
+function writeUrl({ base, variant, start, seed, cells, parity, show, evenSeed, oddSeed, flips }: Settings) {
   const q = new URLSearchParams({ rule: String(base) });
   if (variant > 0) q.set('view', VARIANTS[variant]);
   if (start === 'random') {
@@ -83,6 +93,7 @@ function writeUrl({ base, variant, start, seed, cells, parity, show, evenSeed, o
     if (evenSeed !== null) q.set('even', String(evenSeed));
     if (oddSeed !== null) q.set('odd', String(oddSeed));
   }
+  if (flips.length) q.set('flip', flips.map(([t, x]) => `${t}.${x}`).join(','));
   try {
     window.history.replaceState(null, '', `${window.location.pathname}?${q}`);
   } catch {
@@ -91,7 +102,7 @@ function writeUrl({ base, variant, start, seed, cells, parity, show, evenSeed, o
 }
 
 /** Draw the rows on the canvas, one canvas pixel per cell; CSS scales it up crisply. */
-function draw(canvas: HTMLCanvasElement, rows: Uint8Array[], parity: Show | null) {
+function draw(canvas: HTMLCanvasElement, rows: Uint8Array[], parity: Show | null, before: Uint8Array[] | null) {
   const ctx = canvas.getContext?.('2d');
   if (!ctx) return;
   const style = getComputedStyle(canvas);
@@ -105,8 +116,27 @@ function draw(canvas: HTMLCanvasElement, rows: Uint8Array[], parity: Show | null
     rows.forEach((row, y) => {
       for (let x = 0; x < row.length; x++) if (row[x]) ctx.fillRect(x, y, 1, 1);
     });
-    return;
+  } else {
+    drawHalves(ctx, rows, parity, color);
   }
+  if (before) {
+    // Cells that differ from the picture without the hand-flipped cells.
+    const diffOn = color('--ca-diff-on', '#b0175a');
+    const diffOff = color('--ca-diff-off', '#f6c9dc');
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === before[y][x]) continue;
+        if (parity !== null && parity !== 'both' && (x + y) % 2 !== (parity === 'even' ? 0 : 1)) continue;
+        ctx.fillStyle = row[x] ? diffOn : diffOff;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    });
+  }
+}
+
+function drawHalves(
+  ctx: CanvasRenderingContext2D, rows: Uint8Array[], parity: Show, color: (name: string, fallback: string) => string,
+) {
   // Checkerboard halves: a cell is "even" when its column plus its row number is even.
   const halves = [
     { half: 0, fill: color('--ca-even', '#0072b2'), shown: parity !== 'odd' },
@@ -146,7 +176,9 @@ const CLASS_EXAMPLES: { rule: number; text: string }[] = [
 
 const CellularAutomata = () => {
   const [settings, setSettings] = useState(settingsFromUrl);
-  const { base, variant, start, seed, cells, parity, show, evenSeed, oddSeed } = settings;
+  const { base, variant, start, seed, cells, parity, show, evenSeed, oddSeed, flips } = settings;
+  const [highlight, setHighlight] = useState(true);
+  const [flipDraft, setFlipDraft] = useState({ x: '', t: '' });
   const rule = variantRule(base, variant);
   const neighborsOnly = isNeighborsOnly(rule);
   // The halves only stay apart on a ring with an even number of cells, so add one cell when needed.
@@ -158,28 +190,54 @@ const CellularAutomata = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const rowsCount = (cells + 1) / 2;
-  const rows = useMemo(() => {
-    let first = initialRow(width, start, seed);
-    if (parityOn && evenSeed !== null) first = rerandomizeParity(first, 0, evenSeed);
-    if (parityOn && oddSeed !== null) first = rerandomizeParity(first, 1, oddSeed);
-    return evolve(rule, first, rowsCount);
-  }, [rule, start, seed, width, rowsCount, parityOn, evenSeed, oddSeed]);
+  const first = useMemo(() => {
+    let row = initialRow(width, start, seed);
+    if (parityOn && evenSeed !== null) row = rerandomizeParity(row, 0, evenSeed);
+    if (parityOn && oddSeed !== null) row = rerandomizeParity(row, 1, oddSeed);
+    return row;
+  }, [width, start, seed, parityOn, evenSeed, oddSeed]);
+  const activeFlips = flips.filter(([t, x]) => t < rowsCount && x < width);
+  const before = useMemo(() => evolve(rule, first, rowsCount), [rule, first, rowsCount]);
+  const rows = useMemo(
+    () => (flips.length ? evolveWithFlips(rule, first, rowsCount, flips) : before),
+    [rule, first, rowsCount, flips, before],
+  );
+  const changed = useMemo(
+    () => rows.reduce((n, row, t) => n + row.reduce((m, v, x) => m + (v !== before[t][x] ? 1 : 0), 0), 0),
+    [rows, before],
+  );
+  const diffRows = highlight && rows !== before ? before : null;
   const used = useMemo(() => usedPatterns(rows), [rows]);
   const usedCount = PATTERNS.filter(p => used & (1 << p)).length;
   const drawMode = parityOn ? show : null;
 
   useEffect(() => {
-    if (canvasRef.current) draw(canvasRef.current, rows, drawMode);
-  }, [rows, drawMode]);
+    if (canvasRef.current) draw(canvasRef.current, rows, drawMode, diffRows);
+  }, [rows, drawMode, diffRows]);
 
   // Redraw when the color scheme changes, since the cell colors follow the theme.
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
     if (!media) return;
-    const redraw = () => canvasRef.current && draw(canvasRef.current, rows, drawMode);
+    const redraw = () => canvasRef.current && draw(canvasRef.current, rows, drawMode, diffRows);
     media.addEventListener?.('change', redraw);
     return () => media.removeEventListener?.('change', redraw);
-  }, [rows, drawMode]);
+  }, [rows, drawMode, diffRows]);
+
+  /** Flip the cell in step t, column x (or put it back if it was flipped already). */
+  const flipCell = (t: number, x: number) =>
+    setSettings(s => {
+      const next = toggleFlip(s.flips, t, x);
+      return next.length > MAX_FLIPS ? s : { ...s, flips: next };
+    });
+
+  const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const x = Math.floor(((e.clientX - box.left) / box.width) * width);
+    const t = Math.floor(((e.clientY - box.top) / box.height) * rowsCount);
+    if (x >= 0 && x < width && t >= 0 && t < rowsCount) flipCell(t, x);
+  };
 
   useEffect(() => writeUrl(settings), [settings]);
 
@@ -231,7 +289,7 @@ const CellularAutomata = () => {
           <div className="ca-toolbar">
             <label className="ca-resolution">
               Cells per row{' '}
-              <select value={cells} onChange={e => update({ cells: Number(e.target.value) })}>
+              <select value={cells} onChange={e => update({ cells: Number(e.target.value), flips: [] })}>
                 {RESOLUTIONS.map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
@@ -243,14 +301,17 @@ const CellularAutomata = () => {
           <canvas
             ref={canvasRef}
             className="ca-canvas"
+            onClick={onCanvasClick}
             width={width}
             height={rowsCount}
             role="img"
             aria-label={`Rule ${rule} starting from ${startText}, ${width} cells across and ${rowsCount} steps down.`
+              + (activeFlips.length ? ` ${activeFlips.length} ${activeFlips.length === 1 ? 'cell was' : 'cells were'} flipped by hand, changing ${changed} cells in all.` : '')
               + (parityOn ? ` ${show === 'both' ? 'Even cells are blue and odd cells orange' : `Only the ${show === 'even' ? 'blue (even)' : 'orange (odd)'} cells are shown`}.` : '')}
           />
           <figcaption>
-            Rule {rule} from {startText}. The left and right edges wrap around.
+            Rule {rule} from {startText}. The left and right edges wrap around. Click any cell to flip it and
+            watch the change spread.
           </figcaption>
         </figure>
 
@@ -346,11 +407,11 @@ const CellularAutomata = () => {
             <legend>Starting row</legend>
             <div className="ca-radios">
               <label>
-                <input type="radio" name="ca-start" checked={start === 'single'} onChange={() => update({ start: 'single', evenSeed: null, oddSeed: null })} />
+                <input type="radio" name="ca-start" checked={start === 'single'} onChange={() => update({ start: 'single', evenSeed: null, oddSeed: null, flips: [] })} />
                 Single cell in the middle
               </label>
               <label>
-                <input type="radio" name="ca-start" checked={start === 'random'} onChange={() => update({ start: 'random', evenSeed: null, oddSeed: null })} />
+                <input type="radio" name="ca-start" checked={start === 'random'} onChange={() => update({ start: 'random', evenSeed: null, oddSeed: null, flips: [] })} />
                 Random cells
               </label>
             </div>
@@ -366,16 +427,65 @@ const CellularAutomata = () => {
                   onChange={e => {
                     setSeedDraft(e.target.value);
                     const n = Number(e.target.value);
-                    if (e.target.value !== '' && Number.isInteger(n) && n >= 0) setSettings(s => ({ ...s, seed: n }));
+                    if (e.target.value !== '' && Number.isInteger(n) && n >= 0) setSettings(s => ({ ...s, seed: n, flips: [] }));
                   }}
                   onBlur={() => setSeedDraft(String(seed))}
                 />
-                <button type="button" className="btn-theme" onClick={() => update({ seed: seedFromClock(), evenSeed: null, oddSeed: null })}>
+                <button type="button" className="btn-theme" onClick={() => update({ seed: seedFromClock(), evenSeed: null, oddSeed: null, flips: [] })}>
                   New random seed
                 </button>
                 <p className="ca-hint">The same seed always gives the same starting row.</p>
               </div>
             )}
+          </fieldset>
+
+          <fieldset className="ca-group ca-flips">
+            <legend>Flip cells</legend>
+            <p className="ca-hint">
+              Click a cell in the picture to switch it on or off. Every row below it is worked out again, so you can
+              watch the change spread. Click it again to put it back.
+            </p>
+            <form
+              className="ca-flip-form"
+              onSubmit={e => {
+                e.preventDefault();
+                const x = Number(flipDraft.x);
+                const t = Number(flipDraft.t);
+                if (flipDraft.x !== '' && flipDraft.t !== '' && Number.isInteger(x) && Number.isInteger(t)
+                  && x >= 0 && x < width && t >= 0 && t < rowsCount) flipCell(t, x);
+              }}
+            >
+              <label>
+                Column{' '}
+                <input type="number" inputMode="numeric" min={0} max={width - 1} value={flipDraft.x}
+                  onChange={e => setFlipDraft(d => ({ ...d, x: e.target.value }))} />
+              </label>
+              <label>
+                Step{' '}
+                <input type="number" inputMode="numeric" min={0} max={rowsCount - 1} value={flipDraft.t}
+                  onChange={e => setFlipDraft(d => ({ ...d, t: e.target.value }))} />
+              </label>
+              <button type="submit" className="btn-theme">Flip cell</button>
+            </form>
+            <p className="ca-hint">Columns count from 0 at the left; step 0 is the top row.</p>
+            <label className="ca-check">
+              <input type="checkbox" checked={highlight} onChange={e => setHighlight(e.target.checked)} />
+              Highlight what changed
+            </label>
+            {highlight && (
+              <ul className="ca-legend">
+                <li><span className="ca-swatch diff-on" aria-hidden="true" /> Now on, was off</li>
+                <li><span className="ca-swatch diff-off" aria-hidden="true" /> Now off, was on</li>
+              </ul>
+            )}
+            <p className="ca-flip-status" aria-live="polite">
+              {activeFlips.length === 0
+                ? 'No cells flipped.'
+                : `${activeFlips.length} ${activeFlips.length === 1 ? 'cell' : 'cells'} flipped, ${changed} ${changed === 1 ? 'cell differs' : 'cells differ'} in all.`}
+            </p>
+            <button type="button" className="btn-theme" disabled={flips.length === 0} onClick={() => update({ flips: [] })}>
+              Clear flipped cells
+            </button>
           </fieldset>
 
           <div className="ca-group ca-properties">

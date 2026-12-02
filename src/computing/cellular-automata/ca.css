@@ -9,12 +9,17 @@
      shows one half at a time. */
   --ca-even: #0072b2;
   --ca-odd: #b86200;
+  /* Cells changed by a hand flip: reddish purple, away from both the ink and blue/orange. */
+  --ca-diff-on: #b0175a;
+  --ca-diff-off: #f6c9dc;
 }
 
 @media (prefers-color-scheme: dark) {
   .ca-page {
     --ca-even: #56b4e9;
     --ca-odd: #e69f00;
+    --ca-diff-on: #ff6fae;
+    --ca-diff-off: #5a2440;
   }
 }
 
@@ -31,6 +36,7 @@
 
 .ca-canvas {
   display: block;
+  cursor: crosshair;
   width: 100%;
   height: auto;
   image-rendering: pixelated;
@@ -484,4 +490,31 @@
 .ca-dialog-examples .btn-theme[aria-pressed='true'] {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* ---- Flipping cells by hand ------------------------------------------- */
+
+.ca-flip-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ca-flip-form input[type='number'] {
+  width: 6em;
+}
+
+.ca-swatch.diff-on {
+  background: var(--ca-diff-on);
+}
+
+.ca-swatch.diff-off {
+  background: var(--ca-diff-off);
+  border: 1px solid var(--ca-diff-on);
+}
+
+.ca-flip-status {
+  margin: 4px 0 8px;
+  font-weight: 600;
 }

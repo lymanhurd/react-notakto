@@ -262,3 +262,34 @@ export function wolframClass(rule: number): WolframClass {
   if (CLASS_IV.includes(r)) return 4;
   return 2;
 }
+
+// ---- Flipped cells ------------------------------------------------------------------------
+
+/** A cell flipped by hand: step t (0 is the top row), column x. */
+export type Flip = readonly [t: number, x: number];
+
+/**
+ * Like evolve, but after each row is computed, the cells flipped by hand in that row are
+ * toggled, so the effect of each change can be watched spreading down the picture.
+ * Flips outside the picture are ignored.
+ */
+export function evolveWithFlips(rule: number, first: Uint8Array, rows: number, flips: readonly Flip[]): Uint8Array[] {
+  const byRow = new Map<number, number[]>();
+  for (const [t, x] of flips) {
+    if (t < 0 || t >= rows || x < 0 || x >= first.length) continue;
+    byRow.set(t, [...(byRow.get(t) ?? []), x]);
+  }
+  const apply = (row: Uint8Array, t: number) => {
+    for (const x of byRow.get(t) ?? []) row[x] ^= 1;
+    return row;
+  };
+  const out = [apply(first.slice(), 0)];
+  for (let t = 1; t < rows; t++) out.push(apply(step(rule, out[t - 1]), t));
+  return out;
+}
+
+/** Add a flip, or take it away if that cell was already flipped. */
+export const toggleFlip = (flips: readonly Flip[], t: number, x: number): Flip[] =>
+  flips.some(([ft, fx]) => ft === t && fx === x)
+    ? flips.filter(([ft, fx]) => ft !== t || fx !== x)
+    : [...flips, [t, x] as const];
