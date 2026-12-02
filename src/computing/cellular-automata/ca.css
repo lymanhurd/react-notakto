@@ -3,6 +3,19 @@
 .ca-page {
   --ca-on: var(--ink);
   --ca-off: var(--surface);
+  /* Even/odd halves: Okabe–Ito blue and a darkened Okabe–Ito orange. Blue against orange stays
+     distinct for every common kind of color blindness, and both reach 3:1 against the cell
+     background. For anyone who can't tell them apart, "Blue half only" / "Orange half only"
+     shows one half at a time. */
+  --ca-even: #0072b2;
+  --ca-odd: #b86200;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ca-page {
+    --ca-even: #56b4e9;
+    --ca-odd: #e69f00;
+  }
 }
 
 .ca-explorer {
@@ -226,18 +239,249 @@
   margin-top: 32px;
 }
 
-.ca-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-.ca-stack > .ca-properties {
-  flex-grow: 1;
-}
 
 .ca-relative[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---- Size line above the picture ------------------------------------ */
+
+.ca-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 8px;
+}
+
+.ca-resolution {
+  font-weight: 600;
+}
+
+.ca-size {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.ca-size strong {
+  color: var(--ink);
+}
+
+/* ---- Bits that the picture never uses -------------------------------- */
+
+.ca-use {
+  font-size: 0.68rem;
+  line-height: 1.1;
+  color: var(--muted);
+}
+
+.ca-bit-button.unused {
+  border-style: dashed;
+  background: transparent;
+}
+
+.ca-bit-button.unused .ca-triple,
+.ca-bit-button.unused .ca-result,
+.ca-bit-button.unused .ca-bit {
+  opacity: 0.4;
+}
+
+.ca-bit-button.unused[aria-pressed='true'] {
+  background: transparent;
+}
+
+.ca-bits-summary {
+  margin: 10px 0 0;
+}
+
+/* ---- Category buttons ------------------------------------------------ */
+
+.ca-category-grid {
+  clear: left;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+
+.ca-category {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  border: 1.5px dashed var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ca-category:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.ca-category.lit {
+  border: 1.5px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ca-category.lit:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+}
+
+.ca-category-mark {
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+}
+
+/* ---- Even and odd halves ---------------------------------------------- */
+
+.ca-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-weight: 600;
+}
+
+.ca-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.ca-legend {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.ca-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ca-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.ca-swatch.even {
+  background: var(--ca-even);
+}
+
+.ca-swatch.odd {
+  background: var(--ca-odd);
+}
+
+.ca-reseed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- Category popup -------------------------------------------------- */
+
+.ca-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 18px 20px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+}
+
+.ca-dialog[open]:not(:modal) {
+  position: fixed;
+  inset: 16px 0 auto;
+  margin: 0 auto;
+  z-index: 1000;
+}
+
+.ca-dialog::backdrop {
+  background: rgba(16, 22, 42, 0.55);
+}
+
+.ca-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ca-dialog-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.ca-dialog-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: -6px -8px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ca-dialog-close:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.ca-verdict {
+  margin: 10px 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--border);
+  font-weight: 600;
+}
+
+.ca-verdict.yes {
+  border: 1.5px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.ca-dialog .ca-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.ca-dialog-try {
+  margin: 12px 0 6px;
+  font-weight: 600;
+}
+
+.ca-dialog-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ca-dialog-examples .btn-theme[aria-pressed='true'] {
   background: var(--accent);
   color: var(--on-accent);
 }

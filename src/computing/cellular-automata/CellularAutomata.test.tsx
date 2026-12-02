@@ -76,3 +76,50 @@ describe('Cellular automata explorer', () => {
     expect(screen.getByLabelText('Seed')).toBeInTheDocument()
   })
 })
+
+describe('Cellular automata explorer additions', () => {
+  it('shows the cells per row above the picture', () => {
+    render(<CellularAutomata />)
+    const select = screen.getByLabelText('Cells per row')
+    expect(select).toHaveValue('201')
+    expect(screen.getByText('101 steps')).toBeInTheDocument()
+  })
+
+  it('marks bits the picture never uses', () => {
+    window.history.replaceState(null, '', '/?rule=4')
+    render(<CellularAutomata />)
+    expect(screen.getByRole('button', { name: '1 1 1 becomes 0, unused in this picture' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '0 1 0 becomes 1' })).toBeInTheDocument()
+    expect(screen.getByText(/uses 4 of the 8 bits/)).toBeInTheDocument()
+  })
+
+  it('lights the categories that apply and explains them in a popup', () => {
+    window.history.replaceState(null, '', '/?rule=90')
+    render(<CellularAutomata />)
+    expect(screen.getByRole('button', { name: 'Linear, applies' })).toHaveClass('lit')
+    expect(screen.getByRole('button', { name: 'Class III, applies' })).toHaveClass('lit')
+    expect(screen.getByRole('button', { name: 'Bijective, does not apply' })).not.toHaveClass('lit')
+    fireEvent.click(screen.getByRole('button', { name: 'Linear, applies' }))
+    expect(screen.getByRole('heading', { name: 'Linear' })).toBeInTheDocument()
+    expect(screen.getByText('Rule 90 is linear: new cell = left XOR right.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Rule 150' }))
+    expect(screen.getByLabelText('Rule number')).toHaveValue(150)
+    expect(screen.queryByRole('heading', { name: 'Linear' })).toBeNull()
+  })
+
+  it('offers even and odd colors only for neighbors-only rules', () => {
+    render(<CellularAutomata />)
+    expect(screen.queryByLabelText('Color the two halves')).toBeNull()
+    cleanup()
+    window.history.replaceState(null, '', '/?rule=90&start=random&seed=5')
+    render(<CellularAutomata />)
+    fireEvent.click(screen.getByLabelText('Color the two halves'))
+    // An even ring keeps the halves apart.
+    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/202 cells across/)
+    fireEvent.click(screen.getByRole('button', { name: 'Re-randomize orange starting cells' }))
+    expect(window.location.search).toMatch(/parity=on&odd=\d+/)
+    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/orange cells re-randomized/)
+    fireEvent.click(screen.getByRole('button', { name: 'Restore starting row' }))
+    expect(window.location.search).toBe('?rule=90&start=random&seed=5&parity=on')
+  })
+})

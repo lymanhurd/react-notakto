@@ -201,3 +201,64 @@ export function linearFormula(rule: number): string | null {
   if (!negated) return body;
   return parts.length === 0 ? '1' : parts.length === 1 ? `NOT ${body}` : `NOT (${body})`;
 }
+
+// ---- Which inputs and bits matter ----------------------------------------------------
+
+/** Does the rule ever look at this input (4 left, 2 self, 1 right)? */
+export const dependsOn = (rule: number, input: 4 | 2 | 1) =>
+  [0, 1, 2, 3, 4, 5, 6, 7].some(p => output(rule, p) !== output(rule, p ^ input));
+
+/**
+ * Neighbors-only rules ignore the middle cell: the new cell depends only on left and right.
+ * Then cell x at step t depends only on cells with the same parity of x + t, so the space-time
+ * picture splits into two checkerboard halves that never affect each other. There are 16.
+ */
+export const isNeighborsOnly = (rule: number) => !dependsOn(rule, 2);
+
+/**
+ * The patterns (as a bit mask, bit p for pattern p) that are actually looked up while drawing
+ * the rows: those in every row but the last. Flipping a rule bit changes the picture exactly
+ * when its pattern is in this set, because the first time it is looked up, the next row differs.
+ */
+export function usedPatterns(rows: Uint8Array[]): number {
+  let used = 0;
+  for (let t = 0; t + 1 < rows.length && used !== 255; t++) {
+    const row = rows[t];
+    const n = row.length;
+    for (let i = 0; i < n; i++) used |= 1 << ((row[(i + n - 1) % n] << 2) | (row[i] << 1) | row[(i + 1) % n]);
+  }
+  return used;
+}
+
+/** Replace the cells of one parity (0 even, 1 odd) with fresh random cells from the seed. */
+export function rerandomizeParity(row: Uint8Array, parity: 0 | 1, seed: number): Uint8Array {
+  const out = row.slice();
+  const rand = seededRandom(seed);
+  for (let i = parity; i < out.length; i += 2) out[i] = rand() < 0.5 ? 1 : 0;
+  return out;
+}
+
+// ---- Wolfram classes -------------------------------------------------------------------
+
+export type WolframClass = 1 | 2 | 3 | 4;
+
+/**
+ * Wolfram's four classes for the 88 essentially different rules (each listed by its smallest
+ * relative under mirror and complement), following Genaro Martínez, "A Note on Elementary
+ * Cellular Automata Classification" (2013). The classes describe behavior from random starts
+ * and are a judgment call; a few rules (41, 54, 106) are placed differently by other authors.
+ */
+const CLASS_I = [0, 8, 32, 40, 128, 136, 160, 168];
+const CLASS_III = [18, 22, 30, 45, 60, 90, 105, 122, 126, 146, 150];
+const CLASS_IV = [41, 54, 106, 110];
+
+/** The smallest of a rule's relatives, used to name its equivalence class. */
+export const representative = (rule: number) => Math.min(...distinctEquivalents(rule));
+
+export function wolframClass(rule: number): WolframClass {
+  const r = representative(rule);
+  if (CLASS_I.includes(r)) return 1;
+  if (CLASS_III.includes(r)) return 3;
+  if (CLASS_IV.includes(r)) return 4;
+  return 2;
+}
