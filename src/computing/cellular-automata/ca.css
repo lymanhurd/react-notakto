@@ -88,6 +88,11 @@
   justify-content: flex-end;
 }
 
+/* The flex display would otherwise override the hidden attribute when the toolbar is folded. */
+.ca-display-body[hidden] {
+  display: none;
+}
+
 .ca-display-body {
   flex: 1;
   display: flex;
@@ -159,23 +164,6 @@ fieldset.ca-tool > legend {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-}
-
-.ca-flip-by-number summary {
-  cursor: pointer;
-  color: var(--accent);
-  font-weight: 600;
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-}
-
-.ca-flip-by-number[open] {
-  flex-basis: 100%;
-}
-
-.ca-flip-by-number .ca-hint {
-  margin-bottom: 0;
 }
 
 .ca-display-toggle,
@@ -678,17 +666,6 @@ fieldset.ca-tool > legend {
 }
 
 /* ---- Flipping cells by hand ------------------------------------------- */
-
-.ca-flip-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.ca-flip-form input[type='number'] {
-  width: 6em;
-}
 
 .ca-swatch.diff-on {
   background: var(--ca-diff-on);

@@ -76,7 +76,7 @@ export const CATEGORIES: Category[] = [
           step left or right, or leaves it alone, and some also swap on and off. Every bijective rule is also surjective.
         </p>
         <p>
-          For most functions, being one-to-one doesn't make a function onto. Cellular automata are special:{' '}
+          For most functions, being injective doesn't make a function surjective. Cellular automata are special:{' '}
           <Cite to="hedlund">Hedlund (1969)</Cite> showed that a rule that never sends two different endless rows to the
           same row is automatically bijective, and running it backwards is again a cellular automaton.
         </p>
@@ -144,18 +144,18 @@ export const CATEGORIES: Category[] = [
     body: (
       <>
         <p>
-          A linear rule finds each new cell by adding up some of left, self and right and keeping only whether the total
-          is odd or even. That is the exclusive or (XOR). The linear rules are 0, 60, 90, 102, 150, 170, 204 and 240.
-          Their flipped versions (255, 195, 165, 153, 105, 85, 51 and 15) are called affine and are lit here too.
+          A linear rule finds each new cell by adding up a subset of the left, middle and right neighbors modulo 2 or
+          equivalently taking their exclusive or (XOR). The linear rules are: 0, 60, 90, 102, 150, 170, 204 and 240.
+          Their flipped versions (255, 195, 165, 153, 105, 85, 51 and 15) are called affine.
         </p>
         <p>
-          Linear rules obey superposition: XOR two starting rows together, and the picture is the XOR of the two
-          pictures. That is why rule 90, left XOR right, turns a single cell into Pascal's triangle with the even
-          numbers left out, the Sierpinski triangle.
+          Linear rules obey superposition: XOR two starting rows together, and the whole evolution is the XOR of the two
+          evolutions. That is why rule 90, left XOR right, turns a single cell into Pascal's triangle modulo 2, which,
+          taken in the infinite limit, reproduces the Sierpinski Gasket.
         </p>
       </>
     ),
-    examples: [90, 150, 60, 105],
+    examples: [0, 60, 90, 102, 150, 170, 204, 240],
   },
   {
     id: 'class1',
