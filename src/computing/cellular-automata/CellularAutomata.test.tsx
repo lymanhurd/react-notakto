@@ -90,6 +90,7 @@ describe('Cellular automata explorer additions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Linear, applies' }))
     expect(screen.getByRole('heading', { name: 'Linear' })).toBeInTheDocument()
     expect(screen.getByText('Rule 90 is linear: new cell = left XOR right.')).toBeInTheDocument()
+    for (const r of [0, 60, 90, 102, 150, 170, 204, 240]) expect(screen.getByRole('button', { name: `Rule ${r}` })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Rule 150' }))
     expect(screen.getByLabelText('Rule number')).toHaveValue(150)
     expect(screen.queryByRole('heading', { name: 'Linear' })).toBeNull()
@@ -111,11 +112,12 @@ describe('Cellular automata explorer additions', () => {
     expect(window.location.search).toBe('?rule=90&start=random&seed=5&parity=on')
   })
 
-  it('flips a cell by column and step, and clears it again', () => {
+  it('flips a clicked cell, and clears it again', () => {
     render(<CellularAutomata />)
-    fireEvent.change(screen.getByLabelText('Column'), { target: { value: '10' } })
-    fireEvent.change(screen.getByLabelText('Step'), { target: { value: '5' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Flip cell' }))
+    const canvas = screen.getByRole('img')
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 201, height: 101 }) as DOMRect
+    fireEvent.click(canvas, { clientX: 10.5, clientY: 5.5 })
+    expect(screen.queryByRole('button', { name: 'Flip cell' })).toBeNull()
     expect(window.location.search).toBe('?rule=30&flip=5.10')
     expect(screen.getByText(/^1 cell flipped, \d+ cells differ in all\.$/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Clear flipped cells' }))

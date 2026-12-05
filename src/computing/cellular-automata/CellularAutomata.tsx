@@ -182,7 +182,7 @@ const Section = ({ title, badge, open, onToggle, children }: {
 );
 
 type PanelId = 'rule' | 'display';
-type SectionId = 'bits' | 'related' | 'about' | 'flipByNumber';
+type SectionId = 'bits' | 'related' | 'about';
 
 interface Layout {
   panels: Record<PanelId, boolean>;
@@ -192,7 +192,7 @@ interface Layout {
 const LAYOUT_KEY = 'ca-layout-v2';
 const DEFAULT_LAYOUT: Layout = {
   panels: { rule: true, display: true },
-  sections: { bits: true, related: true, about: true, flipByNumber: false },
+  sections: { bits: true, related: true, about: true },
 };
 
 /** Which panels and sections are open, remembered between visits on this device. */
@@ -220,7 +220,6 @@ const CellularAutomata = () => {
   const [settings, setSettings] = useState(settingsFromUrl);
   const { base, variant, start, seed, cells, parity, show, evenSeed, oddSeed, flips } = settings;
   const [highlight, setHighlight] = useState(true);
-  const [flipDraft, setFlipDraft] = useState({ x: '', t: '' });
   const rule = variantRule(base, variant);
   const neighborsOnly = isNeighborsOnly(rule);
   // The halves only stay apart on a ring with an even number of cells, so add one cell when needed.
@@ -412,32 +411,6 @@ const CellularAutomata = () => {
                     <span><span className="ca-swatch diff-off" aria-hidden="true" /> now off</span>
                   </span>
                 )}
-                <details className="ca-flip-by-number" open={sections.flipByNumber} onToggle={e => setSection('flipByNumber', e.currentTarget.open)}>
-                  <summary>Flip by number</summary>
-                  <form
-                    className="ca-flip-form"
-                    onSubmit={e => {
-                      e.preventDefault();
-                      const x = Number(flipDraft.x);
-                      const t = Number(flipDraft.t);
-                      if (flipDraft.x !== '' && flipDraft.t !== '' && Number.isInteger(x) && Number.isInteger(t)
-                        && x >= 0 && x < width && t >= 0 && t < rowsCount) flipCell(t, x);
-                    }}
-                  >
-                    <label>
-                      Column{' '}
-                      <input type="number" inputMode="numeric" min={0} max={width - 1} value={flipDraft.x}
-                        onChange={e => setFlipDraft(d => ({ ...d, x: e.target.value }))} />
-                    </label>
-                    <label>
-                      Step{' '}
-                      <input type="number" inputMode="numeric" min={0} max={rowsCount - 1} value={flipDraft.t}
-                        onChange={e => setFlipDraft(d => ({ ...d, t: e.target.value }))} />
-                    </label>
-                    <button type="submit" className="btn-theme ca-small">Flip cell</button>
-                  </form>
-                  <p className="ca-hint">Columns count from 0 at the left; step 0 is the top row.</p>
-                </details>
               </div>
 
               {neighborsOnly && (
