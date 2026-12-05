@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import {
-  isAffine, isBijective, isLinear, isNeighborsOnly, isSurjective, linearFormula, wolframClass,
+  isAffine, isBijective, isLinear, isNeighborsOnly, isSurjective, linearFormula, ringCollision, shortestOrphan, wolframClass,
 } from './logic';
+import { Cite } from './references';
 
 /**
  * The name used on the page for rules that ignore the middle cell. Kept in one place so it
@@ -27,10 +28,29 @@ export interface Category {
 const CLASS_NOTE = (
   <p className="ca-note">
     The classes describe what a rule does from a random start, and sorting rules into them is a judgment call.
-    This page follows Genaro Martínez's 2013 table of the 88 essentially different rules. A few rules, such as 41,
-    54 and 106, are placed in a different class by other authors.
+    This page follows <Cite to="martinez">Genaro Martínez's 2013 table</Cite> of the 88 essentially different rules,
+    which uses <Cite to="nksClasses">Wolfram's four classes</Cite>. Other authors place a few rules differently:{' '}
+    <Cite to="liPackard">Li and Packard (1990)</Cite>, for example, call rule 41 periodic and rules 54, 106 and even
+    110 chaotic.
   </p>
 );
+
+const TWO_D_NOTE = (
+  <p className="ca-note">
+    No test like this exists for two-dimensional rules: <Cite to="kari2d">Jarkko Kari proved</Cite> that no algorithm
+    can decide whether a 2D rule is bijective (1990) or surjective (1994).
+  </p>
+);
+
+/** Two rows on the smallest ring that share an image, as words. */
+const collisionText = (rule: number) => {
+  const pair = ringCollision(rule);
+  if (!pair) return 'some different rows turn into the same next row';
+  const [a, b] = pair;
+  return a.length === 1
+    ? `the all-${a} row and the all-${b} row turn into the same row`
+    : `the rows that repeat ${a} and ${b} forever turn into the same row`;
+};
 
 const classVerdict = (c: number) => (rule: number) =>
   wolframClass(rule) === c
@@ -44,7 +64,7 @@ export const CATEGORIES: Category[] = [
     applies: isBijective,
     verdict: r => isBijective(r)
       ? `Rule ${r} is bijective: you could run its picture backwards.`
-      : `Rule ${r} is not bijective: some different rows turn into the same next row, so information is lost.`,
+      : `Rule ${r} is not bijective: ${collisionText(r)}, so information is lost.`,
     body: (
       <>
         <p>
@@ -55,6 +75,18 @@ export const CATEGORIES: Category[] = [
           Only six of the 256 elementary rules are bijective: 15, 51, 85, 170, 204 and 240. Each one shifts the row one
           step left or right, or leaves it alone, and some also swap on and off. Every bijective rule is also surjective.
         </p>
+        <p>
+          For most functions, being one-to-one doesn't make a function onto. Cellular automata are special:{' '}
+          <Cite to="hedlund">Hedlund (1969)</Cite> showed that a rule that never sends two different endless rows to the
+          same row is automatically bijective, and running it backwards is again a cellular automaton.
+        </p>
+        <p>
+          <strong>A finite test.</strong> For the elementary rules it is enough to try small rings: a rule is bijective
+          exactly when no two different rows on a ring of 4 or fewer cells turn into the same next row. Rings of 4 are
+          really needed: rule 184 first fails on 4 cells. Blocks of cells can't give this test, because for a surjective
+          rule every block of n cells has exactly four blocks of n + 2 cells that produce it, bijective or not.
+        </p>
+        {TWO_D_NOTE}
         <p className="ca-note">
           The label is about the endless row. On a ring of one particular size a few more rules can happen to be
           reversible: rule 150, for example, is reversible on any ring whose size is not a multiple of 3.
@@ -69,7 +101,7 @@ export const CATEGORIES: Category[] = [
     applies: isSurjective,
     verdict: r => isSurjective(r)
       ? `Rule ${r} is surjective: every row can be produced from some row.`
-      : `Rule ${r} is not surjective: it has Garden of Eden rows that can only ever be a starting row.`,
+      : `Rule ${r} is not surjective: the block ${shortestOrphan(r)} can only ever appear in the starting row.`,
     body: (
       <>
         <p>
@@ -82,6 +114,20 @@ export const CATEGORIES: Category[] = [
           Garden of Eden theorem says a rule is surjective exactly when two rows that differ in only finitely many cells
           never give the same next row.
         </p>
+        <p>
+          <strong>A finite test.</strong> <Cite to="hedlund">Hedlund (1969)</Cite> showed that a rule is surjective
+          exactly when every block of n cells is produced by the same number of blocks of n + 2 cells: four for an
+          elementary rule (k<sup>2r</sup> in general). For the elementary rules a single length is enough: a rule is
+          surjective exactly when every block of 9 cells has a preimage. Nine is really needed: rules 37, 91, 164 and 218
+          have no shorter Garden of Eden block.
+        </p>
+        <p>
+          For any number of states k and radius r some such length exists, because the Garden of Eden blocks can be
+          recognized by a finite automaton (<Cite to="amorosoPatt">Amoroso and Patt, 1972</Cite>). No simple formula in k
+          and r is known, though: the best results are upper bounds (<Cite to="kariVanierZeume">Kari, Vanier and
+          Zeume, 2009</Cite>), and the exact length is found by search, as it was for the 9 here.
+        </p>
+        {TWO_D_NOTE}
       </>
     ),
     examples: [30, 45, 90, 150, 106],

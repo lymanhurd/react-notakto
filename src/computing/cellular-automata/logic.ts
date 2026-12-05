@@ -178,6 +178,67 @@ export function isBijective(rule: number): boolean {
   return true;
 }
 
+/**
+ * The shortest "Garden of Eden" segment: a block of cells that no row can produce, or null if the
+ * rule is surjective. A breadth-first search over sets of (left, right) cell pairs that could sit
+ * under the block read so far (the subset construction on the de Bruijn graph), with 0 tried
+ * before 1, so among the shortest it returns the first in that order.
+ */
+export function shortestOrphan(rule: number): string | null {
+  // State: a 4-bit set of the pairs (a, b), pair index 2a + b, that can end a preimage so far.
+  const step = (set: number, bit: number) => {
+    let next = 0;
+    for (let pair = 0; pair < 4; pair++) {
+      if (!(set & (1 << pair))) continue;
+      for (let c = 0; c < 2; c++) if (output(rule, (pair << 1) | c) === bit) next |= 1 << (((pair & 1) << 1) | c);
+    }
+    return next;
+  };
+  const word = new Map<number, string>([[0b1111, '']]);
+  let frontier = [0b1111];
+  while (frontier.length) {
+    const next: number[] = [];
+    for (const set of frontier) {
+      for (const bit of [0, 1]) {
+        const to = step(set, bit);
+        const w = word.get(set)! + bit;
+        if (to === 0) return w;
+        if (!word.has(to)) {
+          word.set(to, w);
+          next.push(to);
+        }
+      }
+    }
+    frontier = next;
+  }
+  return null;
+}
+
+/**
+ * The smallest ring on which two different rows give the same next row, as those two rows, or
+ * null if there is none up to maxSize cells. On a ring of n cells a row stands for the infinite
+ * row that repeats it.
+ */
+export function ringCollision(rule: number, maxSize = 12): [string, string] | null {
+  for (let n = 1; n <= maxSize; n++) {
+    const seen = new Map<number, number>();
+    for (let row = 0; row < 1 << n; row++) {
+      let image = 0;
+      for (let i = 0; i < n; i++) {
+        const cell = (j: number) => (row >> (n - 1 - ((j + n) % n))) & 1;
+        image = (image << 1) | output(rule, (cell(i - 1) << 2) | (cell(i) << 1) | cell(i + 1));
+      }
+      const other = seen.get(image);
+      if (other !== undefined) {
+        const bits = (r: number) => r.toString(2).padStart(n, '0');
+        return [bits(other), bits(row)];
+      }
+      seen.set(image, row);
+    }
+  }
+  return null;
+}
+
 /** Linear over 0/1 with XOR: the new cell is the XOR of some of left, self, right. */
 export function isLinear(rule: number): boolean {
   if (output(rule, 0) !== 0) return false;

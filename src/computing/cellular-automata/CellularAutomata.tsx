@@ -8,6 +8,7 @@ import {
 } from './logic';
 import { CATEGORIES, NEIGHBORS_ONLY, type CategoryId } from './categories';
 import { CategoryDialog } from './CategoryDialog';
+import { Cite, ReferenceList } from './references';
 
 /** Cells across the picture. Odd, so a single starting cell sits exactly in the middle. */
 const RESOLUTIONS = [51, 101, 201, 401, 801] as const;
@@ -314,8 +315,6 @@ const CellularAutomata = () => {
   // The first button for each different rule; later buttons with the same rule are marked "(same)".
   const firstIndex = (i: number) => relatives.findIndex(o => o.rule === relatives[i].rule);
   const distinctIndexes = relatives.map((_, i) => i).filter(i => firstIndex(i) === i);
-  const shownIndex = firstIndex(variant);
-  const nextVariant = distinctIndexes[(distinctIndexes.indexOf(shownIndex) + 1) % distinctIndexes.length];
   const binary = rule.toString(2).padStart(8, '0');
   const reseeded = parityOn && (evenSeed !== null || oddSeed !== null);
   const startText = (start === 'single' ? 'a single cell' : `a random row (seed ${seed})`)
@@ -342,7 +341,7 @@ const CellularAutomata = () => {
         This page is about the <strong>elementary cellular automata</strong>: each cell has two states
         (k&nbsp;=&nbsp;2, on or off) and sees only its nearest neighbor on each side (radius r&nbsp;=&nbsp;1). That
         gives 2<sup>3</sup>&nbsp;=&nbsp;8 neighborhoods and 2<sup>8</sup>&nbsp;=&nbsp;256 possible rules, numbered 0
-        to 255.
+        to 255. Stephen Wolfram shows all 256 in <Cite to="nks"><cite>A New Kind of Science</cite>, chapter 3</Cite>.
       </p>
 
       <section className="ca-explorer" aria-labelledby="explorer-heading">
@@ -601,14 +600,6 @@ const CellularAutomata = () => {
                     </button>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  className="btn-theme primary"
-                  disabled={distinctIndexes.length === 1}
-                  onClick={() => chooseVariant(nextVariant)}
-                >
-                  Next related rule
-                </button>
               </Section>
 
               <Section title="Properties" open={sections.about} onToggle={o => setSection('about', o)}>
@@ -661,6 +652,11 @@ const CellularAutomata = () => {
           ) : undefined}
         />
       )}
+
+      <section className="ca-sources" aria-labelledby="sources-heading">
+        <h2 id="sources-heading">References</h2>
+        <ReferenceList />
+      </section>
 
       <p className="ca-back">
         <a href="/computing/">Back to all lessons</a>
