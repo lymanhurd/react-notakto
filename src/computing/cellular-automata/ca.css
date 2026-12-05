@@ -715,3 +715,22 @@ fieldset.ca-tool > legend {
     justify-content: space-between;
   }
 }
+
+/* ---- References -------------------------------------------------------- */
+
+.ca-references {
+  max-width: 80ch;
+  padding-left: 1.4em;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.ca-references li {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+
+.ca-references li:target {
+  color: var(--ink);
+  background: var(--accent-soft);
+}

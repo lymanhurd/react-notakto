@@ -42,24 +42,11 @@ describe('Cellular automata explorer', () => {
     expect(screen.getByLabelText('Rule number')).toHaveValue(30)
   })
 
-  it('steps through the different related rules and back', () => {
-    render(<CellularAutomata />)
-    const next = screen.getByRole('button', { name: 'Next related rule' })
-    const seen = [86, 135, 149, 30].map(() => {
-      fireEvent.click(next)
-      return Number((screen.getByLabelText('Rule number') as HTMLInputElement).value)
-    })
-    expect(seen).toEqual([86, 135, 149, 30])
-  })
-
-  it('skips repeated relatives', () => {
+  it('marks relatives that repeat a rule', () => {
     window.history.replaceState(null, '', '/?rule=90')
     render(<CellularAutomata />)
-    const next = screen.getByRole('button', { name: 'Next related rule' })
-    fireEvent.click(next)
-    expect(screen.getByLabelText('Rule number')).toHaveValue(165)
-    fireEvent.click(next)
-    expect(screen.getByLabelText('Rule number')).toHaveValue(90)
+    expect(screen.getByRole('button', { name: /^Mirror 90 ?\(same\)/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next related rule' })).toBeNull()
   })
 
   it('makes an edited rule the new anchor', () => {
@@ -158,7 +145,7 @@ describe('Cellular automata explorer layout', () => {
     expect(within(display).getByLabelText('Random cells')).toBeInTheDocument()
     expect(within(display).getByRole('button', { name: 'Clear flipped cells' })).toBeInTheDocument()
     expect(within(rule).getByLabelText('Rule number')).toBeInTheDocument()
-    expect(within(rule).getByRole('button', { name: 'Next related rule' })).toBeInTheDocument()
+    expect(within(rule).getByRole('button', { name: /^Mirror 86/ })).toBeInTheDocument()
   })
 
   it('folds the rule details but keeps the rule number in view, and remembers it', () => {
@@ -167,7 +154,7 @@ describe('Cellular automata explorer layout', () => {
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByLabelText('Rule number')).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Next related rule' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Mirror 86/ })).toBeNull()
     cleanup()
     render(<CellularAutomata />)
     expect(screen.getByRole('button', { name: 'Rule details' })).toHaveAttribute('aria-expanded', 'false')
@@ -184,5 +171,28 @@ describe('Cellular automata explorer layout', () => {
   it('drops the repeated class descriptions at the bottom', () => {
     render(<CellularAutomata />)
     expect(screen.queryByRole('heading', { name: 'Kinds of rules' })).toBeNull()
+  })
+})
+
+describe('Cellular automata references', () => {
+  it('links the class note to its sources', () => {
+    window.history.replaceState(null, '', '/?rule=110')
+    render(<CellularAutomata />)
+    fireEvent.click(screen.getByRole('button', { name: 'Class IV, applies' }))
+    expect(screen.getByRole('link', { name: "Genaro Martínez's 2013 table" })).toHaveAttribute('href', 'https://arxiv.org/abs/1306.5577')
+    expect(screen.getByRole('link', { name: 'Li and Packard (1990)' })).toHaveAttribute('href', expect.stringContaining('04-3-3.pdf'))
+  })
+
+  it('names a Garden of Eden block and a colliding pair in the popups', () => {
+    window.history.replaceState(null, '', '/?rule=110')
+    render(<CellularAutomata />)
+    fireEvent.click(screen.getByRole('button', { name: 'Surjective, does not apply' }))
+    expect(screen.getByText(/the block 01010 can only ever appear in the starting row/)).toBeInTheDocument()
+  })
+
+  it('links A New Kind of Science early and lists the references', () => {
+    render(<CellularAutomata />)
+    expect(screen.getByRole('link', { name: /A New Kind of Science/ })).toHaveAttribute('href', 'https://www.wolframscience.com/nks/p53/')
+    expect(screen.getByRole('heading', { name: 'References' })).toBeInTheDocument()
   })
 })

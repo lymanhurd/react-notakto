@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   complement, dependsOn, distinctEquivalents, evolve, initialRow, isAffine, isBijective, isLinear, isNeighborsOnly,
   isSurjective, linearFormula, mirror, nextEquivalent, representative, rerandomizeParity, step, toggleBit,
-  usedPatterns, wolframClass, evolveWithFlips, toggleFlip,
+  usedPatterns, wolframClass, evolveWithFlips, toggleFlip, shortestOrphan, ringCollision,
 } from './logic'
 import { CATEGORIES } from './categories'
 
@@ -164,5 +164,26 @@ describe('flipping cells by hand', () => {
     const first = initialRow(9, 'single', 0)
     expect(evolveWithFlips(30, first, 4, [[9, 1], [1, 20]])).toEqual(evolve(30, first, 4))
     expect(toggleFlip(toggleFlip([], 2, 3), 2, 3)).toEqual([])
+  })
+})
+
+describe('surjectivity and injectivity tests for the elementary rules', () => {
+  const rules = [...Array(256).keys()]
+
+  it('finds a Garden of Eden segment exactly for the non-surjective rules', () => {
+    for (const r of rules) expect(shortestOrphan(r) === null).toBe(isSurjective(r))
+    expect(shortestOrphan(110)).toBe('01010')
+  })
+
+  it('needs segments of length 9 and no longer', () => {
+    const lengths = rules.map(r => shortestOrphan(r)?.length ?? 0)
+    expect(Math.max(...lengths)).toBe(9)
+    expect(rules.filter(r => lengths[r] === 9)).toEqual([37, 91, 164, 218])
+  })
+
+  it('finds two rows with the same image on a ring of at most 4 cells exactly for the non-bijective rules', () => {
+    const sizes = rules.map(r => ringCollision(r)?.[0].length ?? 0)
+    for (const r of rules) expect(sizes[r] === 0).toBe(isBijective(r))
+    expect(Math.max(...sizes)).toBe(4)
   })
 })
