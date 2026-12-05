@@ -1,10 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import CellularAutomata from './CellularAutomata'
 
 afterEach(() => {
   cleanup()
   window.history.replaceState(null, '', '/')
+  window.localStorage.clear()
 })
 
 describe('Cellular automata explorer', () => {
@@ -139,5 +140,41 @@ describe('Cellular automata explorer additions', () => {
     window.history.replaceState(null, '', '/?rule=90&flip=0.3,2.7')
     render(<CellularAutomata />)
     expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/2 cells were flipped by hand/)
+  })
+})
+
+describe('Cellular automata explorer layout', () => {
+  it('separates rule settings from display settings', () => {
+    render(<CellularAutomata />)
+    const rule = screen.getByRole('region', { name: /^Rule/ })
+    const display = screen.getByRole('region', { name: /^Display/ })
+    expect(within(rule).getByLabelText('Rule number')).toBeInTheDocument()
+    expect(within(rule).getByRole('button', { name: 'Next related rule' })).toBeInTheDocument()
+    expect(within(display).getByLabelText('Cells per row')).toBeInTheDocument()
+    expect(within(display).getByLabelText('Random cells')).toBeInTheDocument()
+    expect(within(display).getByRole('button', { name: 'Flip cell' })).toBeInTheDocument()
+  })
+
+  it('folds a panel down to a summary and remembers it', () => {
+    render(<CellularAutomata />)
+    const toggle = screen.getByRole('button', { name: /^Display/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle).toHaveTextContent('201 cells · single cell')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('Cells per row')).not.toBeVisible()
+    cleanup()
+    render(<CellularAutomata />)
+    expect(screen.getByRole('button', { name: /^Display/ })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps flip cells folded until there are flips to see', () => {
+    render(<CellularAutomata />)
+    const flips = () => screen.getByText('Flip cells').closest('details')
+    expect(flips()).not.toHaveAttribute('open')
+    cleanup()
+    window.history.replaceState(null, '', '/?rule=90&flip=0.3')
+    render(<CellularAutomata />)
+    expect(flips()).toHaveAttribute('open')
   })
 })

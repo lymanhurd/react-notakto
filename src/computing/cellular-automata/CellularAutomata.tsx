@@ -167,6 +167,70 @@ const Pattern = ({ p, value, used }: { p: number; value: number; used: boolean }
 const listWords = (words: string[]) =>
   words.length <= 1 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 
+/** One collapsible part of a panel. */
+const Section = ({ title, badge, open, onToggle, children }: {
+  title: string; badge?: string; open: boolean; onToggle: (open: boolean) => void; children: React.ReactNode;
+}) => (
+  <details className="ca-section" open={open} onToggle={e => onToggle(e.currentTarget.open)}>
+    <summary>
+      <span className="ca-section-title">{title}</span>
+      {badge && <span className="ca-badge">{badge}</span>}
+    </summary>
+    <div className="ca-section-body">{children}</div>
+  </details>
+);
+
+/** A group of settings whose body folds away to a one-line summary, like a toolbar. */
+const Panel = ({ id, title, summary, open, onToggle, children }: {
+  id: string; title: string; summary: React.ReactNode; open: boolean; onToggle: () => void; children: React.ReactNode;
+}) => (
+  <section className={`ca-panel${open ? '' : ' collapsed'}`} aria-labelledby={`${id}-heading`}>
+    <h3 id={`${id}-heading`} className="ca-panel-head">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+        <span className="ca-panel-title">{title}</span>
+        <span className="ca-panel-summary">{summary}</span>
+        <span className="ca-chevron" aria-hidden="true" />
+      </button>
+    </h3>
+    <div id={id} className="ca-panel-body" hidden={!open}>{children}</div>
+  </section>
+);
+
+type PanelId = 'rule' | 'display';
+type SectionId = 'number' | 'related' | 'about' | 'size' | 'start' | 'flips' | 'halves';
+
+interface Layout {
+  panels: Record<PanelId, boolean>;
+  sections: Record<SectionId, boolean>;
+}
+
+const LAYOUT_KEY = 'ca-layout';
+const DEFAULT_LAYOUT: Layout = {
+  panels: { rule: true, display: true },
+  sections: { number: true, related: true, about: true, size: true, start: true, flips: false, halves: true },
+};
+
+/** Which panels and sections are open, remembered between visits on this device. */
+function loadLayout(): Layout {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(LAYOUT_KEY) ?? '{}') as Partial<Layout>;
+    return {
+      panels: { ...DEFAULT_LAYOUT.panels, ...saved.panels },
+      sections: { ...DEFAULT_LAYOUT.sections, ...saved.sections },
+    };
+  } catch {
+    return DEFAULT_LAYOUT;
+  }
+}
+
+function saveLayout(layout: Layout) {
+  try {
+    window.localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+  } catch {
+    // Private browsing or no storage: the layout just isn't remembered.
+  }
+}
+
 const CLASS_EXAMPLES: { rule: number; text: string }[] = [
   { rule: 32, text: 'Class I' },
   { rule: 108, text: 'Class II' },
@@ -188,6 +252,16 @@ const CellularAutomata = () => {
   const [ruleDraft, setRuleDraft] = useState(String(rule));
   const [seedDraft, setSeedDraft] = useState(String(seed));
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [layout, setLayout] = useState<Layout>(() => {
+    const saved = loadLayout();
+    // A shared link with flipped cells opens the flip section so the flips are easy to find.
+    return settings.flips.length ? { ...saved, sections: { ...saved.sections, flips: true } } : saved;
+  });
+  const { panels, sections } = layout;
+  useEffect(() => saveLayout(layout), [layout]);
+  const togglePanel = (id: PanelId) => setLayout(l => ({ ...l, panels: { ...l.panels, [id]: !l.panels[id] } }));
+  const setSection = (id: SectionId, open: boolean) =>
+    setLayout(l => (l.sections[id] === open ? l : { ...l, sections: { ...l.sections, [id]: open } }));
 
   const rowsCount = (cells + 1) / 2;
   const first = useMemo(() => {
@@ -271,6 +345,12 @@ const CellularAutomata = () => {
     + (reseeded ? ` with its ${listWords([evenSeed !== null ? 'blue' : '', oddSeed !== null ? 'orange' : ''].filter(Boolean))} cells re-randomized` : '');
   const inputs = ([[4, 'left'], [2, 'self'], [1, 'right']] as const).filter(([bit]) => dependsOn(rule, bit)).map(([, n]) => n);
   const category = CATEGORIES.find(c => c.id === openCategory);
+  const displaySummary = [
+    `${width} cells`,
+    start === 'single' ? 'single cell' : `random, seed ${seed}`,
+    activeFlips.length ? `${activeFlips.length} flipped` : '',
+    parityOn ? 'halves colored' : '',
+  ].filter(Boolean).join(' · ');
 
   return (
     <main id="main" className="lesson-page ca-page">
@@ -286,18 +366,6 @@ const CellularAutomata = () => {
         <h2 id="explorer-heading" className="visually-hidden">Explorer</h2>
 
         <figure className="ca-figure">
-          <div className="ca-toolbar">
-            <label className="ca-resolution">
-              Cells per row{' '}
-              <select value={cells} onChange={e => update({ cells: Number(e.target.value), flips: [] })}>
-                {RESOLUTIONS.map(n => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </label>
-            <span className="ca-size">
-              {width !== cells ? <><strong>{width}</strong> cells per row (one added so the halves stay apart) · </> : null}
-              {rowsCount} steps
-            </span>
-          </div>
           <canvas
             ref={canvasRef}
             className="ca-canvas"
@@ -310,258 +378,291 @@ const CellularAutomata = () => {
               + (parityOn ? ` ${show === 'both' ? 'Even cells are blue and odd cells orange' : `Only the ${show === 'even' ? 'blue (even)' : 'orange (odd)'} cells are shown`}.` : '')}
           />
           <figcaption>
-            Rule {rule} from {startText}. The left and right edges wrap around. Click any cell to flip it and
-            watch the change spread.
+            Rule {rule} from {startText}, {width} cells across and {rowsCount} steps down. The left and right edges
+            wrap around. Click any cell to flip it and watch the change spread.
           </figcaption>
         </figure>
 
-        <div className="ca-controls">
-          <fieldset className="ca-group ca-rule">
-            <legend>Rule</legend>
-            <div className="ca-rule-number">
-              <label htmlFor="ca-rule-input">Rule number</label>
-              <input
-                id="ca-rule-input"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={255}
-                value={ruleDraft}
-                onChange={e => {
-                  setRuleDraft(e.target.value);
-                  const n = Number(e.target.value);
-                  if (e.target.value !== '' && Number.isFinite(n)) update({ base: clampRule(n), variant: 0 });
-                }}
-                onBlur={() => setRuleDraft(String(rule))}
-              />
-              <span className="ca-binary">
-                = <code>{binary}</code> in binary
-              </span>
-            </div>
-            <p className="ca-hint" id="ca-bits-hint">
-              Each bit says what a cell becomes for one pattern of left, self and right. Click a bit to flip it.
-              Bits marked unused never come up in this picture, so flipping them would change nothing here.
-            </p>
-            <div className="ca-bits" role="group" aria-label="Rule bits" aria-describedby="ca-bits-hint">
-              {PATTERNS.map(p => {
-                const value = output(rule, p);
-                const isUsed = (used & (1 << p)) !== 0;
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`ca-bit-button${isUsed ? '' : ' unused'}`}
-                    aria-pressed={value === 1}
-                    aria-label={`${patternLabel(p).split('').join(' ')} becomes ${value}${isUsed ? '' : ', unused in this picture'}`}
-                    onClick={() => chooseRule(toggleBit(rule, p))}
-                  >
-                    <Pattern p={p} value={value} used={isUsed} />
-                  </button>
-                );
-              })}
-            </div>
-            <p className="ca-hint ca-bits-summary" aria-live="polite">
-              This picture uses {usedCount === 8 ? 'all 8 bits' : `${usedCount} of the 8 bits`}.{' '}
-              Rule {rule} {inputs.length === 0
-                ? 'ignores all three cells: its output is always the same.'
-                : `depends on ${listWords(inputs)}${inputs.length < 3 ? ` only` : ''}.`}
-            </p>
-          </fieldset>
-
-          <fieldset className="ca-group">
-            <legend>Rules related to rule {base}</legend>
-            <p className="ca-hint">
-              Mirror swaps left and right (100 with 001, 110 with 011). Complement swaps on and off.
-              {distinctIndexes.length < 4 && (
-                <>
-                  {' '}Rule {base} has only{' '}
-                  {distinctIndexes.length === 1 ? 'itself' : `${distinctIndexes.length} different relatives`}.
-                </>
-              )}
-            </p>
-            <div className="ca-relatives">
-              {relatives.map((r, i) => (
-                <button
-                  key={r.name}
-                  type="button"
-                  className="btn-theme ca-relative"
-                  aria-pressed={i === variant}
-                  onClick={() => chooseVariant(i)}
-                >
-                  <span className="ca-relative-name">{r.name}</span> <span>{r.rule}</span>
-                  {firstIndex(i) < i && <span className="ca-same"> (same)</span>}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="btn-theme primary"
-              disabled={distinctIndexes.length === 1}
-              onClick={() => chooseVariant(nextVariant)}
-            >
-              Next related rule
-            </button>
-          </fieldset>
-
-          <fieldset className="ca-group">
-            <legend>Starting row</legend>
-            <div className="ca-radios">
-              <label>
-                <input type="radio" name="ca-start" checked={start === 'single'} onChange={() => update({ start: 'single', evenSeed: null, oddSeed: null, flips: [] })} />
-                Single cell in the middle
-              </label>
-              <label>
-                <input type="radio" name="ca-start" checked={start === 'random'} onChange={() => update({ start: 'random', evenSeed: null, oddSeed: null, flips: [] })} />
-                Random cells
-              </label>
-            </div>
-            {start === 'random' && (
-              <div className="ca-seed">
-                <label htmlFor="ca-seed-input">Seed</label>
+        <div className="ca-panels">
+          <Panel
+            id="ca-rule-panel"
+            title="Rule"
+            summary={<>Rule {rule} · <code>{binary}</code></>}
+            open={panels.rule}
+            onToggle={() => togglePanel('rule')}
+          >
+            <Section title="Rule number and bits" open={sections.number} onToggle={o => setSection('number', o)}>
+              <div className="ca-rule-number">
+                <label htmlFor="ca-rule-input">Rule number</label>
                 <input
-                  id="ca-seed-input"
+                  id="ca-rule-input"
                   type="number"
                   inputMode="numeric"
                   min={0}
-                  value={seedDraft}
+                  max={255}
+                  value={ruleDraft}
                   onChange={e => {
-                    setSeedDraft(e.target.value);
+                    setRuleDraft(e.target.value);
                     const n = Number(e.target.value);
-                    if (e.target.value !== '' && Number.isInteger(n) && n >= 0) setSettings(s => ({ ...s, seed: n, flips: [] }));
+                    if (e.target.value !== '' && Number.isFinite(n)) update({ base: clampRule(n), variant: 0 });
                   }}
-                  onBlur={() => setSeedDraft(String(seed))}
+                  onBlur={() => setRuleDraft(String(rule))}
                 />
-                <button type="button" className="btn-theme" onClick={() => update({ seed: seedFromClock(), evenSeed: null, oddSeed: null, flips: [] })}>
-                  New random seed
-                </button>
-                <p className="ca-hint">The same seed always gives the same starting row.</p>
+                <span className="ca-binary">
+                  = <code>{binary}</code> in binary
+                </span>
               </div>
-            )}
-          </fieldset>
-
-          <fieldset className="ca-group ca-flips">
-            <legend>Flip cells</legend>
-            <p className="ca-hint">
-              Click a cell in the picture to switch it on or off. Every row below it is worked out again, so you can
-              watch the change spread. Click it again to put it back.
-            </p>
-            <form
-              className="ca-flip-form"
-              onSubmit={e => {
-                e.preventDefault();
-                const x = Number(flipDraft.x);
-                const t = Number(flipDraft.t);
-                if (flipDraft.x !== '' && flipDraft.t !== '' && Number.isInteger(x) && Number.isInteger(t)
-                  && x >= 0 && x < width && t >= 0 && t < rowsCount) flipCell(t, x);
-              }}
-            >
-              <label>
-                Column{' '}
-                <input type="number" inputMode="numeric" min={0} max={width - 1} value={flipDraft.x}
-                  onChange={e => setFlipDraft(d => ({ ...d, x: e.target.value }))} />
-              </label>
-              <label>
-                Step{' '}
-                <input type="number" inputMode="numeric" min={0} max={rowsCount - 1} value={flipDraft.t}
-                  onChange={e => setFlipDraft(d => ({ ...d, t: e.target.value }))} />
-              </label>
-              <button type="submit" className="btn-theme">Flip cell</button>
-            </form>
-            <p className="ca-hint">Columns count from 0 at the left; step 0 is the top row.</p>
-            <label className="ca-check">
-              <input type="checkbox" checked={highlight} onChange={e => setHighlight(e.target.checked)} />
-              Highlight what changed
-            </label>
-            {highlight && (
-              <ul className="ca-legend">
-                <li><span className="ca-swatch diff-on" aria-hidden="true" /> Now on, was off</li>
-                <li><span className="ca-swatch diff-off" aria-hidden="true" /> Now off, was on</li>
-              </ul>
-            )}
-            <p className="ca-flip-status" aria-live="polite">
-              {activeFlips.length === 0
-                ? 'No cells flipped.'
-                : `${activeFlips.length} ${activeFlips.length === 1 ? 'cell' : 'cells'} flipped, ${changed} ${changed === 1 ? 'cell differs' : 'cells differ'} in all.`}
-            </p>
-            <button type="button" className="btn-theme" disabled={flips.length === 0} onClick={() => update({ flips: [] })}>
-              Clear flipped cells
-            </button>
-          </fieldset>
-
-          <div className="ca-group ca-properties">
-            <h3>About rule {rule}</h3>
-            <p className="ca-hint">
-              Lit buttons with a check mark apply to rule {rule}. Click any of them to learn more.
-            </p>
-            <div className="ca-category-grid">
-              {CATEGORIES.map(c => {
-                const on = c.applies(rule);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`ca-category${on ? ' lit' : ''}`}
-                    aria-haspopup="dialog"
-                    onClick={() => setOpenCategory(c.id)}
-                  >
-                    <span className="ca-category-mark" aria-hidden="true">{on ? '✓' : ''}</span>
-                    {c.label}
-                    <span className="visually-hidden">{on ? ', applies' : ', does not apply'}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {neighborsOnly && (
-            <fieldset className="ca-group ca-parity">
-              <legend>Even and odd halves</legend>
-              <p className="ca-hint">
-                Rule {rule} is {NEIGHBORS_ONLY.toLowerCase()}, so the picture splits into two checkerboard halves that
-                never affect each other.
+              <p className="ca-hint" id="ca-bits-hint">
+                Each bit says what a cell becomes for one pattern of left, self and right. Click a bit to flip it.
+                Bits marked unused never come up in this picture, so flipping them would change nothing here.
               </p>
-              <label className="ca-check">
-                <input type="checkbox" checked={parity} onChange={e => update({ parity: e.target.checked })} />
-                Color the two halves
-              </label>
-              {parity && (
-                <>
-                  <ul className="ca-legend">
-                    <li><span className="ca-swatch even" aria-hidden="true" /> Blue: column + step is even</li>
-                    <li><span className="ca-swatch odd" aria-hidden="true" /> Orange: column + step is odd</li>
-                  </ul>
-                  <div className="ca-radios ca-show" role="radiogroup" aria-label="Show">
-                    {([['both', 'Both halves'], ['even', 'Blue half only'], ['odd', 'Orange half only']] as const).map(([v, text]) => (
-                      <label key={v}>
-                        <input type="radio" name="ca-show" checked={show === v} onChange={() => update({ show: v })} />
-                        {text}
-                      </label>
-                    ))}
-                  </div>
-                  <div className="ca-reseed">
-                    <button type="button" className="btn-theme" onClick={() => update({ evenSeed: seedFromClock() + 1 })}>
-                      Re-randomize blue starting cells
-                    </button>
-                    <button type="button" className="btn-theme" onClick={() => update({ oddSeed: seedFromClock() + 2 })}>
-                      Re-randomize orange starting cells
-                    </button>
+              <div className="ca-bits" role="group" aria-label="Rule bits" aria-describedby="ca-bits-hint">
+                {PATTERNS.map(p => {
+                  const value = output(rule, p);
+                  const isUsed = (used & (1 << p)) !== 0;
+                  return (
                     <button
+                      key={p}
                       type="button"
-                      className="btn-theme"
-                      disabled={evenSeed === null && oddSeed === null}
-                      onClick={() => update({ evenSeed: null, oddSeed: null })}
+                      className={`ca-bit-button${isUsed ? '' : ' unused'}`}
+                      aria-pressed={value === 1}
+                      aria-label={`${patternLabel(p).split('').join(' ')} becomes ${value}${isUsed ? '' : ', unused in this picture'}`}
+                      onClick={() => chooseRule(toggleBit(rule, p))}
                     >
-                      Restore starting row
+                      <Pattern p={p} value={value} used={isUsed} />
                     </button>
-                  </div>
-                  <p className="ca-hint">
-                    Re-randomizing one color's starting cells redraws that whole color. The other color doesn't change
-                    at all.
-                  </p>
-                </>
+                  );
+                })}
+              </div>
+              <p className="ca-hint ca-bits-summary" aria-live="polite">
+                This picture uses {usedCount === 8 ? 'all 8 bits' : `${usedCount} of the 8 bits`}.{' '}
+                Rule {rule} {inputs.length === 0
+                  ? 'ignores all three cells: its output is always the same.'
+                  : `depends on ${listWords(inputs)}${inputs.length < 3 ? ` only` : ''}.`}
+              </p>
+            </Section>
+
+            <Section title={`Rules related to rule ${base}`} open={sections.related} onToggle={o => setSection('related', o)}>
+              <p className="ca-hint">
+                Mirror swaps left and right (100 with 001, 110 with 011). Complement swaps on and off.
+                {distinctIndexes.length < 4 && (
+                  <>
+                    {' '}Rule {base} has only{' '}
+                    {distinctIndexes.length === 1 ? 'itself' : `${distinctIndexes.length} different relatives`}.
+                  </>
+                )}
+              </p>
+              <div className="ca-relatives">
+                {relatives.map((r, i) => (
+                  <button
+                    key={r.name}
+                    type="button"
+                    className="btn-theme ca-relative"
+                    aria-pressed={i === variant}
+                    onClick={() => chooseVariant(i)}
+                  >
+                    <span className="ca-relative-name">{r.name}</span> <span>{r.rule}</span>
+                    {firstIndex(i) < i && <span className="ca-same"> (same)</span>}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="btn-theme primary"
+                disabled={distinctIndexes.length === 1}
+                onClick={() => chooseVariant(nextVariant)}
+              >
+                Next related rule
+              </button>
+            </Section>
+
+            <Section title={`About rule ${rule}`} open={sections.about} onToggle={o => setSection('about', o)}>
+              <p className="ca-hint">
+                Lit buttons with a check mark apply to rule {rule}. Click any of them to learn more.
+              </p>
+              <div className="ca-category-grid">
+                {CATEGORIES.map(c => {
+                  const on = c.applies(rule);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`ca-category${on ? ' lit' : ''}`}
+                      aria-haspopup="dialog"
+                      onClick={() => setOpenCategory(c.id)}
+                    >
+                      <span className="ca-category-mark" aria-hidden="true">{on ? '✓' : ''}</span>
+                      {c.label}
+                      <span className="visually-hidden">{on ? ', applies' : ', does not apply'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Section>
+          </Panel>
+
+          <Panel
+            id="ca-display-panel"
+            title="Display"
+            summary={displaySummary}
+            open={panels.display}
+            onToggle={() => togglePanel('display')}
+          >
+            <Section title="Size" open={sections.size} onToggle={o => setSection('size', o)}>
+              <div className="ca-resolution">
+                <label htmlFor="ca-cells-select">Cells per row</label>
+                <select id="ca-cells-select" value={cells} onChange={e => update({ cells: Number(e.target.value), flips: [] })}>
+                  {RESOLUTIONS.map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+                <span className="ca-size">{rowsCount} steps</span>
+              </div>
+              {width !== cells && (
+                <p className="ca-hint">
+                  Showing <strong>{width}</strong> cells per row: one is added so the two halves stay apart.
+                </p>
               )}
-            </fieldset>
-          )}
+            </Section>
+
+            <Section title="Starting row" open={sections.start} onToggle={o => setSection('start', o)}>
+              <fieldset className="ca-fieldset">
+                <legend className="visually-hidden">Starting row</legend>
+                <div className="ca-radios">
+                  <label>
+                    <input type="radio" name="ca-start" checked={start === 'single'} onChange={() => update({ start: 'single', evenSeed: null, oddSeed: null, flips: [] })} />
+                    Single cell in the middle
+                  </label>
+                  <label>
+                    <input type="radio" name="ca-start" checked={start === 'random'} onChange={() => update({ start: 'random', evenSeed: null, oddSeed: null, flips: [] })} />
+                    Random cells
+                  </label>
+                </div>
+              </fieldset>
+              {start === 'random' && (
+                <div className="ca-seed">
+                  <label htmlFor="ca-seed-input">Seed</label>
+                  <input
+                    id="ca-seed-input"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    value={seedDraft}
+                    onChange={e => {
+                      setSeedDraft(e.target.value);
+                      const n = Number(e.target.value);
+                      if (e.target.value !== '' && Number.isInteger(n) && n >= 0) setSettings(s => ({ ...s, seed: n, flips: [] }));
+                    }}
+                    onBlur={() => setSeedDraft(String(seed))}
+                  />
+                  <button type="button" className="btn-theme" onClick={() => update({ seed: seedFromClock(), evenSeed: null, oddSeed: null, flips: [] })}>
+                    New random seed
+                  </button>
+                  <p className="ca-hint">The same seed always gives the same starting row.</p>
+                </div>
+              )}
+            </Section>
+
+            <Section
+              title="Flip cells"
+              badge={activeFlips.length ? String(activeFlips.length) : undefined}
+              open={sections.flips}
+              onToggle={o => setSection('flips', o)}
+            >
+              <p className="ca-hint">
+                Click a cell in the picture to switch it on or off, and every row below it is worked out again. Click
+                it again to put it back. Or flip a cell by number:
+              </p>
+              <form
+                className="ca-flip-form"
+                onSubmit={e => {
+                  e.preventDefault();
+                  const x = Number(flipDraft.x);
+                  const t = Number(flipDraft.t);
+                  if (flipDraft.x !== '' && flipDraft.t !== '' && Number.isInteger(x) && Number.isInteger(t)
+                    && x >= 0 && x < width && t >= 0 && t < rowsCount) flipCell(t, x);
+                }}
+              >
+                <label>
+                  Column{' '}
+                  <input type="number" inputMode="numeric" min={0} max={width - 1} value={flipDraft.x}
+                    onChange={e => setFlipDraft(d => ({ ...d, x: e.target.value }))} />
+                </label>
+                <label>
+                  Step{' '}
+                  <input type="number" inputMode="numeric" min={0} max={rowsCount - 1} value={flipDraft.t}
+                    onChange={e => setFlipDraft(d => ({ ...d, t: e.target.value }))} />
+                </label>
+                <button type="submit" className="btn-theme">Flip cell</button>
+              </form>
+              <p className="ca-hint">Columns count from 0 at the left; step 0 is the top row.</p>
+              <label className="ca-check">
+                <input type="checkbox" checked={highlight} onChange={e => setHighlight(e.target.checked)} />
+                Highlight what changed
+              </label>
+              {highlight && (
+                <ul className="ca-legend">
+                  <li><span className="ca-swatch diff-on" aria-hidden="true" /> Now on, was off</li>
+                  <li><span className="ca-swatch diff-off" aria-hidden="true" /> Now off, was on</li>
+                </ul>
+              )}
+              <p className="ca-flip-status" aria-live="polite">
+                {activeFlips.length === 0
+                  ? 'No cells flipped.'
+                  : `${activeFlips.length} ${activeFlips.length === 1 ? 'cell' : 'cells'} flipped, ${changed} ${changed === 1 ? 'cell differs' : 'cells differ'} in all.`}
+              </p>
+              <button type="button" className="btn-theme" disabled={flips.length === 0} onClick={() => update({ flips: [] })}>
+                Clear flipped cells
+              </button>
+            </Section>
+
+            {neighborsOnly && (
+              <Section title="Even and odd halves" open={sections.halves} onToggle={o => setSection('halves', o)}>
+                <p className="ca-hint">
+                  Rule {rule} is {NEIGHBORS_ONLY.toLowerCase()}, so the picture splits into two checkerboard halves
+                  that never affect each other.
+                </p>
+                <label className="ca-check">
+                  <input type="checkbox" checked={parity} onChange={e => update({ parity: e.target.checked })} />
+                  Color the two halves
+                </label>
+                {parity && (
+                  <>
+                    <ul className="ca-legend">
+                      <li><span className="ca-swatch even" aria-hidden="true" /> Blue: column + step is even</li>
+                      <li><span className="ca-swatch odd" aria-hidden="true" /> Orange: column + step is odd</li>
+                    </ul>
+                    <div className="ca-radios ca-show" role="radiogroup" aria-label="Show">
+                      {([['both', 'Both halves'], ['even', 'Blue half only'], ['odd', 'Orange half only']] as const).map(([v, text]) => (
+                        <label key={v}>
+                          <input type="radio" name="ca-show" checked={show === v} onChange={() => update({ show: v })} />
+                          {text}
+                        </label>
+                      ))}
+                    </div>
+                    <div className="ca-reseed">
+                      <button type="button" className="btn-theme" onClick={() => update({ evenSeed: seedFromClock() + 1 })}>
+                        Re-randomize blue starting cells
+                      </button>
+                      <button type="button" className="btn-theme" onClick={() => update({ oddSeed: seedFromClock() + 2 })}>
+                        Re-randomize orange starting cells
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-theme"
+                        disabled={evenSeed === null && oddSeed === null}
+                        onClick={() => update({ evenSeed: null, oddSeed: null })}
+                      >
+                        Restore starting row
+                      </button>
+                    </div>
+                    <p className="ca-hint">
+                      Re-randomizing one color's starting cells redraws that whole color. The other color doesn't
+                      change at all.
+                    </p>
+                  </>
+                )}
+              </Section>
+            )}
+          </Panel>
         </div>
       </section>
 
