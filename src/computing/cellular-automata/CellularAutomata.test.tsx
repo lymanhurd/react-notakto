@@ -79,9 +79,9 @@ describe('Cellular automata explorer', () => {
 })
 
 describe('Cellular automata explorer additions', () => {
-  it('shows the cells per row above the picture', () => {
+  it('shows the width above the picture', () => {
     render(<CellularAutomata />)
-    const select = screen.getByLabelText('Cells per row')
+    const select = screen.getByLabelText('Width')
     expect(select).toHaveValue('201')
     expect(screen.getByText('101 steps')).toBeInTheDocument()
   })
@@ -144,37 +144,45 @@ describe('Cellular automata explorer additions', () => {
 })
 
 describe('Cellular automata explorer layout', () => {
-  it('separates rule settings from display settings', () => {
+  it('says the page is about elementary automata', () => {
     render(<CellularAutomata />)
-    const rule = screen.getByRole('region', { name: /^Rule/ })
-    const display = screen.getByRole('region', { name: /^Display/ })
+    expect(screen.getByText('elementary cellular automata')).toBeInTheDocument()
+  })
+
+  it('puts display settings right above the picture and rule settings below', () => {
+    render(<CellularAutomata />)
+    const display = screen.getByRole('region', { name: 'Display settings' })
+    const rule = screen.getByRole('region', { name: 'Rule settings' })
+    expect(display.nextElementSibling).toBe(screen.getByRole('img'))
+    expect(within(display).getByLabelText('Width')).toBeInTheDocument()
+    expect(within(display).getByLabelText('Random cells')).toBeInTheDocument()
+    expect(within(display).getByRole('button', { name: 'Clear flipped cells' })).toBeInTheDocument()
     expect(within(rule).getByLabelText('Rule number')).toBeInTheDocument()
     expect(within(rule).getByRole('button', { name: 'Next related rule' })).toBeInTheDocument()
-    expect(within(display).getByLabelText('Cells per row')).toBeInTheDocument()
-    expect(within(display).getByLabelText('Random cells')).toBeInTheDocument()
-    expect(within(display).getByRole('button', { name: 'Flip cell' })).toBeInTheDocument()
   })
 
-  it('folds a panel down to a summary and remembers it', () => {
+  it('folds the rule details but keeps the rule number in view, and remembers it', () => {
     render(<CellularAutomata />)
-    const toggle = screen.getByRole('button', { name: /^Display/ })
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(toggle).toHaveTextContent('201 cells · single cell')
+    const toggle = screen.getByRole('button', { name: 'Rule details' })
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByLabelText('Cells per row')).not.toBeVisible()
+    expect(screen.getByLabelText('Rule number')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Next related rule' })).toBeNull()
     cleanup()
     render(<CellularAutomata />)
-    expect(screen.getByRole('button', { name: /^Display/ })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Rule details' })).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('keeps flip cells folded until there are flips to see', () => {
+  it('folds the display settings to a summary', () => {
     render(<CellularAutomata />)
-    const flips = () => screen.getByText('Flip cells').closest('details')
-    expect(flips()).not.toHaveAttribute('open')
-    cleanup()
-    window.history.replaceState(null, '', '/?rule=90&flip=0.3')
+    const toggle = screen.getByRole('button', { name: /^Display settings/ })
+    fireEvent.click(toggle)
+    expect(toggle).toHaveTextContent('201 cells · single cell')
+    expect(screen.getByLabelText('Width')).not.toBeVisible()
+  })
+
+  it('drops the repeated class descriptions at the bottom', () => {
     render(<CellularAutomata />)
-    expect(flips()).toHaveAttribute('open')
+    expect(screen.queryByRole('heading', { name: 'Kinds of rules' })).toBeNull()
   })
 })
