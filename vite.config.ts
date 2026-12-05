@@ -88,6 +88,7 @@ export default defineConfig({
         accessibility: resolve(__dirname, 'accessibility/index.html'),
         computing: resolve(__dirname, 'computing/index.html'),
         cellularAutomata: resolve(__dirname, 'computing/cellular-automata/index.html'),
+        tagSystems: resolve(__dirname, 'computing/tag-systems/index.html'),
       },
     },
   },

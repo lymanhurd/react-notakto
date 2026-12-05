@@ -32,8 +32,8 @@ const Computing = () => (
       <main>
         <aside className="wip-note" aria-label="Course news">
           <p>
-            <strong>This course is brand new.</strong> The first lesson, on cellular automata, is ready to explore, with
-            more to follow. Check back soon.
+            <strong>This course is brand new.</strong> Lessons on cellular automata and tag systems are ready to explore,
+            with more to follow. Check back soon.
           </p>
         </aside>
 

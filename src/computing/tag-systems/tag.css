@@ -1,0 +1,339 @@
+/* Tag systems explorer. */
+
+.tag-page {
+  --tag-blank: var(--surface);
+  --tag-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.tag-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 24px 0 40px;
+}
+
+.tag-presets,
+.tag-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tag-presets .btn-theme[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.tag-page .tag-hint {
+  margin: 4px 0 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.tag-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.tag-group {
+  margin: 0;
+  min-width: 0;
+  padding: 14px 18px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.tag-group legend,
+.tag-group h3 {
+  float: left;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.tag-group legend + *,
+.tag-group h3 + * {
+  clear: left;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 8px 0;
+}
+
+.tag-row .tag-hint {
+  margin: 0;
+}
+
+.tag-label {
+  display: block;
+  margin: 10px 0 4px;
+  font-weight: 600;
+}
+
+.tag-row label {
+  font-weight: 600;
+}
+
+.tag-page input[type='number'],
+.tag-page input[type='text'],
+.tag-page textarea,
+.tag-page select {
+  font: inherit;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.tag-page input[type='number'] {
+  width: 6.5em;
+}
+
+.tag-page textarea,
+.tag-word-input {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: var(--tag-mono);
+}
+
+.tag-page input.tag-short {
+  width: 3em;
+  text-align: center;
+  font-family: var(--tag-mono);
+}
+
+.tag-page code,
+.tag-word {
+  font-family: var(--tag-mono);
+}
+
+.tag-tries {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.tag-try {
+  min-height: 32px;
+  padding: 2px 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.tag-errors {
+  padding: 10px 16px;
+  border: 1px solid var(--last);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  background: var(--last-soft);
+}
+
+.tag-errors p {
+  margin: 4px 0;
+}
+
+.tag-status {
+  margin: 12px 0;
+  font-weight: 600;
+}
+
+.tag-speed {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+/* ---- Latest steps ---------------------------------------------------- */
+
+.tag-steps {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 10px;
+  overflow-x: auto;
+}
+
+.tag-steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 2px 0;
+  white-space: nowrap;
+}
+
+.tag-steps li.current {
+  font-weight: 700;
+}
+
+.tag-step-number {
+  min-width: 4ch;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tag-word {
+  letter-spacing: 0.08em;
+}
+
+.tag-deleted {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.tag-head {
+  color: var(--last-text);
+  font-weight: 700;
+  text-decoration: line-through;
+}
+
+.tag-appended {
+  margin-left: 2px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--last-soft);
+  color: var(--last-text);
+}
+
+.tag-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-family: inherit;
+}
+
+.tag-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 0;
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.tag-legend .tag-deleted,
+.tag-legend .tag-appended {
+  font-family: var(--tag-mono);
+  margin-right: 4px;
+}
+
+.tag-collatz {
+  margin-top: 12px;
+}
+
+.tag-collatz p {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Picture --------------------------------------------------------- */
+
+.tag-figure {
+  margin: 16px 0 0;
+}
+
+.tag-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 8px;
+}
+
+.tag-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.tag-check input {
+  width: 20px;
+  height: 20px;
+}
+
+.tag-swatches {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0;
+  margin: 0;
+}
+
+.tag-swatches li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tag-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.tag-canvas-wrap {
+  overflow: auto;
+}
+
+.tag-canvas {
+  display: block;
+  max-width: 100%;
+  image-rendering: pixelated;
+  border: 1px solid var(--border);
+  background: var(--tag-blank);
+}
+
+.tag-figure figcaption,
+.tag-chart figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- Length chart ---------------------------------------------------- */
+
+.tag-chart {
+  margin: 8px 0 0;
+}
+
+.tag-chart svg {
+  display: block;
+  width: 100%;
+  height: 160px;
+  color: var(--accent);
+  background: var(--bg);
+  border-radius: 10px;
+}
+
+/* ---- Text sections --------------------------------------------------- */
+
+.tag-about h2 {
+  margin-top: 28px;
+}
+
+.tag-back {
+  margin-top: 32px;
+}
