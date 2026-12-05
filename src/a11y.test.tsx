@@ -19,6 +19,7 @@ import SumGame from './sum/SumGame'
 import RaceGame from './race/RaceGame'
 import Computing from './computing/Computing'
 import CellularAutomata from './computing/cellular-automata/CellularAutomata'
+import TagSystems from './computing/tag-systems/TagSystems'
 
 afterEach(() => {
   cleanup()
@@ -57,6 +58,7 @@ const pages: [string, () => ReactElement][] = [
   ['Accessibility', () => <Accessibility />],
   ['Computing in the Small', () => <Computing />],
   ['Cellular Automata', () => <CellularAutomata />],
+  ['Tag Systems', () => <TagSystems />],
 ]
 
 describe('accessibility (axe-core)', () => {

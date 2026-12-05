@@ -24,4 +24,12 @@ export const lessons: LessonEntry[] = [
     tags: ['Interactive explorer'],
     isNew: true,
   },
+  {
+    title: 'Tag Systems',
+    href: '/computing/tag-systems/',
+    description:
+      "Cross off the front of a word, add a bit to the end, repeat. Run Post's century-old unsolved puzzle, a tag system that computes 3N+1, or invent your own.",
+    tags: ['Interactive explorer'],
+    isNew: true,
+  },
 ];
