@@ -55,20 +55,158 @@
   font-size: 0.9rem;
 }
 
-/* ---- Rule and Display panels ------------------------------------------ */
-
-.ca-panels {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
+.ca-page .ca-scope {
+  margin: 12px 0 0;
+  color: var(--muted);
 }
 
-@media (min-width: 820px) {
-  .ca-panels {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  }
+/* ---- Display settings: a toolbar fixed to the top of the picture ------ */
+
+.ca-figure {
+  display: flex;
+  flex-direction: column;
 }
+
+.ca-display {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  font-size: 0.92rem;
+}
+
+.ca-display + .ca-canvas {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.ca-display.collapsed {
+  justify-content: flex-end;
+}
+
+.ca-display-body {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  min-width: 0;
+}
+
+.ca-tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+/* A legend won't sit inline inside a fieldset, so float it into the row. */
+fieldset.ca-tool > legend {
+  float: left;
+  padding: 0;
+}
+
+.ca-tool-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ca-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+
+.ca-inline input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.ca-page .ca-display select,
+.ca-page .ca-display input[type='number'] {
+  min-height: 34px;
+  padding: 2px 8px;
+}
+
+.ca-page .ca-display input[type='number'] {
+  width: 6.5em;
+}
+
+.ca-page .btn-theme.ca-small {
+  padding: 4px 12px;
+  min-height: 34px;
+  font-size: 0.88rem;
+}
+
+.ca-seed,
+.ca-show,
+.ca-reseed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.ca-flip-by-number summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.ca-flip-by-number[open] {
+  flex-basis: 100%;
+}
+
+.ca-flip-by-number .ca-hint {
+  margin-bottom: 0;
+}
+
+.ca-display-toggle,
+.ca-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ca-display.collapsed .ca-display-toggle {
+  flex: 1;
+}
+
+.ca-display-toggle:hover,
+.ca-panel-toggle:hover {
+  border-color: var(--accent);
+}
+
+/* ---- Rule settings: below the picture ---------------------------------- */
 
 .ca-panel {
   min-width: 0;
@@ -79,37 +217,26 @@
 }
 
 .ca-panel-head {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.ca-panel-head button {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 16px;
-  font: inherit;
-  text-align: left;
-  border: 0;
-  border-bottom: 1px solid var(--border);
+  gap: 8px 12px;
+  padding: 10px 12px 10px 16px;
   background: var(--accent-soft);
-  color: var(--ink);
-  cursor: pointer;
+  border-bottom: 1px solid var(--border);
 }
 
-.ca-panel.collapsed .ca-panel-head button {
+.ca-panel.collapsed .ca-panel-head {
   border-bottom: 0;
 }
 
-.ca-panel-head button:hover {
-  background: color-mix(in srgb, var(--accent-soft) 70%, var(--accent));
+.ca-panel-head .ca-panel-toggle {
+  margin-left: auto;
 }
 
 .ca-panel-title {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   font-weight: 600;
 }
 
@@ -120,8 +247,28 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--muted);
-  font-size: 0.9rem;
   font-weight: 500;
+  text-align: left;
+}
+
+.ca-section-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--border);
+}
+
+.ca-section-row > .ca-section {
+  border-top: 0;
+}
+
+@media (min-width: 820px) {
+  .ca-section-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .ca-section-row > .ca-section + .ca-section {
+    border-left: 1px solid var(--border);
+  }
 }
 
 .ca-chevron,
@@ -135,7 +282,8 @@
   transition: transform 0.15s;
 }
 
-.ca-panel.collapsed .ca-chevron {
+.ca-panel.collapsed .ca-chevron,
+.ca-display.collapsed .ca-chevron {
   transform: translateY(-2px) rotate(45deg);
 }
 
@@ -212,14 +360,6 @@
   margin: 4px 0 10px;
   color: var(--muted);
   font-size: 0.9rem;
-}
-
-.ca-rule-number,
-.ca-seed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
 }
 
 .ca-page input[type='number'],
@@ -321,42 +461,6 @@
   font-weight: 500;
 }
 
-.ca-radios {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.ca-radios label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-}
-
-.ca-radios input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--accent);
-}
-
-.ca-classes p {
-  max-width: 68ch;
-}
-
-.ca-class-list {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ca-class-list .btn-theme {
-  margin-right: 8px;
-}
-
 .ca-back {
   margin-top: 32px;
 }
@@ -365,15 +469,6 @@
 .ca-relative[aria-pressed='true'] {
   background: var(--accent);
   color: var(--on-accent);
-}
-
-/* ---- Size ----------------------------------------------------------- */
-
-.ca-resolution {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
 }
 
 .ca-size {
@@ -458,31 +553,16 @@
 
 /* ---- Even and odd halves ---------------------------------------------- */
 
-.ca-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-weight: 600;
-}
-
-.ca-check input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--accent);
-}
-
 .ca-legend {
-  list-style: none;
-  margin: 8px 0;
-  padding: 0;
-  font-size: 0.9rem;
+  display: inline-flex;
+  gap: 12px;
+  color: var(--muted);
 }
 
-.ca-legend li {
-  display: flex;
+.ca-legend > span {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
 }
 
 .ca-swatch {
@@ -620,6 +700,18 @@
 }
 
 .ca-flip-status {
-  margin: 4px 0 8px;
   font-weight: 600;
+}
+
+/* On phones the fold button goes on its own line above the display settings. */
+@media (max-width: 600px) {
+  .ca-display {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 8px 12px 12px;
+  }
+
+  .ca-display-toggle {
+    justify-content: space-between;
+  }
 }
