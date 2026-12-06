@@ -16,10 +16,9 @@ describe('tag systems', () => {
     expect(step(POST, ruleMap(POST), '00')).toBeNull()
   })
 
-  it('has two conventions for a word that is too short', () => {
-    expect(haltReason({ ...POST, stop: 'lt' }, '100')).toBeNull()
-    expect(haltReason({ ...POST, stop: 'le' }, '100')).toBe('length')
-    expect(haltReason({ ...POST, stop: 'lt' }, '10')).toBe('length')
+  it('halts when the word has fewer symbols than the erasure number', () => {
+    expect(haltReason(POST, '100')).toBeNull()
+    expect(haltReason(POST, '10')).toBe('length')
     expect(haltReason(HALTING, 'Hcc')).toBe('symbol')
   })
 
@@ -37,7 +36,7 @@ describe('tag systems', () => {
   })
 
   it('gives each example the outcome its description promises', () => {
-    expect(runToEnd(SHORT, 'aaab')).toEqual({ kind: 'halt', steps: 23, word: 'bb' })
+    expect(runToEnd(SHORT, 'aaab')).toEqual({ kind: 'halt', steps: 24, word: 'b' })
     expect(runToEnd(HALTING, 'baa')).toEqual({ kind: 'halt', steps: 5, word: 'Hcccccca' })
     expect(runToEnd(CYCLE, 'aaab')).toMatchObject({ kind: 'cycle', start: 8, period: 12 })
     expect(runToEnd(POST, '100100100000')).toEqual({ kind: 'halt', steps: 418, word: '00' })
@@ -65,7 +64,7 @@ describe('tag systems', () => {
   })
 
   it('gives up at the step limit', () => {
-    const grow: TagSystem = { m: 1, rules: [['a', 'aa']], halt: '', stop: 'lt' }
+    const grow: TagSystem = { m: 1, rules: [['a', 'aa']], halt: '' }
     expect(runToEnd(grow, 'a', 1000)).toEqual({ kind: 'limit', steps: 1000, length: 1001, reason: 'steps' })
   })
 })

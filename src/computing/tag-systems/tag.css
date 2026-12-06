@@ -464,16 +464,16 @@ figcaption .tag-cell {
 /* ---- Picture ----------------------------------------------------------------- */
 
 .tag-canvas-wrap {
+  min-height: 260px;
+  max-height: 640px;
   padding: 10px;
   overflow: auto;
 }
 
+/* Fixed-size squares (set inline), shrinking only to fit the width; tall pictures scroll. */
 .tag-canvas {
   display: block;
-  width: 100%;
-  max-height: 640px;
-  object-fit: contain;
-  object-position: left top;
+  height: auto;
   image-rendering: pixelated;
   background: var(--tag-blank);
 }
@@ -520,6 +520,11 @@ figcaption .tag-cell {
   margin-top: 8px;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.tag-chart-cycle {
+  fill: var(--tag-cycle);
+  opacity: 0.15;
 }
 
 .tag-chart {
