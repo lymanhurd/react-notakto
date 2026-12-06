@@ -59,3 +59,16 @@ describe('Collatz logic', () => {
     expect(runToEnd(big, 'standard').outcome.kind).toBe('one')
   })
 })
+
+describe('Every start chart', () => {
+  it('picks the dot nearest a click in both directions', async () => {
+    const { dotCenter, nearestStart } = await import('./startsChart')
+    const steps = stepsUpTo(10_000, 'standard')
+    const most = Math.max(...steps)
+    // The tallest dot, 6,171 (261 steps): a click just above it picks it, though many starts share its column.
+    const [x, y] = dotCenter(6171, steps[6171], 10_000, most)
+    expect(nearestStart(steps, 10_000, most, x + 1, y - 6)).toBe(6171)
+    // Low on the chart in the same column, the nearest dot is a different start.
+    expect(nearestStart(steps, 10_000, most, x, 390)).not.toBe(6171)
+  })
+})
