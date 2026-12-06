@@ -1,32 +1,43 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../../shared/theme.css';
 import '../lesson.css';
 import './tag.css';
 import {
-  COLLATZ, PRESETS, type Outcome, type TagSystem, Runner, alphabet, collatzShortcut, formatRules, isHalted, parseRules,
-  repeatedSymbol, ruleMap, step, validate,
+  COLLATZ, MAX_LENGTH, MAX_STEPS, PRESETS, type Outcome, type PresetKind, type StopRule, type TagSystem, Runner,
+  alphabet, collatzShortcut, haltReason, isSymbol, repeatedSymbol, ruleMap, step, validate,
 } from './logic';
+import { Cite, ReferenceList } from './references';
 
 /** Step-by-step mode keeps every word, so it stops at this many steps (Run to the end has no such limit). */
 const MAX_HISTORY = 5000;
 /** ...or when the words it keeps add up to this many symbols. */
 const MAX_HISTORY_SYMBOLS = 2_000_000;
+/** The step list shows this many of the latest rows, each cut off after this many symbols. */
+const LIST_ROWS = 40;
+const LIST_COLS = 160;
 /** The picture shows at most this many of the latest steps, and this many cells across. */
 const PICTURE_ROWS = 400;
 const PICTURE_COLS = 1200;
-/** Steps per second for each playback speed. */
-const SPEEDS = [['Slow', 2], ['Medium', 8], ['Fast', 60], ['Fastest', 600]] as const;
+/** Stage presses or steps per second for each playback speed. */
+const SPEEDS = [['Slow', 1], ['Medium', 4], ['Fast', 20], ['Fastest', 300]] as const;
 
 /** Okabe–Ito colors, which stay distinct for common kinds of color blindness. */
 const PALETTE = ['#0072b2', '#e69f00', '#009e73', '#cc79a7', '#56b4e9', '#d55e00', '#f0e442', '#999999'];
 
+const KIND_LABEL: Record<PresetKind, string> = { halt: 'Halts', cycle: 'Cycles', grow: 'Grows', open: 'Unsolved' };
+
+const formatRule = ([s, p]: [string, string]) => `${s} → ${p || '∅'}`;
+
 const sameSystem = (a: TagSystem, b: TagSystem) =>
-  a.m === b.m && a.halt === b.halt && formatRules(a.rules) === formatRules(b.rules);
+  a.m === b.m && a.halt === b.halt && a.stop === b.stop
+  && a.rules.length === b.rules.length && a.rules.every(([s, p], i) => b.rules[i][0] === s && b.rules[i][1] === p);
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 /** "4 steps" / "1 step". */
 const plural = (n: number, word: string) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
+
+const shorten = (w: string, n = 40) => (w.length > n ? `${w.slice(0, n)}…` : w || '(empty)');
 
 interface Setup {
   system: TagSystem;
@@ -38,9 +49,18 @@ function setupFromUrl(): Setup {
   const preset = PRESETS.find(p => p.id === q.get('preset')) ?? PRESETS[0];
   if (!q.has('rules')) return { system: preset.system, word: q.get('word') ?? preset.word };
   const m = Number(q.get('m'));
-  const { rules } = parseRules(q.get('rules') ?? '');
+  const rules: [string, string][] = [];
+  for (const part of (q.get('rules') ?? '').split(',')) {
+    const [s, p = ''] = part.split(':');
+    if (s && isSymbol(s) && !rules.some(r => r[0] === s)) rules.push([s, p]);
+  }
   return {
-    system: { m: Number.isInteger(m) && m >= 1 && m <= 20 ? m : 2, rules, halt: (q.get('halt') ?? '').slice(0, 1) },
+    system: {
+      m: Number.isInteger(m) && m >= 1 && m <= 20 ? m : 2,
+      rules,
+      halt: (q.get('halt') ?? '').slice(0, 1),
+      stop: q.get('stop') === 'lt' ? 'lt' : 'le',
+    },
     word: (q.get('word') ?? '').replace(/\s/g, ''),
   };
 }
@@ -54,6 +74,7 @@ function writeUrl({ system, word }: Setup) {
     q.set('m', String(system.m));
     q.set('rules', system.rules.map(([s, p]) => `${s}:${p}`).join(','));
     if (system.halt) q.set('halt', system.halt);
+    if (system.stop === 'lt') q.set('stop', 'lt');
   }
   q.set('word', word);
   try {
@@ -63,7 +84,29 @@ function writeUrl({ system, word }: Setup) {
   }
 }
 
-/** Colors for each symbol: for 0/1 systems, 1 is ink and 0 is blank, like a cellular automaton. */
+/** Which panels are open, remembered between visits on this device. */
+type PanelId = 'rule' | 'display';
+const LAYOUT_KEY = 'tag-layout-v1';
+type View = 'steps' | 'picture';
+type Align = 'tape' | 'left';
+interface Layout {
+  panels: Record<PanelId, boolean>;
+  view: View;
+  align: Align;
+  stages: boolean;
+}
+const DEFAULT_LAYOUT: Layout = { panels: { rule: true, display: true }, view: 'steps', align: 'tape', stages: true };
+
+function loadLayout(): Layout {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') as Partial<Layout>;
+    return { ...DEFAULT_LAYOUT, ...saved, panels: { ...DEFAULT_LAYOUT.panels, ...saved.panels } };
+  } catch {
+    return DEFAULT_LAYOUT;
+  }
+}
+
+/** Colors for each symbol in the picture: for 0/1 systems, 1 is ink and 0 is blank. */
 function symbolColors(symbols: string[], ink: string, blank: string): Map<string, string> {
   const binary = symbols.length <= 3 && symbols.includes('0') && symbols.includes('1');
   let next = 0;
@@ -83,8 +126,7 @@ function drawPicture(
   ctx.fillStyle = blank;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   rows.forEach((row, y) => {
-    const offset = slide ? y * m : 0;
-    let x = offset;
+    let x = slide ? y * m : 0;
     for (const c of row) {
       if (x >= width) break;
       const color = colors.get(c);
@@ -97,29 +139,31 @@ function drawPicture(
   });
 }
 
-/** A word in the step list: the deleted front, the rest, and what this step appends. */
-const StepWord = ({ word, m, appended, halted }: { word: string; m: number; appended: string | null; halted: boolean }) => {
+/**
+ * One row of the step list, drawn as the previous word with this step's changes marked:
+ * the first symbol (which picks the rule), the appended production, and the erased front.
+ * stage 1 shows only the first symbol, stage 2 adds the production, and a finished step
+ * (stage 3) also erases the front.
+ */
+const Row = ({ word, m, production, stage, cols }: {
+  word: string; m: number; production: string | null; stage: 0 | 1 | 2 | 3; cols: number;
+}) => {
   const chars = [...word];
-  const front = halted ? '' : chars.slice(0, m).join('');
-  let rest = halted ? word : chars.slice(m).join('');
-  const LIMIT = 60;
-  let hidden = 0;
-  if ([...rest].length > LIMIT) {
-    const r = [...rest];
-    hidden = r.length - LIMIT;
-    rest = `${r.slice(0, LIMIT / 2).join('')}…${r.slice(-LIMIT / 2).join('')}`;
-  }
+  const appended = stage >= 2 && production !== null ? [...production] : [];
+  const cells = [...chars, ...appended];
+  const shown = cells.slice(0, cols);
+  const hidden = cells.length - shown.length;
   return (
-    <span className="tag-word">
-      {front && (
-        <span className="tag-deleted">
-          <span className="tag-head">{front[0]}</span>
-          {front.slice(1)}
-        </span>
-      )}
-      <span>{rest || (halted ? '(empty)' : '')}</span>
-      {appended !== null && <span className="tag-appended">{appended || '∅'}</span>}
-      {hidden > 0 && <span className="visually-hidden"> ({hidden} symbols not shown)</span>}
+    <span className="tag-cells">
+      {shown.map((c, i) => {
+        const classes = ['tag-cell'];
+        if (stage >= 1 && i === 0) classes.push('head');
+        if (stage === 3 && i < m) classes.push('erased');
+        if (i >= chars.length) classes.push('appended');
+        return <span key={i} className={classes.join(' ')}>{c}</span>;
+      })}
+      {stage >= 2 && production === '' && <span className="tag-cell appended empty" title="Nothing is appended">∅</span>}
+      {hidden > 0 && <span className="tag-more">+{fmt(hidden)}</span>}
     </span>
   );
 };
@@ -128,7 +172,7 @@ const StepWord = ({ word, m, appended, halted }: { word: string; m: number; appe
 const LengthChart = ({ lengths, stride, label }: { lengths: number[]; stride: number; label: string }) => {
   if (lengths.length < 2) return null;
   const W = 600;
-  const H = 160;
+  const H = 140;
   const max = Math.max(...lengths, 1);
   const points = lengths.map((l, i) => `${((i / (lengths.length - 1)) * W).toFixed(1)},${(H - (l / max) * (H - 8) - 4).toFixed(1)}`).join(' ');
   const lastStep = (lengths.length - 1) * stride;
@@ -138,24 +182,52 @@ const LengthChart = ({ lengths, stride, label }: { lengths: number[]; stride: nu
         <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
       <figcaption>
-        Length of the word over the first {plural(lastStep, 'step')} (tallest point: {plural(max, 'symbol')}).
+        Length of the word over the first {plural(lastStep, 'step')} (longest: {plural(max, 'symbol')}).
       </figcaption>
     </figure>
   );
 };
 
 type TraceEnd = { kind: 'halt' } | { kind: 'cycle'; start: number } | { kind: 'full' } | null;
+interface RuleRow { symbol: string; production: string }
+
+const toRows = (sys: TagSystem): RuleRow[] => sys.rules.map(([symbol, production]) => ({ symbol, production }));
+
+/** Rules from the editor's rows, with any problems. Empty rows are skipped. */
+function readRows(rows: RuleRow[]): { rules: [string, string][]; errors: string[] } {
+  const rules: [string, string][] = [];
+  const errors: string[] = [];
+  for (const { symbol, production } of rows) {
+    if (!symbol && !production) continue;
+    if (!symbol) errors.push(`The rule for ${production} needs a symbol on the left.`);
+    else if (!isSymbol(symbol)) errors.push(`"${symbol}" can't be a symbol.`);
+    else if (rules.some(r => r[0] === symbol)) errors.push(`${symbol} has two rules.`);
+    else if ([...production].some(c => !isSymbol(c))) errors.push(`The rule for ${symbol} has a space or punctuation that can't be a symbol.`);
+    else rules.push([symbol, production]);
+  }
+  return { rules, errors };
+}
 
 const TagSystems = () => {
   const [setup, setSetup] = useState(setupFromUrl);
   const { system, word } = setup;
   const [mDraft, setMDraft] = useState(String(system.m));
-  const [rulesDraft, setRulesDraft] = useState(formatRules(system.rules));
-  const [haltDraft, setHaltDraft] = useState(system.halt);
+  const [rows, setRows] = useState<RuleRow[]>(() => toRows(system));
   const [wordDraft, setWordDraft] = useState(word);
   const [ruleErrors, setRuleErrors] = useState<string[]>([]);
   const [randomLength, setRandomLength] = useState('12');
   const [collatzN, setCollatzN] = useState(String(word.length));
+  const [layout, setLayout] = useState(loadLayout);
+  const { panels, view, align, stages } = layout;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+    } catch {
+      // Private browsing; the layout just isn't remembered.
+    }
+  }, [layout]);
+  const togglePanel = (id: PanelId) => setLayout(l => ({ ...l, panels: { ...l.panels, [id]: !l.panels[id] } }));
 
   const errors = useMemo(() => [...ruleErrors, ...validate(system, word)], [ruleErrors, system, word]);
   const valid = errors.length === 0;
@@ -169,9 +241,10 @@ const TagSystems = () => {
   const seen = useRef(new Map<string, number>([[word, 0]]));
   const symbolCount = useRef(word.length);
   const [end, setEnd] = useState<TraceEnd>(null);
+  /** How far the next step has got when it's shown in stages: 0 not started, 1 first symbol, 2 appended. */
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const [slide, setSlide] = useState(false);
 
   // Run to the end.
   const [runner, setRunner] = useState<Runner | null>(null);
@@ -180,12 +253,14 @@ const TagSystems = () => {
   const [runPaused, setRunPaused] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
 
   const resetTrace = (w: string) => {
     setHistory([w]);
     seen.current = new Map([[w, 0]]);
     symbolCount.current = w.length;
     setEnd(null);
+    setStage(0);
     setPlaying(false);
     setRunner(null);
     setRunOutcome(null);
@@ -203,8 +278,7 @@ const TagSystems = () => {
     const p = PRESETS.find(x => x.id === id);
     if (!p) return;
     setMDraft(String(p.system.m));
-    setRulesDraft(formatRules(p.system.rules));
-    setHaltDraft(p.system.halt);
+    setRows(toRows(p.system));
     setWordDraft(p.word);
     setRuleErrors([]);
     setCollatzN(String(p.word.length));
@@ -216,44 +290,68 @@ const TagSystems = () => {
     apply({ system, word: w });
   };
 
-  /** Take n steps of the trace (fewer if it ends). */
-  const stepTrace = (n: number) => {
-    if (!valid || end) return;
+  const changeRows = (next: RuleRow[]) => {
+    setRows(next);
+    const parsed = readRows(next);
+    setRuleErrors(parsed.errors);
+    if (!parsed.errors.length) apply({ system: { ...system, rules: parsed.rules }, word });
+  };
+
+  const current = history[history.length - 1];
+  const t = history.length - 1;
+  const reason = valid ? haltReason(system, current) : null;
+  const finished = !valid || !!end || reason !== null;
+
+  /** Take n whole steps of the trace (fewer if it ends). */
+  const commit = (n: number) => {
     const out = history.slice();
-    let finished: TraceEnd = null;
+    let done: TraceEnd = null;
     for (let i = 0; i < n; i++) {
       const next = step(system, rules, out[out.length - 1]);
       if (next === null) {
-        finished = { kind: 'halt' };
+        done = { kind: 'halt' };
         break;
       }
       if (out.length > MAX_HISTORY || symbolCount.current + next.length > MAX_HISTORY_SYMBOLS) {
-        finished = { kind: 'full' };
+        done = { kind: 'full' };
         break;
       }
       out.push(next);
       symbolCount.current += next.length;
       const before = seen.current.get(next);
       if (before !== undefined) {
-        finished = { kind: 'cycle', start: before };
+        done = { kind: 'cycle', start: before };
         break;
       }
       seen.current.set(next, out.length - 1);
-      if (isHalted(system, next)) {
-        finished = { kind: 'halt' };
+      if (haltReason(system, next)) {
+        done = { kind: 'halt' };
         break;
       }
     }
     setHistory(out);
-    if (finished) {
-      setEnd(finished);
+    setStage(0);
+    if (done) {
+      setEnd(done);
       setPlaying(false);
     }
   };
 
+  /** The Step button: a whole step, or the next stage of one. */
+  const advance = (n = 1) => {
+    if (finished) return;
+    if (!stages) commit(n);
+    else if (stage < 2) setStage(s => (s + 1) as 1 | 2);
+    else commit(1);
+  };
+
   const back = () => {
-    if (history.length < 2) return;
     setPlaying(false);
+    if (stage > 0) {
+      setStage(s => (s - 1) as 0 | 1);
+      return;
+    }
+    if (history.length < 2) return;
     const last = history[history.length - 1];
     if (seen.current.get(last) === history.length - 1) seen.current.delete(last);
     symbolCount.current -= last.length;
@@ -264,10 +362,10 @@ const TagSystems = () => {
   // Playback.
   useEffect(() => {
     if (!playing) return;
-    const perSecond = SPEEDS[speed][1];
+    const perSecond = SPEEDS[speed][1] * (stages ? 1 : 2);
     const interval = Math.max(1000 / perSecond, 16);
     const perTick = Math.max(1, Math.round(perSecond * interval / 1000));
-    const id = window.setInterval(() => stepTrace(perTick), interval);
+    const id = window.setInterval(() => advance(perTick), interval);
     return () => window.clearInterval(id);
   });
 
@@ -277,7 +375,7 @@ const TagSystems = () => {
     const id = window.setTimeout(() => {
       const outcome = runner.advance(250_000);
       if (outcome) setRunOutcome(outcome);
-      setRunTick(t => t + 1);
+      setRunTick(n => n + 1);
     }, 0);
     return () => window.clearTimeout(id);
   }, [runner, runOutcome, runPaused, runTick]);
@@ -290,19 +388,42 @@ const TagSystems = () => {
     setRunner(new Runner(system, word));
   };
 
-  const current = history[history.length - 1];
-  const t = history.length - 1;
-  const halted = end?.kind === 'halt' || (valid && isHalted(system, current));
+  // Keep the newest row of the step list in view.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    list.scrollTop = list.scrollHeight;
+    // Symbols drift right as the front is erased, so also scroll to where the newest row begins.
+    const cell = list.lastElementChild?.querySelector<HTMLElement>('.tag-cell');
+    list.scrollLeft = cell ? Math.max(0, cell.offsetLeft - 120) : 0;
+  }, [history, stage, view]);
 
-  // Picture.
+  // ---- Step list --------------------------------------------------------
+  const firstListed = Math.max(0, history.length - LIST_ROWS);
+  /** Column where row i's drawing starts, in symbols, when symbols stay in place. */
+  const columnOf = (i: number) => (align === 'tape' ? Math.max(0, i - 1) * system.m - Math.max(0, firstListed - 1) * system.m : 0);
+  const headOf = (w: string) => [...w][0] ?? '';
+  interface ListRow { i: number; word: string; production: string | null; stage: 0 | 1 | 2 | 3; column: number }
+  const listRows: ListRow[] = history.slice(firstListed).map((w, k) => {
+    const i = firstListed + k;
+    // Row 0 is the starting word. Row i ≥ 1 is drawn from the word before it, with step i marked.
+    if (i === 0) return { i, word: w, production: null, stage: 0, column: 0 };
+    const prev = history[i - 1];
+    return { i, word: prev, production: rules.get(headOf(prev)) ?? '', stage: 3, column: columnOf(i) };
+  });
+  if (stages && stage > 0) {
+    listRows.push({ i: t + 1, word: current, production: rules.get(headOf(current)) ?? '', stage, column: columnOf(t + 1) });
+  }
+  /** The symbol whose rule is in use: the one being shown in stages, or the one behind the latest step. */
+  const activeSymbol = stage > 0 ? headOf(current) : t > 0 ? headOf(history[t - 1]) : null;
+  const cycleStart = end?.kind === 'cycle' ? end.start : null;
+
+  // ---- Picture ----------------------------------------------------------
   const firstRow = Math.max(0, history.length - PICTURE_ROWS);
   const pictureRows = history.slice(firstRow);
+  const slide = align === 'tape';
   const fullWidth = pictureRows.reduce((w, r, i) => Math.max(w, [...r].length + (slide ? i * system.m : 0)), 1);
   const pictureWidth = Math.min(fullWidth, PICTURE_COLS);
-  // Cells are as wide as fits in about 900 pixels (at most 10), and no taller than they are wide,
-  // shrinking to fit the rows in about 700 pixels.
-  const cellWidth = Math.min(10, 900 / pictureWidth);
-  const cellHeight = Math.min(cellWidth, 700 / pictureRows.length);
   const colors = useMemo(() => {
     const css = typeof document === 'undefined' ? null : getComputedStyle(document.documentElement);
     const ink = css?.getPropertyValue('--ink').trim() || '#18234a';
@@ -310,49 +431,80 @@ const TagSystems = () => {
   }, [symbols]);
 
   useEffect(() => {
-    if (canvasRef.current) drawPicture(canvasRef.current, pictureRows, system.m, slide, colors, pictureWidth);
+    if (view === 'picture' && canvasRef.current) drawPicture(canvasRef.current, pictureRows, system.m, slide, colors, pictureWidth);
   });
 
   // Collatz numbers: the number of a's each time the word is all a's.
-  const collatzSeen = isCollatz
-    ? history.filter(w => repeatedSymbol(w) === 'a').map(w => w.length)
-    : [];
+  const collatzSeen = isCollatz ? history.filter(w => repeatedSymbol(w) === 'a').map(w => w.length) : [];
   const collatzStart = isCollatz && repeatedSymbol(word) === 'a' ? word.length : null;
   const collatzExpected = collatzStart ? collatzShortcut(collatzStart) : [];
 
-  const recent = history.slice(-10).map((w, i, arr) => {
-    const index = history.length - arr.length + i;
-    const isLast = index === history.length - 1;
-    const wHalted = valid && isHalted(system, w);
-    const appended = wHalted || isLast ? null : (rules.get([...w][0]) ?? '');
-    return { w, index, wHalted, appended };
-  });
+  // ---- Text -------------------------------------------------------------
+  const stopText = (sys: Pick<TagSystem, 'm' | 'stop'>) =>
+    sys.stop === 'le' ? `${sys.m} or fewer symbols` : `fewer than ${sys.m} symbols`;
+  const haltText = (r: 'length' | 'symbol') =>
+    r === 'symbol' ? `the halting symbol ${system.halt} is at the front` : `the word has ${stopText(system)}`;
+
+  const stageText = stage === 1
+    ? `Step ${fmt(t + 1)}: the first symbol is ${headOf(current)}, so its rule says to append ${rules.get(headOf(current)) || 'nothing'}.`
+    : stage === 2
+      ? `Step ${fmt(t + 1)}: appended ${rules.get(headOf(current)) || 'nothing'}. Next, erase the first ${plural(system.m, 'symbol')}.`
+      : null;
 
   const status = !valid
-    ? 'Fix the problems above to run this system.'
-    : end?.kind === 'cycle'
-      ? `Step ${fmt(t)} repeats the word from step ${fmt(end.start)}, so from here it cycles forever, every ${plural(t - end.start, 'step')}.`
-      : halted
-        ? `Halted after ${plural(t, 'step')}: ${current.startsWith(system.halt) && system.halt ? `the word starts with the halting symbol ${system.halt}` : `the word is shorter than ${system.m}`}.`
+    ? 'Fix the problems in the rule below to run this system.'
+    : stageText ?? (end?.kind === 'cycle'
+      ? `Step ${fmt(t)} is the same word as step ${fmt(end.start)}, so the run cycles forever, repeating every ${plural(t - end.start, 'step')}.`
+      : reason
+        ? `Halted after ${plural(t, 'step')}: ${haltText(reason)}.`
         : end?.kind === 'full'
-          ? `Step-by-step mode stops at ${fmt(t)} steps. Use Run to the end to keep going.`
-          : `Step ${fmt(t)}: the word has ${plural([...current].length, 'symbol')}.`;
+          ? `Step by step stops at ${fmt(t)} steps. Run to the end keeps going.`
+          : `Step ${fmt(t)}: the word has ${plural([...current].length, 'symbol')}.`);
 
-  const outcomeText = (o: Outcome) =>
-    o.kind === 'halt'
-      ? `Halts after ${plural(o.steps, 'step')}, at the word ${o.word.length > 40 ? `${o.word.slice(0, 40)}…` : o.word || '(empty)'}.`
-      : o.kind === 'cycle'
-        ? `Reaches a cycle: from step ${fmt(o.start)} on, the same ${plural(o.period, 'word')} repeat forever (a cycle of length ${fmt(o.period)}).`
-        : `Still going after ${plural(o.steps, 'step')}, with a word ${plural(o.length, 'symbol')} long. Neither a halt nor a cycle has shown up yet.`;
+  /** The verdict shown in the outcome box: from Run to the end, or from stepping when that already ended. */
+  const verdict: { kind: 'halt' | 'cycle' | 'grow' | 'unknown'; text: string } | null = runOutcome
+    ? runOutcome.kind === 'halt'
+      ? { kind: 'halt', text: `Halts after ${plural(runOutcome.steps, 'step')}, at ${shorten(runOutcome.word)}.` }
+      : runOutcome.kind === 'cycle'
+        ? {
+          kind: 'cycle',
+          text: `Cycles: step ${fmt(runOutcome.start + runOutcome.period)} is the same word as step ${fmt(runOutcome.start)}, so the same ${plural(runOutcome.period, 'word')} repeat forever.`,
+        }
+        : runOutcome.reason === 'length'
+          ? {
+            kind: 'grow',
+            text: `Probably grows forever: after ${plural(runOutcome.steps, 'step')} the word has passed ${plural(MAX_LENGTH, 'symbol')} without halting or repeating. Running it can't prove that, though.`,
+          }
+          : {
+            kind: 'unknown',
+            text: `No answer yet: after ${plural(runOutcome.steps, 'step')} the word has ${plural(runOutcome.length, 'symbol')} and hasn't halted or repeated.`,
+          }
+    : end?.kind === 'cycle'
+      ? { kind: 'cycle', text: `Cycles: from step ${fmt(end.start)} on, the same ${plural(t - end.start, 'word')} repeat forever.` }
+      : reason && t > 0
+        ? { kind: 'halt', text: `Halts after ${plural(t, 'step')}.` }
+        : null;
+
+  const ruleSummary = `m = ${system.m} · ${system.rules.map(formatRule).join(', ') || 'no rules'}${system.halt ? ` · halt at ${system.halt}` : ''} · stops at ${stopText(system)}`;
+  const displaySummary = [view === 'steps' ? 'Step list' : 'Picture', align === 'tape' ? 'symbols in place' : 'left-aligned', stages ? 'in stages' : 'whole steps'].join(' · ');
+  const setLayoutValue = (patch: Partial<Layout>) => {
+    setLayout(l => ({ ...l, ...patch }));
+    if (patch.stages === false) setStage(0);
+  };
 
   return (
     <main id="main" className="lesson-page tag-page">
-      <p className="eyebrow">Computing in the Small</p>
+      <p className="eyebrow">Computing in the Small · Lesson 2</p>
       <h1>Tag Systems</h1>
       <p className="lesson-lead">
-        Take a word made of a few symbols. Look at its first symbol, cross off the first few symbols, and add a short
-        word to the end that depends only on the symbol you looked at. Repeat. That's a <strong>tag system</strong>,
-        one of the simplest machines ever invented, and still powerful enough to compute anything a computer can.
+        Take a word made of a few symbols. Look at its first symbol and add that symbol's word to the end. Then erase
+        a fixed number of symbols from the front. Repeat. That's a <strong>tag system</strong>, one of the simplest
+        machines ever invented, and still powerful enough to compute anything a computer can.
+      </p>
+      <p className="tag-scope">
+        A run can end three ways. It <strong>halts</strong> when the word gets too short or the halting symbol reaches
+        the front. It <strong>cycles</strong> when it comes back to a word it has seen before. Or it{' '}
+        <strong>grows</strong> longer and longer forever. Try an example of each:
       </p>
 
       <section className="tag-explorer" aria-labelledby="explorer-heading">
@@ -363,7 +515,7 @@ const TagSystems = () => {
             <button
               key={p.id}
               type="button"
-              className="btn-theme"
+              className={`btn-theme tag-preset kind-${p.kind}`}
               aria-pressed={preset?.id === p.id}
               onClick={() => loadPreset(p.id)}
             >
@@ -371,175 +523,127 @@ const TagSystems = () => {
             </button>
           ))}
         </div>
-        <p className="tag-hint">{preset ? preset.blurb : 'Your own system. Share it by copying the address bar.'}</p>
+        <p className="tag-blurb">
+          {preset
+            ? <><span className={`tag-kind kind-${preset.kind}`}>{KIND_LABEL[preset.kind]}</span> {preset.blurb}</>
+            : 'Your own system. Share it by copying the address bar.'}
+        </p>
 
-        <div className="tag-controls">
-          <fieldset className="tag-group tag-system">
-            <legend>The system</legend>
-            <div className="tag-row">
-              <label htmlFor="tag-m">Deletion number</label>
-              <input
-                id="tag-m"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={20}
-                value={mDraft}
-                onChange={e => {
-                  setMDraft(e.target.value);
-                  const n = Number(e.target.value);
-                  if (Number.isInteger(n) && n >= 1 && n <= 20) apply({ system: { ...system, m: n }, word });
-                }}
-                onBlur={() => setMDraft(String(system.m))}
-              />
-              <span className="tag-hint">symbols crossed off each step</span>
-            </div>
-            <label htmlFor="tag-rules" className="tag-label">Rules, one per line</label>
-            <textarea
-              id="tag-rules"
-              rows={Math.max(3, system.rules.length + 1)}
-              spellCheck={false}
-              aria-describedby="tag-rules-hint"
-              value={rulesDraft}
-              onChange={e => {
-                setRulesDraft(e.target.value);
-                const parsed = parseRules(e.target.value);
-                setRuleErrors(parsed.errors);
-                if (!parsed.errors.length) apply({ system: { ...system, rules: parsed.rules }, word });
-              }}
-            />
-            <p className="tag-hint" id="tag-rules-hint">
-              Write each rule as <code>a → bc</code> (or <code>a -&gt; bc</code>). Every symbol is a single letter or
-              digit. Leave the right side empty to append nothing.
-            </p>
-            <div className="tag-row">
-              <label htmlFor="tag-halt">Halting symbol</label>
-              <input
-                id="tag-halt"
-                className="tag-short"
-                type="text"
-                maxLength={1}
-                spellCheck={false}
-                value={haltDraft}
-                onChange={e => {
-                  const h = e.target.value.trim().slice(0, 1);
-                  setHaltDraft(h);
-                  apply({ system: { ...system, halt: h }, word });
-                }}
-              />
-              <span className="tag-hint">optional: the run stops when it reaches the front</span>
-            </div>
-          </fieldset>
-
-          <fieldset className="tag-group">
-            <legend>Starting word</legend>
-            <label htmlFor="tag-word" className="tag-label">Word</label>
-            <input
-              id="tag-word"
-              className="tag-word-input"
-              type="text"
-              spellCheck={false}
-              autoComplete="off"
-              value={wordDraft}
-              onChange={e => setWord(e.target.value.replace(/\s/g, ''))}
-            />
-            <div className="tag-row">
-              <label htmlFor="tag-random-length">Length</label>
-              <input
-                id="tag-random-length"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={1000}
-                value={randomLength}
-                onChange={e => setRandomLength(e.target.value)}
-              />
-              <button
-                type="button"
-                className="btn-theme"
-                disabled={!symbols.filter(s => s !== system.halt).length}
-                onClick={() => {
-                  const pool = symbols.filter(s => s !== system.halt);
-                  const n = Math.min(1000, Math.max(1, Math.round(Number(randomLength)) || 12));
-                  setWord(Array.from({ length: n }, () => pool[Math.floor(Math.random() * pool.length)]).join(''));
-                }}
-              >
-                Random word
-              </button>
-            </div>
-            {isCollatz && (
-              <div className="tag-row">
-                <label htmlFor="tag-collatz-n">Start from n =</label>
-                <input
-                  id="tag-collatz-n"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={10000}
-                  value={collatzN}
-                  onChange={e => setCollatzN(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn-theme"
-                  onClick={() => {
-                    const n = Math.min(10000, Math.max(1, Math.round(Number(collatzN)) || 1));
-                    setCollatzN(String(n));
-                    setWord('a'.repeat(n));
-                  }}
-                >
-                  Make the word
-                </button>
+        <figure className="tag-figure">
+          <section className={`tag-display${panels.display ? '' : ' collapsed'}`} aria-label="Display settings">
+            <div id="tag-display-body" className="tag-display-body" hidden={!panels.display}>
+              <fieldset className="tag-tool">
+                <legend className="tag-tool-label">Show</legend>
+                <label className="tag-inline">
+                  <input type="radio" name="tag-view" checked={view === 'steps'} onChange={() => setLayoutValue({ view: 'steps' })} />
+                  Step list
+                </label>
+                <label className="tag-inline">
+                  <input type="radio" name="tag-view" checked={view === 'picture'} onChange={() => setLayoutValue({ view: 'picture' })} />
+                  Picture
+                </label>
+              </fieldset>
+              <fieldset className="tag-tool">
+                <legend className="tag-tool-label">Rows</legend>
+                <label className="tag-inline" title="Each symbol stays in its column, so the word drifts right as the front is erased.">
+                  <input type="radio" name="tag-align" checked={align === 'tape'} onChange={() => setLayoutValue({ align: 'tape' })} />
+                  Keep symbols in place
+                </label>
+                <label className="tag-inline">
+                  <input type="radio" name="tag-align" checked={align === 'left'} onChange={() => setLayoutValue({ align: 'left' })} />
+                  Line up on the left
+                </label>
+              </fieldset>
+              <div className="tag-tool">
+                <label className="tag-inline">
+                  <input type="checkbox" checked={stages} onChange={e => setLayoutValue({ stages: e.target.checked })} />
+                  Show each step in stages
+                </label>
               </div>
-            )}
-            {preset?.id === 'post' && (
-              <>
-                <p className="tag-hint">Try these starting words:</p>
-                <ul className="tag-tries">
-                  {[
-                    ['100100100000', 'halts after 418 steps'],
-                    ['100000', 'cycles after 17 steps'],
-                    ['100100100000100000', 'cycles after 2,141 steps'],
-                    ['100100100100100100000100000', 'cycles after 24,560 steps'],
-                  ].map(([w, text]) => (
-                    <li key={w}>
-                      <button type="button" className="btn-theme tag-try" onClick={() => setWord(w)}>
-                        <code>{w}</code>
-                      </button>{' '}
-                      {text}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </fieldset>
-        </div>
-
-        {errors.length > 0 && (
-          <div className="tag-errors" role="alert">
-            {errors.map(e => <p key={e}>{e}</p>)}
-          </div>
-        )}
-
-        <section className="tag-group tag-run" aria-labelledby="run-heading">
-          <h3 id="run-heading">Step through it</h3>
-          <div className="tag-buttons">
-            <button type="button" className="btn-theme primary" disabled={!valid || !!end || halted} onClick={() => stepTrace(1)}>
-              Step
-            </button>
+            </div>
             <button
               type="button"
-              className="btn-theme"
-              disabled={!valid || !!end || halted}
-              aria-pressed={playing}
-              onClick={() => setPlaying(p => !p)}
+              className="tag-display-toggle"
+              aria-expanded={panels.display}
+              aria-controls="tag-display-body"
+              onClick={() => togglePanel('display')}
             >
+              <span>Display settings</span>
+              {!panels.display && <span className="tag-panel-summary">{displaySummary}</span>}
+              <span className="tag-chevron" aria-hidden="true" />
+            </button>
+          </section>
+
+          <div className="tag-stage">
+            {view === 'steps' ? (
+              <ol className="tag-steps" ref={listRef} aria-label="Steps" style={{ ['--tag-m' as string]: system.m }}>
+                {listRows.map(r => {
+                  const inCycle = cycleStart !== null && r.i >= cycleStart;
+                  const pending = r.i > t;
+                  const classes = [pending ? 'pending' : '', r.i === t && !pending && stage === 0 ? 'current' : '', inCycle ? 'in-cycle' : ''];
+                  return (
+                    <li key={r.i} className={classes.filter(Boolean).join(' ') || undefined}>
+                      <span className="tag-step-number">{fmt(r.i)}</span>
+                      <span className="tag-row-body" style={{ paddingLeft: `calc(${r.column} * var(--tag-cell))` }}>
+                        <Row word={r.word} m={system.m} production={r.production} stage={r.stage} cols={LIST_COLS} />
+                      </span>
+                      {cycleStart !== null && r.i === cycleStart && <span className="tag-note cycle">cycle starts</span>}
+                      {cycleStart !== null && r.i === t && <span className="tag-note cycle">same as step {fmt(cycleStart)}</span>}
+                      {r.i === t && !pending && reason && valid && <span className="tag-note halt">halts</span>}
+                      {isCollatz && !pending && repeatedSymbol(history[r.i]) === 'a' && <span className="tag-note">n = {fmt(history[r.i].length)}</span>}
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <div className="tag-canvas-wrap">
+                <canvas
+                  ref={canvasRef}
+                  className="tag-canvas"
+                  width={pictureWidth}
+                  height={pictureRows.length}
+                  style={{ aspectRatio: `${pictureWidth} / ${Math.max(pictureRows.length, pictureWidth / 4)}` }}
+                  role="img"
+                  aria-label={`Picture of steps ${fmt(firstRow)} to ${fmt(t)}, one row per step, one colored square per symbol.`}
+                />
+              </div>
+            )}
+
+            <aside className="tag-table" aria-label="Rule table">
+              <table>
+                <caption>Append, then erase {system.m}</caption>
+                <tbody>
+                  {system.rules.map(([s, p]) => (
+                    <tr key={s} className={activeSymbol === s ? 'active' : undefined}>
+                      <th scope="row"><span className="tag-cell head">{s}</span></th>
+                      <td aria-hidden="true">→</td>
+                      <td>{p ? <code>{p}</code> : <span className="tag-hint">nothing</span>}</td>
+                    </tr>
+                  ))}
+                  {system.halt && (
+                    <tr className={reason === 'symbol' ? 'active' : undefined}>
+                      <th scope="row"><span className="tag-cell head">{system.halt}</span></th>
+                      <td aria-hidden="true">→</td>
+                      <td>halt</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+              <p className={`tag-stop${reason === 'length' ? ' active' : ''}`}>Halts at {stopText(system)}.</p>
+            </aside>
+          </div>
+
+          <div className="tag-controls">
+            <button type="button" className="btn-theme primary" disabled={finished} onClick={() => advance(1)}>
+              {stages ? (stage === 0 ? 'Step' : stage === 1 ? 'Append' : 'Erase') : 'Step'}
+            </button>
+            <button type="button" className="btn-theme" disabled={finished} aria-pressed={playing} onClick={() => setPlaying(p => !p)}>
               {playing ? 'Pause' : 'Play'}
             </button>
-            <button type="button" className="btn-theme" disabled={history.length < 2} onClick={back}>
+            <button type="button" className="btn-theme" disabled={history.length < 2 && stage === 0} onClick={back}>
               Back
             </button>
-            <button type="button" className="btn-theme" disabled={history.length < 2} onClick={() => resetTrace(word)}>
+            <button type="button" className="btn-theme" disabled={history.length < 2 && stage === 0} onClick={() => resetTrace(word)}>
               Reset
             </button>
             <label className="tag-speed">
@@ -548,82 +652,9 @@ const TagSystems = () => {
                 {SPEEDS.map(([name], i) => <option key={name} value={i}>{name}</option>)}
               </select>
             </label>
-          </div>
-          <p className="tag-status" role="status">{status}</p>
-
-          <ol className="tag-steps" aria-label="Latest steps">
-            {recent.map(({ w, index, wHalted, appended }) => (
-              <li key={index} className={index === t ? 'current' : undefined}>
-                <span className="tag-step-number">{fmt(index)}</span>
-                <StepWord word={w} m={system.m} appended={appended} halted={wHalted} />
-                {isCollatz && repeatedSymbol(w) === 'a' && <span className="tag-note">n = {fmt(w.length)}</span>}
-                {end?.kind === 'cycle' && index === t && <span className="tag-note">same as step {fmt(end.start)}</span>}
-              </li>
-            ))}
-          </ol>
-          <ul className="tag-legend">
-            <li><span className="tag-deleted"><span className="tag-head">x</span>yz</span> crossed off; the first one picks the rule</li>
-            <li><span className="tag-appended">abc</span> added to the end</li>
-          </ul>
-
-          {isCollatz && (
-            <div className="tag-collatz">
-              <p>
-                <strong>Collatz numbers so far:</strong>{' '}
-                {collatzSeen.length ? collatzSeen.map(fmt).join(', ') : 'none yet'}
-              </p>
-              {collatzStart !== null && (
-                <p className="tag-hint">
-                  Starting from {fmt(collatzStart)}, the shortcut Collatz rule (halve an even number; take an odd n to
-                  (3n + 1)/2) gives {collatzExpected.slice(0, 30).map(fmt).join(', ')}{collatzExpected.length > 30 ? ', …' : ''}.
-                </p>
-              )}
-            </div>
-          )}
-
-          <figure className="tag-figure">
-            <div className="tag-toolbar">
-              <label className="tag-check">
-                <input type="checkbox" checked={slide} onChange={e => setSlide(e.target.checked)} />
-                Slide each row left as symbols are crossed off
-              </label>
-              <ul className="tag-swatches" aria-label="Colors">
-                {symbols.map(s => (
-                  <li key={s}>
-                    <span className="tag-swatch" style={{ background: colors.get(s) || 'var(--tag-blank)' }} aria-hidden="true" />
-                    <code>{s}</code>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="tag-canvas-wrap">
-              <canvas
-                ref={canvasRef}
-                className="tag-canvas"
-                width={pictureWidth}
-                height={pictureRows.length}
-                style={{ width: `${pictureWidth * cellWidth}px`, height: `${pictureRows.length * cellHeight}px` }}
-                role="img"
-                aria-label={`Picture of steps ${fmt(firstRow)} to ${fmt(t)}, one row per step, one colored square per symbol.`}
-              />
-            </div>
-            <figcaption>
-              Each row is the word at one step, with time running down the page.
-              {firstRow > 0 && ` Only the latest ${fmt(PICTURE_ROWS)} steps are shown.`}
-              {fullWidth > PICTURE_COLS && ` Words are cut off after ${fmt(PICTURE_COLS)} symbols.`}
-            </figcaption>
-          </figure>
-        </section>
-
-        <section className="tag-group tag-run" aria-labelledby="end-heading">
-          <h3 id="end-heading">Run to the end</h3>
-          <p className="tag-hint">
-            Runs without stopping until the word halts or repeats a word it had before, which means it will cycle
-            forever. It gives up after {fmt(50_000_000)} steps.
-          </p>
-          <div className="tag-buttons">
-            <button type="button" className="btn-theme primary" disabled={!valid || (!!runner && !runOutcome && !runPaused)} onClick={startRun}>
-              {runner ? 'Run again' : 'Run to the end'}
+            <span className="tag-controls-gap" />
+            <button type="button" className="btn-theme" disabled={!valid || (!!runner && !runOutcome && !runPaused)} onClick={startRun}>
+              Run to the end
             </button>
             {runner && !runOutcome && (
               <button type="button" className="btn-theme" onClick={() => setRunPaused(p => !p)}>
@@ -631,11 +662,20 @@ const TagSystems = () => {
               </button>
             )}
           </div>
-          <p className="tag-status" aria-live="polite">
-            {runner && (runOutcome
-              ? outcomeText(runOutcome)
-              : `${runPaused ? 'Stopped' : 'Running'}: step ${fmt(runner.steps)}, longest word so far ${plural(runner.maxLength, 'symbol')}.`)}
-          </p>
+          <p className="tag-status" role="status">{status}</p>
+          {runner && !runOutcome && (
+            <p className="tag-status" aria-live="polite">
+              {runPaused ? 'Stopped' : 'Running'}: step {fmt(runner.steps)}, longest word so far {plural(runner.maxLength, 'symbol')}.
+            </p>
+          )}
+          {verdict && (
+            <div className={`tag-verdict kind-${verdict.kind}`} aria-live="polite">
+              <span className={`tag-kind kind-${verdict.kind}`}>
+                {verdict.kind === 'halt' ? 'Halts' : verdict.kind === 'cycle' ? 'Cycles' : verdict.kind === 'grow' ? 'Grows?' : 'Unknown'}
+              </span>
+              <span>{verdict.text}</span>
+            </div>
+          )}
           {runner && (
             <LengthChart
               lengths={runner.lengths}
@@ -643,36 +683,293 @@ const TagSystems = () => {
               label={`Chart of word length against step. The longest word has ${plural(runner.maxLength, 'symbol')}.`}
             />
           )}
+          {view === 'picture' && (
+            <figcaption>
+              Each row is the word at one step, one colored square per symbol, with time running down the page.
+              {firstRow > 0 && ` Only the latest ${fmt(PICTURE_ROWS)} steps are shown.`}
+              {fullWidth > PICTURE_COLS && ` Words are cut off after ${fmt(PICTURE_COLS)} symbols.`}
+            </figcaption>
+          )}
+          {view === 'steps' && (
+            <figcaption>
+              Each row copies the word above, marks its <span className="tag-cell head">first</span> symbol, appends that
+              symbol's <span className="tag-cell appended">word</span>, and <span className="tag-cell erased">erases</span>{' '}
+              the first {plural(system.m, 'symbol')}.
+              {firstListed > 0 && ` Only the latest ${fmt(LIST_ROWS)} steps are listed.`}
+            </figcaption>
+          )}
+        </figure>
+
+        {isCollatz && (
+          <div className="tag-collatz">
+            <p>
+              <strong>Collatz numbers so far:</strong> {collatzSeen.length ? collatzSeen.map(fmt).join(', ') : 'none yet'}
+            </p>
+            {collatzStart !== null && (
+              <p className="tag-hint">
+                Starting from {fmt(collatzStart)}, the shortcut Collatz rule (halve an even number; take an odd n to
+                (3n + 1)/2) gives {collatzExpected.slice(0, 30).map(fmt).join(', ')}{collatzExpected.length > 30 ? ', …' : ''}.
+              </p>
+            )}
+          </div>
+        )}
+
+        {errors.length > 0 && (
+          <div className="tag-errors" role="alert">
+            {errors.map(e => <p key={e}>{e}</p>)}
+          </div>
+        )}
+
+        <section className={`tag-panel${panels.rule ? '' : ' collapsed'}`} aria-label="Rule settings">
+          <div className="tag-panel-head">
+            <span className="tag-panel-title">Rule</span>
+            <span className="tag-panel-summary">{ruleSummary}</span>
+            <button
+              type="button"
+              className="tag-panel-toggle"
+              aria-expanded={panels.rule}
+              aria-controls="tag-rule-body"
+              aria-label="Rule details"
+              onClick={() => togglePanel('rule')}
+            >
+              <span aria-hidden="true">{panels.rule ? 'Hide' : 'Edit'}</span>
+              <span className="tag-chevron" aria-hidden="true" />
+            </button>
+          </div>
+          <div id="tag-rule-body" className="tag-panel-body" hidden={!panels.rule}>
+            <div className="tag-panel-col">
+              <div className="tag-field">
+                <label htmlFor="tag-m">Erasure number</label>
+                <input
+                  id="tag-m"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={20}
+                  value={mDraft}
+                  onChange={e => {
+                    setMDraft(e.target.value);
+                    const n = Number(e.target.value);
+                    if (Number.isInteger(n) && n >= 1 && n <= 20) apply({ system: { ...system, m: n }, word });
+                  }}
+                  onBlur={() => setMDraft(String(system.m))}
+                />
+              </div>
+              <fieldset className="tag-field tag-rules">
+                <legend>Append</legend>
+                <ul>
+                  {rows.map((r, i) => (
+                    <li key={i}>
+                      <input
+                        className="tag-symbol"
+                        type="text"
+                        maxLength={1}
+                        spellCheck={false}
+                        aria-label={`Symbol ${i + 1}`}
+                        value={r.symbol}
+                        onChange={e => changeRows(rows.map((x, j) => (j === i ? { ...x, symbol: e.target.value.trim().slice(0, 1) } : x)))}
+                      />
+                      <span aria-hidden="true">→</span>
+                      <input
+                        className="tag-production"
+                        type="text"
+                        spellCheck={false}
+                        autoComplete="off"
+                        aria-label={`Word appended after ${r.symbol || `symbol ${i + 1}`}`}
+                        placeholder="nothing"
+                        value={r.production}
+                        onChange={e => changeRows(rows.map((x, j) => (j === i ? { ...x, production: e.target.value.replace(/\s/g, '') } : x)))}
+                      />
+                      <button
+                        type="button"
+                        className="btn-theme tag-small"
+                        aria-label={`Remove the rule for ${r.symbol || `symbol ${i + 1}`}`}
+                        onClick={() => changeRows(rows.filter((_, j) => j !== i))}
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="btn-theme tag-small" onClick={() => setRows([...rows, { symbol: '', production: '' }])}>
+                  Add a rule
+                </button>
+              </fieldset>
+            </div>
+
+            <div className="tag-panel-col">
+              <fieldset className="tag-field">
+                <legend>Halt when</legend>
+                <label className="tag-inline">
+                  <input
+                    type="radio"
+                    name="tag-stop"
+                    checked={system.stop === 'le'}
+                    onChange={() => apply({ system: { ...system, stop: 'le' as StopRule }, word })}
+                  />
+                  the word has {system.m} or fewer symbols
+                </label>
+                <label className="tag-inline">
+                  <input
+                    type="radio"
+                    name="tag-stop"
+                    checked={system.stop === 'lt'}
+                    onChange={() => apply({ system: { ...system, stop: 'lt' as StopRule }, word })}
+                  />
+                  the word has fewer than {system.m} symbols
+                </label>
+                <span className="tag-inline">
+                  <label htmlFor="tag-halt">or this symbol is first:</label>
+                  <input
+                    id="tag-halt"
+                    className="tag-symbol"
+                    type="text"
+                    maxLength={1}
+                    spellCheck={false}
+                    placeholder="none"
+                    value={system.halt}
+                    onChange={e => apply({ system: { ...system, halt: e.target.value.trim().slice(0, 1) }, word })}
+                  />
+                </span>
+              </fieldset>
+
+              <div className="tag-field">
+                <label htmlFor="tag-word">Starting word</label>
+                <input
+                  id="tag-word"
+                  className="tag-word-input"
+                  type="text"
+                  spellCheck={false}
+                  autoComplete="off"
+                  value={wordDraft}
+                  onChange={e => setWord(e.target.value.replace(/\s/g, ''))}
+                />
+              </div>
+              <div className="tag-inline">
+                <button
+                  type="button"
+                  className="btn-theme tag-small"
+                  disabled={!symbols.filter(s => s !== system.halt).length}
+                  onClick={() => {
+                    const pool = symbols.filter(s => s !== system.halt);
+                    const n = Math.min(1000, Math.max(1, Math.round(Number(randomLength)) || 12));
+                    setWord(Array.from({ length: n }, () => pool[Math.floor(Math.random() * pool.length)]).join(''));
+                  }}
+                >
+                  Random word
+                </button>
+                <label htmlFor="tag-random-length">of length</label>
+                <input
+                  id="tag-random-length"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={1000}
+                  value={randomLength}
+                  onChange={e => setRandomLength(e.target.value)}
+                />
+              </div>
+              {isCollatz && (
+                <div className="tag-inline">
+                  <label htmlFor="tag-collatz-n">Start from n =</label>
+                  <input
+                    id="tag-collatz-n"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={10000}
+                    value={collatzN}
+                    onChange={e => setCollatzN(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn-theme tag-small"
+                    onClick={() => {
+                      const n = Math.min(10000, Math.max(1, Math.round(Number(collatzN)) || 1));
+                      setCollatzN(String(n));
+                      setWord('a'.repeat(n));
+                    }}
+                  >
+                    Make the word
+                  </button>
+                </div>
+              )}
+              {preset?.id === 'post' && (
+                <div className="tag-tries">
+                  <p className="tag-hint">Other starting words:</p>
+                  <ul>
+                    {[
+                      ['100100100000', 'halts after 418 steps'],
+                      ['100000', 'cycles from step 17'],
+                      ['100100100000100000', 'cycles from step 2,141'],
+                      ['100100100100100100000100000', 'cycles from step 24,560'],
+                    ].map(([w, text]) => (
+                      <li key={w}>
+                        <button type="button" className="btn-theme tag-small" onClick={() => setWord(w)}>
+                          <code>{w}</code>
+                        </button>{' '}
+                        {text}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
         </section>
       </section>
 
-      <section className="tag-about" aria-labelledby="about-tag-heading">
-        <h2 id="about-tag-heading">Post's problem of tag</h2>
+      <section className="tag-about" aria-labelledby="outcomes-heading">
+        <h2 id="outcomes-heading">Halt, cycle, or grow</h2>
         <p>
-          In 1921 the logician <strong>Emil Post</strong> studied the system with deletion number 3 and the rules
-          0 → 00 and 1 → 1101. He wanted to know whether every starting word eventually halts or falls into a cycle.
-          A century later, nobody knows. Computers have checked every starting word up to length 75, and all of them do
-          end up halting or cycling, but some take hundreds of billions of steps to get there. No one has found a
-          proof that they always will, or a word that grows forever.
+          Every run does one of three things. Halting and cycling can be seen by running: the page checks every new
+          word against all the words before it, so a repeat is caught the moment it happens. Growing forever is
+          different. No amount of running can show that a word will <em>never</em> halt or repeat, so when Run to the
+          end gives up after {fmt(MAX_STEPS)} steps or {fmt(MAX_LENGTH)} symbols, that is a guess, not an answer. For
+          the Grows forever example there is a short proof instead: a word of 2k a's becomes 2k b's, which become 4k
+          a's.
         </p>
         <p>
-          Notice that only every third symbol matters: the symbols in between are crossed off without being looked at.
-          Try changing them in a starting word and see whether the run changes.
+          In fact there is no method at all that decides, for every tag system and starting word, which of the three
+          will happen. Tag systems can imitate any computer, so such a method would also solve the halting problem,
+          which Alan Turing proved impossible.
+        </p>
+        <h2>Two ways to halt</h2>
+        <p>
+          With erasure number m, some authors stop as soon as the word has m or fewer symbols. Others, including Post,
+          keep going as long as there are m symbols to erase, and stop only below that. The Rule panel lets you choose.
+          Post's system and the Collatz system use Post's convention, as they are usually stated. A system can also
+          have a <strong>halting symbol</strong>: the run stops when it reaches the front, which is how tag systems
+          that imitate a computer signal that the computation is done.
+        </p>
+        <h2>Post's problem of tag</h2>
+        <p>
+          In 1921 the logician <strong>Emil Post</strong> studied the system with erasure number 3 and the rules
+          0 → 00 and 1 → 1101, and asked whether every starting word eventually halts or cycles. A century later,
+          nobody knows. <Cite to="wolfram">Stephen Wolfram</Cite> checked every starting word up to length 75 and found
+          that all of them halt or cycle, some only after hundreds of billions of steps, but there is no proof that
+          every word does. Notice that only every third symbol matters: the symbols in between are erased without
+          being looked at.
         </p>
         <h2>Tag systems and 3N+1</h2>
         <p>
-          The Collatz system has deletion number 2 and the rules a → bc, b → a, c → aaa. Start it with n copies of
-          a. Whenever the word is all a's again, the number of a's is the next number in the 3N+1 sequence, taking an
-          odd number n straight to (3n + 1)/2. So asking whether this tag system always halts is the same as asking
-          whether the 3N+1 sequence always reaches 1, which is another famous unsolved problem.
+          The Collatz system, from <Cite to="deMol">Liesbeth De Mol</Cite>, has erasure number 2 and the rules
+          a → bc, b → a, c → aaa. Start it with n copies of a. Whenever the word is all a's again, the number of a's
+          is the next number in the 3N+1 sequence, taking an odd n straight to (3n + 1)/2. So asking whether this tag
+          system always halts is the same as asking whether the 3N+1 sequence always reaches 1, another famous
+          unsolved problem.
         </p>
         <h2>Simple, but universal</h2>
         <p>
-          In the early 1960s Marvin Minsky and John Cocke showed that tag systems with deletion number 2 can simulate
-          any Turing machine, and so any computer program. That is why questions like Post's are so hard: a simple
-          enough rule can hide a whole computer inside it, and there is no general way to predict whether a computer
-          program will ever stop.
+          Post described tag systems in print in <Cite to="post">1943</Cite>. In <Cite to="minsky">1961</Cite> Marvin
+          Minsky proved that tag systems can imitate any Turing machine, and so any computer program, and in{' '}
+          <Cite to="cockeMinsky">1964</Cite> he and John Cocke showed that erasure number 2 is already enough.
         </p>
+      </section>
+
+      <section className="tag-sources" aria-labelledby="sources-heading">
+        <h2 id="sources-heading">References</h2>
+        <ReferenceList />
       </section>
 
       <p className="tag-back">
