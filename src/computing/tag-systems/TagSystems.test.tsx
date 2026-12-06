@@ -39,11 +39,11 @@ describe('Tag systems explorer', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Step 0')
   })
 
-  it('halts when the word has no more symbols than the erasure number', () => {
+  it('halts when the word has fewer symbols than the erasure number', () => {
     render(<TagSystems />)
     wholeSteps()
-    press('Step', 23)
-    expect(screen.getByRole('status')).toHaveTextContent('Halted after 23 steps: the word has 2 or fewer symbols.')
+    press('Step', 24)
+    expect(screen.getByRole('status')).toHaveTextContent('Halted after 24 steps: the word has fewer than 2 symbols.')
     expect(screen.getByRole('button', { name: 'Step' })).toBeDisabled()
   })
 
@@ -72,6 +72,14 @@ describe('Tag systems explorer', () => {
     expect(screen.getByText(/Running it can't prove that/)).toBeInTheDocument()
   }, 15000)
 
+  it('charts lengths only through the first time around a cycle', async () => {
+    render(<TagSystems />)
+    press('Cycles')
+    press('Run to the end')
+    await waitFor(() => expect(screen.getByText(/Length of the word over the 20 steps/)).toBeInTheDocument())
+    expect(screen.getByText(/steps 8 to 20, is one time around the cycle/)).toBeInTheDocument()
+  })
+
   it('steps through the Collatz system and lists the numbers it passes', () => {
     render(<TagSystems />)
     wholeSteps()
@@ -86,9 +94,8 @@ describe('Tag systems explorer', () => {
     render(<TagSystems />)
     wholeSteps()
     fireEvent.change(screen.getByLabelText('Word appended after a'), { target: { value: 'b' } })
-    fireEvent.click(screen.getByLabelText(/fewer than 2 symbols/))
     fireEvent.change(screen.getByLabelText('Starting word'), { target: { value: 'aab' } })
-    expect(window.location.search).toBe('?m=2&rules=a%3Ab%2Cb%3Ab&stop=lt&word=aab')
+    expect(window.location.search).toBe('?m=2&rules=a%3Ab%2Cb%3Ab&word=aab')
     press('Step')
     expect(screen.getByRole('status')).toHaveTextContent('Step 1: the word has 2 symbols.')
   })

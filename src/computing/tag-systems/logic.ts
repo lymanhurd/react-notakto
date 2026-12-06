@@ -1,13 +1,9 @@
 // Tag systems: look at the first symbol of a word, append that symbol's production to the end, then
 // erase the first m symbols (m is the erasure number).
 //
-// A run halts when the word gets too short to go on, or when the halting symbol (if the system has
-// one) reaches the front. "Too short" has two conventions, and a system says which it uses: stop when
-// the word has at most m symbols, or only when it has fewer than m (Post's own convention, which
-// is the one his 3-tag system and the Collatz system below are usually stated with).
-
-/** 'le': halt at m or fewer symbols. 'lt': halt at fewer than m symbols. */
-export type StopRule = 'le' | 'lt';
+// A run halts when the word has fewer than m symbols, so there aren't enough to erase, or when the
+// halting symbol (if the system has one) reaches the front. This is the definition on Wikipedia's
+// "Tag system" page, and the one Post's 3-tag system is usually stated with.
 
 export interface TagSystem {
   /** Erasure number: how many symbols are removed from the front at each step. */
@@ -16,7 +12,6 @@ export interface TagSystem {
   rules: [string, string][];
   /** Halting symbol, or '' for none. */
   halt: string;
-  stop: StopRule;
 }
 
 /** How a preset's run ends, for grouping the examples. */
@@ -31,12 +26,12 @@ export interface Preset {
   blurb: string;
 }
 
-export const SHORT: TagSystem = { m: 2, rules: [['a', 'abbb'], ['b', 'b']], halt: '', stop: 'le' };
-export const HALTING: TagSystem = { m: 2, rules: [['a', 'ccbaH'], ['b', 'cca'], ['c', 'cc']], halt: 'H', stop: 'le' };
-export const CYCLE: TagSystem = { m: 2, rules: [['a', 'abba'], ['b', 'b']], halt: '', stop: 'le' };
-export const DOUBLING: TagSystem = { m: 2, rules: [['a', 'bb'], ['b', 'aaaa']], halt: '', stop: 'le' };
-export const POST: TagSystem = { m: 3, rules: [['0', '00'], ['1', '1101']], halt: '', stop: 'lt' };
-export const COLLATZ: TagSystem = { m: 2, rules: [['a', 'bc'], ['b', 'a'], ['c', 'aaa']], halt: '', stop: 'lt' };
+export const SHORT: TagSystem = { m: 2, rules: [['a', 'abbb'], ['b', 'b']], halt: '' };
+export const HALTING: TagSystem = { m: 2, rules: [['a', 'ccbaH'], ['b', 'cca'], ['c', 'cc']], halt: 'H' };
+export const CYCLE: TagSystem = { m: 2, rules: [['a', 'abba'], ['b', 'b']], halt: '' };
+export const DOUBLING: TagSystem = { m: 2, rules: [['a', 'bb'], ['b', 'aaaa']], halt: '' };
+export const POST: TagSystem = { m: 3, rules: [['0', '00'], ['1', '1101']], halt: '' };
+export const COLLATZ: TagSystem = { m: 2, rules: [['a', 'bc'], ['b', 'a'], ['c', 'aaa']], halt: '' };
 
 // Every outcome below is checked by logic.test.ts.
 export const PRESETS: Preset[] = [
@@ -46,7 +41,7 @@ export const PRESETS: Preset[] = [
     kind: 'halt',
     system: SHORT,
     word: 'aaab',
-    blurb: 'After 23 steps only bb is left. That is no more than the erasure number, 2, so the run halts.',
+    blurb: 'After 24 steps only b is left. That is fewer symbols than the erasure number, 2, so the run halts.',
   },
   {
     id: 'halting-symbol',
@@ -122,13 +117,12 @@ export function validate(sys: TagSystem, word: string): string[] {
 
 export const ruleMap = (sys: TagSystem) => new Map(sys.rules);
 
-/** Too short to go on, under the system's convention. */
-export const tooShort = (sys: Pick<TagSystem, 'm' | 'stop'>, length: number) =>
-  sys.stop === 'le' ? length <= sys.m : length < sys.m;
+/** Too short to go on: fewer than m symbols to erase. */
+export const tooShort = (m: number, length: number) => length < m;
 
 /** Why a word halts: 'length', 'symbol', or null when the run goes on. */
 export function haltReason(sys: TagSystem, word: string): 'length' | 'symbol' | null {
-  if (tooShort(sys, [...word].length)) return 'length';
+  if (tooShort(sys.m, [...word].length)) return 'length';
   if (sys.halt !== '' && word.startsWith(sys.halt)) return 'symbol';
   return null;
 }
@@ -276,7 +270,6 @@ export class Runner {
   private productions: number[][];
   private haltIndex: number;
   private m: number;
-  private stop: StopRule;
   private start: Tape;
   private hare: Tape;
   private tortoise: Tape;
@@ -297,7 +290,6 @@ export class Runner {
     this.productions = this.symbols.map(s => [...(rules.get(s) ?? '')].map(c => index.get(c) ?? 0));
     this.haltIndex = sys.halt ? (index.get(sys.halt) ?? -1) : -1;
     this.m = sys.m;
-    this.stop = sys.stop;
     this.start = new Tape([...word].map(c => index.get(c) ?? 0));
     this.hare = this.start.clone();
     this.tortoise = this.start.clone();
@@ -306,7 +298,7 @@ export class Runner {
   }
 
   private halted(t: Tape) {
-    return tooShort({ m: this.m, stop: this.stop }, t.len) || (t.len > 0 && t.at(0) === this.haltIndex);
+    return tooShort(this.m, t.len) || (t.len > 0 && t.at(0) === this.haltIndex);
   }
 
   private stepTape(t: Tape) {

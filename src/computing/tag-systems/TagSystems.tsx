@@ -3,7 +3,7 @@ import '../../shared/theme.css';
 import '../lesson.css';
 import './tag.css';
 import {
-  COLLATZ, MAX_LENGTH, MAX_STEPS, PRESETS, type Outcome, type PresetKind, type StopRule, type TagSystem, Runner,
+  COLLATZ, MAX_LENGTH, MAX_STEPS, PRESETS, type Outcome, type PresetKind, type TagSystem, Runner,
   alphabet, collatzShortcut, haltReason, isSymbol, repeatedSymbol, ruleMap, step, validate,
 } from './logic';
 import { Cite, ReferenceList } from './references';
@@ -18,6 +18,8 @@ const LIST_COLS = 160;
 /** The picture shows at most this many of the latest steps, and this many cells across. */
 const PICTURE_ROWS = 400;
 const PICTURE_COLS = 1200;
+/** Squares in the picture are this many pixels, and shrink only when a row wouldn't fit across. */
+const PICTURE_CELL = 8;
 /** Stage presses or steps per second for each playback speed. */
 const SPEEDS = [['Slow', 1], ['Medium', 4], ['Fast', 20], ['Fastest', 300]] as const;
 
@@ -29,7 +31,7 @@ const KIND_LABEL: Record<PresetKind, string> = { halt: 'Halts', cycle: 'Cycles',
 const formatRule = ([s, p]: [string, string]) => `${s} → ${p || '∅'}`;
 
 const sameSystem = (a: TagSystem, b: TagSystem) =>
-  a.m === b.m && a.halt === b.halt && a.stop === b.stop
+  a.m === b.m && a.halt === b.halt
   && a.rules.length === b.rules.length && a.rules.every(([s, p], i) => b.rules[i][0] === s && b.rules[i][1] === p);
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -59,7 +61,6 @@ function setupFromUrl(): Setup {
       m: Number.isInteger(m) && m >= 1 && m <= 20 ? m : 2,
       rules,
       halt: (q.get('halt') ?? '').slice(0, 1),
-      stop: q.get('stop') === 'lt' ? 'lt' : 'le',
     },
     word: (q.get('word') ?? '').replace(/\s/g, ''),
   };
@@ -74,7 +75,6 @@ function writeUrl({ system, word }: Setup) {
     q.set('m', String(system.m));
     q.set('rules', system.rules.map(([s, p]) => `${s}:${p}`).join(','));
     if (system.halt) q.set('halt', system.halt);
-    if (system.stop === 'lt') q.set('stop', 'lt');
   }
   q.set('word', word);
   try {
@@ -168,21 +168,32 @@ const Row = ({ word, m, production, stage, cols }: {
   );
 };
 
-/** Plot word length against step as a small line chart. */
-const LengthChart = ({ lengths, stride, label }: { lengths: number[]; stride: number; label: string }) => {
-  if (lengths.length < 2) return null;
+/**
+ * Plot word length against step as a small line chart. When the run cycles, the chart stops at the
+ * end of the first time around the cycle, which is shaded: after that the lengths just repeat.
+ */
+const LengthChart = ({ lengths, stride, cycle }: {
+  lengths: number[]; stride: number; cycle: { start: number; period: number } | null;
+}) => {
+  const shown = cycle ? lengths.slice(0, Math.ceil((cycle.start + cycle.period) / stride) + 1) : lengths;
+  if (shown.length < 2) return null;
   const W = 600;
   const H = 140;
-  const max = Math.max(...lengths, 1);
-  const points = lengths.map((l, i) => `${((i / (lengths.length - 1)) * W).toFixed(1)},${(H - (l / max) * (H - 8) - 4).toFixed(1)}`).join(' ');
-  const lastStep = (lengths.length - 1) * stride;
+  const max = Math.max(...shown, 1);
+  const lastStep = cycle ? cycle.start + cycle.period : (shown.length - 1) * stride;
+  const x = (step: number) => (Math.min(step, lastStep) / lastStep) * W;
+  const points = shown.map((l, i) => `${x(i * stride).toFixed(1)},${(H - (l / max) * (H - 8) - 4).toFixed(1)}`).join(' ');
+  const label = `Chart of word length over ${plural(lastStep, 'step')}; the longest word has ${plural(max, 'symbol')}.`
+    + (cycle ? ` Steps ${fmt(cycle.start)} to ${fmt(lastStep)} are one time around the cycle.` : '');
   return (
     <figure className="tag-chart">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="none">
+        {cycle && <rect className="tag-chart-cycle" x={x(cycle.start)} y={0} width={W - x(cycle.start)} height={H} />}
         <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
       <figcaption>
-        Length of the word over the first {plural(lastStep, 'step')} (longest: {plural(max, 'symbol')}).
+        Length of the word over {cycle ? 'the' : 'the first'} {plural(lastStep, 'step')} (longest: {plural(max, 'symbol')}).
+        {cycle && <> The shaded part, steps {fmt(cycle.start)} to {fmt(lastStep)}, is one time around the cycle; after that the lengths repeat.</>}
       </figcaption>
     </figure>
   );
@@ -254,6 +265,7 @@ const TagSystems = () => {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
+  const pictureRef = useRef<HTMLDivElement>(null);
 
   const resetTrace = (w: string) => {
     setHistory([w]);
@@ -390,6 +402,8 @@ const TagSystems = () => {
 
   // Keep the newest row of the step list in view.
   useLayoutEffect(() => {
+    const picture = pictureRef.current;
+    if (picture) picture.scrollTop = picture.scrollHeight;
     const list = listRef.current;
     if (!list) return;
     list.scrollTop = list.scrollHeight;
@@ -440,8 +454,7 @@ const TagSystems = () => {
   const collatzExpected = collatzStart ? collatzShortcut(collatzStart) : [];
 
   // ---- Text -------------------------------------------------------------
-  const stopText = (sys: Pick<TagSystem, 'm' | 'stop'>) =>
-    sys.stop === 'le' ? `${sys.m} or fewer symbols` : `fewer than ${sys.m} symbols`;
+  const stopText = (sys: Pick<TagSystem, 'm'>) => `fewer than ${sys.m} symbols`;
   const haltText = (r: 'length' | 'symbol') =>
     r === 'symbol' ? `the halting symbol ${system.halt} is at the front` : `the word has ${stopText(system)}`;
 
@@ -596,13 +609,13 @@ const TagSystems = () => {
                 })}
               </ol>
             ) : (
-              <div className="tag-canvas-wrap">
+              <div className="tag-canvas-wrap" ref={pictureRef}>
                 <canvas
                   ref={canvasRef}
                   className="tag-canvas"
                   width={pictureWidth}
                   height={pictureRows.length}
-                  style={{ aspectRatio: `${pictureWidth} / ${Math.max(pictureRows.length, pictureWidth / 4)}` }}
+                  style={{ width: `min(100%, ${pictureWidth * PICTURE_CELL}px)` }}
                   role="img"
                   aria-label={`Picture of steps ${fmt(firstRow)} to ${fmt(t)}, one row per step, one colored square per symbol.`}
                 />
@@ -680,7 +693,7 @@ const TagSystems = () => {
             <LengthChart
               lengths={runner.lengths}
               stride={runner.stride}
-              label={`Chart of word length against step. The longest word has ${plural(runner.maxLength, 'symbol')}.`}
+              cycle={runOutcome?.kind === 'cycle' ? runOutcome : null}
             />
           )}
           {view === 'picture' && (
@@ -800,26 +813,9 @@ const TagSystems = () => {
             <div className="tag-panel-col">
               <fieldset className="tag-field">
                 <legend>Halt when</legend>
-                <label className="tag-inline">
-                  <input
-                    type="radio"
-                    name="tag-stop"
-                    checked={system.stop === 'le'}
-                    onChange={() => apply({ system: { ...system, stop: 'le' as StopRule }, word })}
-                  />
-                  the word has {system.m} or fewer symbols
-                </label>
-                <label className="tag-inline">
-                  <input
-                    type="radio"
-                    name="tag-stop"
-                    checked={system.stop === 'lt'}
-                    onChange={() => apply({ system: { ...system, stop: 'lt' as StopRule }, word })}
-                  />
-                  the word has fewer than {system.m} symbols
-                </label>
+                <span className="tag-inline">the word has fewer than {system.m} symbols</span>
                 <span className="tag-inline">
-                  <label htmlFor="tag-halt">or this symbol is first:</label>
+                  <label htmlFor="tag-halt">or this halting symbol is first:</label>
                   <input
                     id="tag-halt"
                     className="tag-symbol"
@@ -934,13 +930,11 @@ const TagSystems = () => {
           will happen. Tag systems can imitate any computer, so such a method would also solve the halting problem,
           which Alan Turing proved impossible.
         </p>
-        <h2>Two ways to halt</h2>
+        <h2>Halting symbols</h2>
         <p>
-          With erasure number m, some authors stop as soon as the word has m or fewer symbols. Others, including Post,
-          keep going as long as there are m symbols to erase, and stop only below that. The Rule panel lets you choose.
-          Post's system and the Collatz system use Post's convention, as they are usually stated. A system can also
-          have a <strong>halting symbol</strong>: the run stops when it reaches the front, which is how tag systems
-          that imitate a computer signal that the computation is done.
+          A run always halts when the word has fewer symbols than the erasure number, since there aren't enough to
+          erase. A system can also have a <strong>halting symbol</strong>: the run stops as soon as it reaches the
+          front. That is how tag systems that imitate a computer signal that the computation is done.
         </p>
         <h2>Post's problem of tag</h2>
         <p>
