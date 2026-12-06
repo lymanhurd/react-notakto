@@ -20,6 +20,9 @@ const PICTURE_ROWS = 400;
 const PICTURE_COLS = 1200;
 /** Squares in the picture are this many pixels, and shrink only when a row wouldn't fit across. */
 const PICTURE_CELL = 8;
+/** The length chart puts steps at most this many pixels apart, and dots its points while they are at least this far apart. */
+const CHART_GAP = 24;
+const CHART_DOT_GAP = 9;
 /** Stage presses or steps per second for each playback speed. */
 const SPEEDS = [['Slow', 1], ['Medium', 4], ['Fast', 20], ['Fastest', 300]] as const;
 
@@ -175,22 +178,50 @@ const Row = ({ word, m, production, stage, cols }: {
 const LengthChart = ({ lengths, stride, cycle }: {
   lengths: number[]; stride: number; cycle: { start: number; period: number } | null;
 }) => {
+  // Draw in real pixels, so a short run stays narrow (at most CHART_GAP pixels per step) instead
+  // of being stretched across the page, and its points can be marked with round dots.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [available, setAvailable] = useState(1000);
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const measure = () => setAvailable(el.clientWidth || 1000);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const shown = cycle ? lengths.slice(0, Math.ceil((cycle.start + cycle.period) / stride) + 1) : lengths;
-  if (shown.length < 2) return null;
-  const W = 600;
   const H = 140;
+  const PAD = 8;
+  /** Room on the left for the length labels. */
+  const LEFT = 8 + 8 * String(Math.max(...shown, 1)).length;
   const max = Math.max(...shown, 1);
-  const lastStep = cycle ? cycle.start + cycle.period : (shown.length - 1) * stride;
-  const x = (step: number) => (Math.min(step, lastStep) / lastStep) * W;
-  const points = shown.map((l, i) => `${x(i * stride).toFixed(1)},${(H - (l / max) * (H - 8) - 4).toFixed(1)}`).join(' ');
+  const lastStep = Math.max(1, cycle ? cycle.start + cycle.period : (shown.length - 1) * stride);
+  const plotWidth = Math.max(40, Math.min(available - LEFT - PAD - 2, lastStep * CHART_GAP));
+  const x = (step: number) => LEFT + (Math.min(step, lastStep) / lastStep) * plotWidth;
+  const y = (l: number) => H - PAD - (l / max) * (H - 2 * PAD);
+  const coords = shown.map((l, i) => [x(i * stride), y(l)] as const);
+  /** Mark each point while they are far enough apart not to run into each other. */
+  const dots = shown.length > 1 && plotWidth / (shown.length - 1) >= CHART_DOT_GAP;
+  const W = LEFT + plotWidth + PAD;
   const label = `Chart of word length over ${plural(lastStep, 'step')}; the longest word has ${plural(max, 'symbol')}.`
     + (cycle ? ` Steps ${fmt(cycle.start)} to ${fmt(lastStep)} are one time around the cycle.` : '');
   return (
-    <figure className="tag-chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="none">
-        {cycle && <rect className="tag-chart-cycle" x={x(cycle.start)} y={0} width={W - x(cycle.start)} height={H} />}
-        <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      </svg>
+    <figure className="tag-chart" ref={wrapRef}>
+      {shown.length > 1 && (
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={label}>
+          <line className="tag-chart-axis" x1={LEFT} x2={LEFT} y1={PAD} y2={H - PAD} />
+          <line className="tag-chart-axis" x1={LEFT} x2={W - PAD} y1={H - PAD} y2={H - PAD} />
+          <text className="tag-chart-label" x={LEFT - 4} y={PAD + 4} textAnchor="end">{max}</text>
+          <text className="tag-chart-label" x={LEFT - 4} y={H - PAD + 4} textAnchor="end">0</text>
+          {cycle && <rect className="tag-chart-cycle" x={x(cycle.start)} y={0} width={W - x(cycle.start)} height={H} />}
+          <polyline points={coords.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(' ')} fill="none" stroke="currentColor" strokeWidth="1.5" />
+          {dots && coords.map(([px, py], i) => <circle key={i} cx={px} cy={py} r={3} fill="currentColor" />)}
+        </svg>
+      )}
       <figcaption>
         Length of the word over {cycle ? 'the' : 'the first'} {plural(lastStep, 'step')} (longest: {plural(max, 'symbol')}).
         {cycle && <> The shaded part, steps {fmt(cycle.start)} to {fmt(lastStep)}, is one time around the cycle; after that the lengths repeat.</>}
