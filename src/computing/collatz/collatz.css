@@ -81,11 +81,6 @@
   font-size: 1.05rem;
 }
 
-.collatz-path.binary .collatz-num {
-  font-size: 0.9rem;
-  letter-spacing: 0.04em;
-}
-
 .collatz-num.current {
   outline: 2px solid var(--ink);
   outline-offset: 1px;

@@ -8,6 +8,7 @@ import {
   cycleFrom, dropsBelow, formatNumber, isEven, log10Abs, next, outcomeOf, parseStart, peak, runToEnd, stepsUpTo,
 } from './logic';
 import { Cite, Oeis, ReferenceList } from './references';
+import { H, PAD, W, nearestStart } from './startsChart';
 
 /** The path shows at most this many of the latest numbers. */
 const PATH_SHOWN = 600;
@@ -71,17 +72,15 @@ function writeUrl(start: bigint, rule: RuleKind) {
 
 type PanelId = 'rule' | 'display';
 type View = 'path' | 'chart' | 'starts';
-type Base = 'decimal' | 'binary';
 type Scale = 'linear' | 'log';
 interface Layout {
   panels: Record<PanelId, boolean>;
   view: View;
-  base: Base;
   scale: Scale;
   range: number;
 }
 const LAYOUT_KEY = 'collatz-layout-v1';
-const DEFAULT_LAYOUT: Layout = { panels: { rule: true, display: true }, view: 'path', base: 'decimal', scale: 'linear', range: 10_000 };
+const DEFAULT_LAYOUT: Layout = { panels: { rule: true, display: true }, view: 'path', scale: 'linear', range: 10_000 };
 
 function loadLayout(): Layout {
   try {
@@ -95,12 +94,12 @@ function loadLayout(): Layout {
 }
 
 /** A cycle written out as a chain, e.g. −5 → −14 → −7 → −20 → −10 → −5. */
-const Chain = ({ numbers, base = 'decimal' }: { numbers: bigint[]; base?: Base }) => (
+const Chain = ({ numbers }: { numbers: bigint[] }) => (
   <span className="collatz-chain">
     {numbers.map((n, i) => (
       <span key={i}>
         {i > 0 && <span aria-hidden="true"> → </span>}
-        <span className={`collatz-num ${isEven(n) ? 'even' : 'odd'}`}>{formatNumber(n, base)}</span>
+        <span className={`collatz-num ${isEven(n) ? 'even' : 'odd'}`}>{formatNumber(n)}</span>
       </span>
     ))}
   </span>
@@ -156,9 +155,6 @@ const PathChart = ({ path, scale, peakStep, cycle, dropStep }: {
   );
 };
 
-const W = 1200;
-const H = 400;
-const PAD = 10;
 
 /** Steps to reach 1 for every start up to `range`, one dot each. Clicking a dot runs that start. */
 const StartsChart = ({ range, rule, start, onPick }: {
@@ -204,11 +200,14 @@ const StartsChart = ({ range, rule, start, onPick }: {
     }
   }, [steps, most, range, mark]);
 
+  // Pick the dot nearest the click, measuring the distance on screen in both directions.
   const pick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const px = ((e.clientX - rect.left) / rect.width) * W;
-    const n = Math.round(((px - PAD) / (W - 2 * PAD)) * (range - 1)) + 1;
-    onPick(BigInt(Math.min(range, Math.max(1, n))));
+    const sx = rect.width / W;
+    const sy = rect.height / H;
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    onPick(BigInt(nearestStart(steps, range, most, cx / sx, cy / sy, sx, sy)));
   };
 
   return (
@@ -243,7 +242,7 @@ const Collatz = () => {
   const [rule, setRule] = useState<RuleKind>(initial.rule);
   const [startDraft, setStartDraft] = useState(formatNumber(initial.start));
   const [layout, setLayout] = useState(loadLayout);
-  const { panels, view, base, scale, range } = layout;
+  const { panels, view, scale, range } = layout;
 
   useEffect(() => {
     try {
@@ -381,7 +380,7 @@ const Collatz = () => {
   const ruleSummary = rule === 'shortcut' ? 'odd n → (3n + 1)/2, the shortcut' : 'odd n → 3n + 1';
   const displaySummary = view === 'starts'
     ? `Every start up to ${fmt(range)}`
-    : [view === 'path' ? 'Path' : 'Chart', view === 'chart' ? (scale === 'log' ? 'log scale' : 'linear scale') : base === 'binary' ? 'binary' : 'decimal'].join(' · ');
+    : view === 'path' ? 'Path' : `Chart · ${scale === 'log' ? 'log scale' : 'linear scale'}`;
   const preset = rule === 'standard' && view !== 'starts' ? PRESETS.find(p => p.start === start) : undefined;
   const draftValue = parseStart(startDraft);
   const draftError = startDraft.trim() === '' || inBounds(draftValue)
@@ -473,17 +472,6 @@ const Collatz = () => {
                   </label>
                 ))}
               </fieldset>
-              {view === 'path' && (
-                <fieldset className="tag-tool">
-                  <legend className="tag-tool-label">Numbers</legend>
-                  {([['decimal', 'Decimal'], ['binary', 'Binary']] as const).map(([id, name]) => (
-                    <label key={id} className="tag-inline">
-                      <input type="radio" name="collatz-base" checked={base === id} onChange={() => setLayoutValue({ base: id })} />
-                      {name}
-                    </label>
-                  ))}
-                </fieldset>
-              )}
               {view === 'chart' && (
                 <fieldset className="tag-tool">
                   <legend className="tag-tool-label">Scale</legend>
@@ -522,7 +510,7 @@ const Collatz = () => {
           <div className="tag-stage">
             <div className="collatz-view">
               {view === 'path' && (
-                <ol className={`collatz-path${base === 'binary' ? ' binary' : ''}`} ref={pathRef} aria-label="Path" start={firstShown}>
+                <ol className="collatz-path" ref={pathRef} aria-label="Path" start={firstShown}>
                   {path.slice(firstShown).map((n, k) => {
                     const i = firstShown + k;
                     const notes: string[] = [];
@@ -537,7 +525,7 @@ const Collatz = () => {
                     if (i === top.step && top.step > 0) classes.push('peak');
                     return (
                       <li key={i} title={`Step ${fmt(i)}`}>
-                        <span className={classes.join(' ')}>{formatNumber(n, base)}</span>
+                        <span className={classes.join(' ')}>{formatNumber(n)}</span>
                         {notes.length > 0 && <span className="collatz-note">{notes.join(' · ')}</span>}
                       </li>
                     );
@@ -600,7 +588,6 @@ const Collatz = () => {
               Each number is <span className="collatz-num even">even</span> or <span className="collatz-num odd">odd</span>;
               hover over one to see its step.
               {firstShown > 0 && ` Only the latest ${fmt(PATH_SHOWN)} numbers are shown.`}
-              {base === 'binary' && ' In binary, halving an even number just drops the 0 at its end.'}
             </figcaption>
           )}
         </figure>
@@ -721,15 +708,6 @@ const Collatz = () => {
             <Cite to="lagariasOverview">Lagarias's overview</Cite> of the problem.
           </p>
         </details>
-
-        <h2>In binary</h2>
-        <p>
-          In base 10, you divide by 10 by dropping a 0 from the end. In binary you divide by 2 the same way, so the
-          even rule just keeps erasing the last 0 until the number ends in 1. The odd rule isn't nearly so neat. Choose{' '}
-          <strong>Binary</strong> in the display settings to watch. To work only with strings of symbols, we need a
-          simpler kind of rule, which is where the next lesson, <a href="/computing/tag-systems/">tag systems</a>,
-          begins.
-        </p>
 
         <h2>So what's the answer?</h2>
         <p>
