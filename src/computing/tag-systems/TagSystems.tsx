@@ -976,8 +976,8 @@ const TagSystems = () => {
           The Collatz system, from <Cite to="deMol">Liesbeth De Mol</Cite>, has erasure number 2 and the rules
           a → bc, b → a, c → aaa. Start it with n copies of a. Whenever the word is all a's again, the number of a's
           is the next number in the 3N+1 sequence, taking an odd n straight to (3n + 1)/2. So asking whether this tag
-          system always halts is the same as asking whether the 3N+1 sequence always reaches 1, another famous
-          unsolved problem.
+          system always halts is the same as asking whether the 3N+1 sequence always reaches 1, the famous
+          unsolved <a href="/computing/collatz/">Collatz problem</a>.
         </p>
         <h2>Simple, but universal</h2>
         <p>
