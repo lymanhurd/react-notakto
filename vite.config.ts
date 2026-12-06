@@ -81,6 +81,7 @@ export default defineConfig({
         misere: resolve(__dirname, 'misere-nim/index.html'),
         privacy: resolve(__dirname, 'privacy/index.html'),
         about: resolve(__dirname, 'about/index.html'),
+        contact: resolve(__dirname, 'contact/index.html'),
         progress: resolve(__dirname, 'progress/index.html'),
         daily: resolve(__dirname, 'daily/index.html'),
         chomp: resolve(__dirname, 'chomp/index.html'),

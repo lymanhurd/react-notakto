@@ -5,22 +5,15 @@ import SiteFooter from '../shared/SiteFooter';
 import Welcome from './Welcome';
 import DailyTeaser from './DailyTeaser';
 import CourseSwitch from '../shared/CourseSwitch';
-import { CONTACT_EMAIL, STORE_URL, contactClickAttrs, storeClickAttrs } from '../shared/links';
+import SiteNav from '../shared/SiteNav';
+import { STORE_URL, storeClickAttrs } from '../shared/links';
+import ContactActions from '../shared/ContactActions';
 
 const Landing = () => (
   <>
     <header className="brand-band">
       <div className="brand-inner">
-        <nav className="brand-nav" aria-label="Site">
-          <a href="#games">Games</a>
-          <a href="/computing/">Computing</a>
-          <a href="/about/">About</a>
-          <a href="#contact">Contact</a>
-          <a href={STORE_URL} target="_blank" rel="noopener" {...storeClickAttrs('home-nav')}>
-            Store <span aria-hidden="true">↗</span>
-            <span className="visually-hidden"> (opens Teachers Pay Teachers in a new tab)</span>
-          </a>
-        </nav>
+        <SiteNav section="games" />
         <div className="brand-hero">
           <img className="brand-badge" src="/images/logo-badge.webp" alt="" width="240" height="238" />
           <div className="brand-text">
@@ -146,9 +139,7 @@ const Landing = () => (
               I'd love to hear how you're using these games, and I'm happy to answer questions about the worksheets.
             </p>
           </div>
-          <a className="contact-button" href={`mailto:${CONTACT_EMAIL}`} {...contactClickAttrs('home-contact')}>
-            {CONTACT_EMAIL}
-          </a>
+          <ContactActions location="home-contact" />
         </section>
       </main>
 

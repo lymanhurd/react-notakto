@@ -4,6 +4,7 @@ import '../shared/theme.css';
 import '../privacy/privacy.css';
 import Accessibility from './Accessibility';
 import SiteFooter from '../shared/SiteFooter';
+import SectionBackLink from '../shared/SectionBackLink';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Failed to find root element');
@@ -11,7 +12,7 @@ if (!rootElement) throw new Error('Failed to find root element');
 createRoot(rootElement).render(
   <StrictMode>
     <div className="page">
-      <nav aria-label="Home"><a className="back-link" href="/">← Lyman's Logic Games</a></nav>
+      <SectionBackLink />
       <Accessibility />
       <SiteFooter showStore={false} />
     </div>

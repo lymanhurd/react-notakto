@@ -383,6 +383,26 @@ a.game-card:hover .play span {
   background: #ffd772;
 }
 
+.contact-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.contact-email {
+  font-size: 0.9rem;
+  color: #e6ebf5;
+  overflow-wrap: anywhere;
+}
+
+.contact-email:hover,
+.contact-email:focus-visible {
+  color: var(--brand-gold);
+}
+
 .contact :focus-visible {
   outline-color: var(--brand-gold);
 }
