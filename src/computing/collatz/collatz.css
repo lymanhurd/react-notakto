@@ -285,3 +285,14 @@ html.a11y-patterns .collatz-chart circle.odd {
   stroke: var(--collatz-odd);
   stroke-width: 2;
 }
+
+/* ---- Every start: the selected start and its Run button ------------------------------- */
+
+.collatz-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 40px;
+  margin-top: 8px;
+}

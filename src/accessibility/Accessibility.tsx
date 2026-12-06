@@ -17,7 +17,7 @@ const GAME_KEYS: { game: string; href: string; keys: string }[] = [
 ];
 
 const LESSON_KEYS: { lesson: string; href: string; keys: string }[] = [
-  { lesson: 'The Collatz Problem', href: '/computing/collatz/', keys: 'Step, Play, Back and Skip to the end are buttons. Tab to the path to scroll it with the arrow keys. On the Every start chart, Left/Right move from one start to the next and say how many steps it takes (Shift for 10 at a time, Page Up/Page Down further, Home/End to the ends); Enter runs that start.' },
+  { lesson: 'The Collatz Problem', href: '/computing/collatz/', keys: 'Step, Play, Back and Skip to the end are buttons. Tab to the path to scroll it with the arrow keys. On the Every start chart, Left/Right select the next start and say how many steps it takes (Shift for 10 at a time, Page Up/Page Down further, Home/End to the ends); Enter, or the Run button below the chart, runs the selected start.' },
   { lesson: 'Tag Systems', href: '/computing/tag-systems/', keys: 'Step (or Append and Erase, when steps are shown in stages), Play, Back and Skip to the end are buttons. Tab to the step list or the picture to scroll it with the arrow keys.' },
   { lesson: 'Cellular Automata', href: '/computing/cellular-automata/', keys: 'Tab to the picture, then the arrow keys move a cursor from cell to cell (Shift for 10 at a time, Page Up/Page Down for 10 steps, Home/End to the ends of a step). Enter or Space flips that cell; D describes the picture. The rule bits are buttons: Enter flips a bit. Escape closes a property popup.' },
 ];
@@ -116,7 +116,7 @@ export default function Accessibility() {
         <ul className="rules">
           <li>In NoTakTo the computer answers at once, so the pace setting doesn&rsquo;t apply there; its move is announced and stays highlighted.</li>
           <li>Wythoff&rsquo;s 16 &times; 16 grid is tight on narrow phones; it scrolls inside its card, and the piles view is easier there.</li>
-          <li>The large pictures in the Computing lessons (a cellular automaton of up to 801 &times; 401 cells, the Every start chart of up to 100,000 dots) are summarized in words rather than read point by point. The keyboard cursor reads one cell or start at a time.</li>
+          <li>The large pictures in the Computing lessons (a cellular automaton of up to 801 &times; 401 cells, the Every start chart of up to 100,000 dots) are summarized in words rather than read point by point. The keyboard cursor reads one cell, or one selected start, at a time.</li>
           <li>Some colors in the tag-system picture, such as yellow, are pale against the background. The key names every color, and the Step list shows the same run as letters.</li>
           <li>The site has been checked with automated tools and keyboard testing. Testing with every screen reader is still in progress.</li>
           <li>The printable worksheets sold on Teachers Pay Teachers are separate PDFs and don&rsquo;t yet have the same support.</li>
