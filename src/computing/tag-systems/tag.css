@@ -1,95 +1,622 @@
-/* Tag systems explorer. */
+/* Tag systems explorer. Laid out like the cellular automata page: a wide display with a foldable
+   settings toolbar on top, then a collapsible Rule panel. */
 
 .tag-page {
   --tag-blank: var(--surface);
   --tag-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --tag-cell: 1.55rem;
+  /* Outcome colors: Okabe–Ito green, blue and a darkened orange. */
+  --tag-halt: #00795a;
+  --tag-cycle: #0062a0;
+  --tag-grow: #a65500;
+  --tag-open: #8a3d74;
+  --tag-head-bg: #ffe08a;
+  --tag-appended-bg: #cdeee3;
 }
 
+@media (prefers-color-scheme: dark) {
+  .tag-page {
+    --tag-halt: #3fd1a5;
+    --tag-cycle: #6cc3f2;
+    --tag-grow: #f2b13c;
+    --tag-open: #e39ccd;
+    --tag-head-bg: #6b5410;
+    --tag-appended-bg: #1d4d40;
+  }
+}
+
+.tag-page .tag-scope,
+.tag-page .tag-hint {
+  color: var(--muted);
+}
+
+.tag-page .tag-hint {
+  margin: 4px 0;
+  font-size: 0.9rem;
+}
+
+.tag-page code {
+  font-family: var(--tag-mono);
+}
+
+/* The explorer is wider than the text column so the display gets the room. */
 .tag-explorer {
+  --tag-wide: min(1200px, calc(100vw - 32px));
+  width: var(--tag-wide);
+  margin: 20px 0 40px calc((100% - var(--tag-wide)) / 2);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  margin: 24px 0 40px;
+  gap: 14px;
 }
 
-.tag-presets,
-.tag-buttons {
+/* ---- Examples ---------------------------------------------------------- */
+
+.tag-presets {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 8px;
 }
 
-.tag-presets .btn-theme[aria-pressed='true'] {
+.tag-preset {
+  border-left: 5px solid var(--kind, var(--border));
+}
+
+.tag-presets .tag-preset[aria-pressed='true'] {
   background: var(--accent);
   color: var(--on-accent);
 }
 
-.tag-page .tag-hint {
-  margin: 4px 0 10px;
+.kind-halt { --kind: var(--tag-halt); }
+.kind-cycle { --kind: var(--tag-cycle); }
+.kind-grow { --kind: var(--tag-grow); }
+.kind-open,
+.kind-unknown { --kind: var(--tag-open); }
+
+.tag-page .tag-blurb {
+  max-width: none;
+  margin: 0;
+}
+
+.tag-kind {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--kind);
+  color: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+/* ---- Display: toolbar on top, then steps and the rule table ------------- */
+
+.tag-figure {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.tag-display {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  font-size: 0.92rem;
+}
+
+.tag-display.collapsed {
+  justify-content: flex-end;
+}
+
+.tag-display-body[hidden],
+.tag-panel-body[hidden] {
+  display: none;
+}
+
+.tag-display-body {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  min-width: 0;
+}
+
+.tag-tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+fieldset.tag-tool > legend {
+  float: left;
+  padding: 0;
+}
+
+.tag-tool-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tag-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 34px;
+}
+
+.tag-inline input[type='radio'],
+.tag-inline input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.tag-display-toggle,
+.tag-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tag-display.collapsed .tag-display-toggle {
+  flex: 1;
+}
+
+.tag-display-toggle:hover,
+.tag-panel-toggle:hover {
+  border-color: var(--accent);
+}
+
+.tag-chevron {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(2px) rotate(-135deg);
+  transition: transform 0.15s;
+}
+
+.tag-panel.collapsed .tag-chevron,
+.tag-display.collapsed .tag-chevron {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.tag-panel-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+}
+
+.tag-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--tag-blank);
+  border: 1px solid var(--border);
+  border-radius: 0 0 var(--radius) var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+/* ---- Step list ------------------------------------------------------------ */
+
+.tag-steps {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px;
+  min-height: 260px;
+  max-height: 560px;
+  overflow: auto;
+  font-family: var(--tag-mono);
+}
+
+.tag-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+  white-space: nowrap;
+}
+
+.tag-steps li.in-cycle .tag-step-number {
+  color: var(--tag-cycle);
+  font-weight: 700;
+  box-shadow: inset -3px 0 0 var(--tag-cycle);
+}
+
+.tag-step-number {
+  position: sticky;
+  left: -12px;
+  z-index: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  background: var(--tag-blank);
+  flex: none;
+  min-width: 5ch;
+  padding-right: 6px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tag-row-body {
+  flex: none;
+}
+
+.tag-cells {
+  display: inline-flex;
+}
+
+.tag-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tag-cell);
+  height: var(--tag-cell);
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  margin-right: -1px;
+  background: var(--surface);
+  font-family: var(--tag-mono);
+  font-size: 0.95rem;
+}
+
+.tag-cell.head {
+  background: var(--tag-head-bg);
+  font-weight: 700;
+}
+
+.tag-cell.appended {
+  background: var(--tag-appended-bg);
+}
+
+.tag-cell.erased {
+  background: transparent;
+  color: var(--muted);
+  border-style: dashed;
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+.tag-cell.erased.head {
+  background: var(--tag-head-bg);
+  opacity: 0.75;
+}
+
+.tag-steps li.current .tag-cell:not(.erased) {
+  border-color: var(--ink);
+}
+
+.tag-steps li.pending {
+  animation: tag-fade 0.25s ease-out;
+}
+
+@keyframes tag-fade {
+  from { opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag-steps li.pending {
+    animation: none;
+  }
+}
+
+.tag-more,
+.tag-note {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+}
+
+.tag-note.cycle {
+  color: var(--tag-cycle);
+  font-weight: 700;
+}
+
+.tag-note.halt {
+  color: var(--tag-halt);
+  font-weight: 700;
+}
+
+/* Inline samples in the caption. */
+figcaption .tag-cell {
+  width: auto;
+  height: auto;
+  padding: 0 4px;
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* ---- Rule table beside the steps ------------------------------------------ */
+
+.tag-table {
+  min-width: 11rem;
+  padding: 12px 14px;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.tag-table table {
+  border-collapse: collapse;
+}
+
+.tag-table caption {
+  margin-bottom: 6px;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tag-table th,
+.tag-table td {
+  padding: 4px 6px;
+  text-align: left;
+  font-weight: 400;
+}
+
+.tag-table tr.active {
+  background: var(--tag-head-bg);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.tag-table tr .tag-cell.head {
+  background: var(--surface);
+}
+
+.tag-table tr.active .tag-cell.head {
+  background: var(--tag-head-bg);
+}
+
+.tag-table code {
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+}
+
+.tag-page .tag-stop {
+  margin: 10px 0 0;
+  padding: 4px 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tag-page .tag-stop.active {
+  color: var(--ink);
+  background: var(--tag-head-bg);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+@media (max-width: 700px) {
+  .tag-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tag-table {
+    order: -1;
+    border-left: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tag-table table,
+  .tag-table tbody {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+
+  .tag-display {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 8px 12px 12px;
+  }
+
+  .tag-display-toggle {
+    justify-content: space-between;
+  }
+}
+
+/* ---- Picture ----------------------------------------------------------------- */
+
+.tag-canvas-wrap {
+  padding: 10px;
+  overflow: auto;
+}
+
+.tag-canvas {
+  display: block;
+  width: 100%;
+  max-height: 640px;
+  object-fit: contain;
+  object-position: left top;
+  image-rendering: pixelated;
+  background: var(--tag-blank);
+}
+
+/* ---- Controls and outcome ----------------------------------------------------- */
+
+.tag-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tag-controls-gap {
+  flex: 1;
+}
+
+.tag-speed {
+  font-weight: 600;
+}
+
+.tag-page .tag-status {
+  max-width: none;
+  margin: 10px 0 0;
+  font-weight: 600;
+}
+
+.tag-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--kind);
+  border-radius: var(--radius);
+}
+
+.tag-figure figcaption,
+.tag-chart figcaption {
+  margin-top: 8px;
   color: var(--muted);
   font-size: 0.9rem;
 }
 
-.tag-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
+.tag-chart {
+  margin: 10px 0 0;
 }
 
-.tag-group {
-  margin: 0;
+.tag-chart svg {
+  display: block;
+  width: 100%;
+  height: 140px;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+/* ---- Rule panel ------------------------------------------------------------------ */
+
+.tag-panel {
   min-width: 0;
-  padding: 14px 18px 16px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  overflow: hidden;
 }
 
-.tag-group legend,
-.tag-group h3 {
-  float: left;
-  width: 100%;
-  margin: 0 0 8px;
-  padding: 0;
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 600;
-}
-
-.tag-group legend + *,
-.tag-group h3 + * {
-  clear: left;
-}
-
-.tag-row {
+.tag-panel-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  margin: 8px 0;
+  gap: 8px 12px;
+  padding: 10px 12px 10px 16px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border);
 }
 
-.tag-row .tag-hint {
+.tag-panel.collapsed .tag-panel-head {
+  border-bottom: 0;
+}
+
+.tag-panel-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.tag-panel-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px 32px;
+  padding: 16px;
+}
+
+.tag-panel-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tag-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
 }
 
-.tag-label {
-  display: block;
-  margin: 10px 0 4px;
-  font-weight: 600;
+.tag-field > label,
+.tag-field > legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 700;
 }
 
-.tag-row label {
-  font-weight: 600;
+.tag-rules ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+.tag-rules li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .tag-page input[type='number'],
 .tag-page input[type='text'],
-.tag-page textarea,
 .tag-page select {
   font: inherit;
-  min-height: 40px;
+  min-height: 38px;
   padding: 4px 10px;
   border: 1.5px solid var(--border);
   border-radius: 10px;
@@ -101,37 +628,40 @@
   width: 6.5em;
 }
 
-.tag-page textarea,
-.tag-word-input {
+.tag-page input.tag-symbol {
+  width: 2.6em;
+  text-align: center;
+  font-family: var(--tag-mono);
+}
+
+.tag-page input.tag-production {
+  width: 12em;
+  font-family: var(--tag-mono);
+}
+
+.tag-page input.tag-word-input {
   box-sizing: border-box;
   width: 100%;
   font-family: var(--tag-mono);
 }
 
-.tag-page input.tag-short {
-  width: 3em;
-  text-align: center;
-  font-family: var(--tag-mono);
+.tag-page .btn-theme.tag-small {
+  padding: 4px 12px;
+  min-height: 34px;
+  font-size: 0.88rem;
 }
 
-.tag-page code,
-.tag-word {
-  font-family: var(--tag-mono);
-}
-
-.tag-tries {
+.tag-tries ul {
   list-style: none;
-  padding: 0;
-  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin: 0;
+  padding: 0;
   font-size: 0.9rem;
 }
 
-.tag-try {
-  min-height: 32px;
-  padding: 2px 10px;
+.tag-tries .btn-theme {
   max-width: 100%;
   overflow-wrap: anywhere;
   text-align: left;
@@ -149,189 +679,27 @@
   margin: 4px 0;
 }
 
-.tag-status {
-  margin: 12px 0;
-  font-weight: 600;
-}
-
-.tag-speed {
-  margin-left: auto;
-  font-weight: 600;
-}
-
-/* ---- Latest steps ---------------------------------------------------- */
-
-.tag-steps {
-  list-style: none;
-  margin: 0;
-  padding: 10px 12px;
-  background: var(--bg);
-  border-radius: 10px;
-  overflow-x: auto;
-}
-
-.tag-steps li {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 2px 0;
-  white-space: nowrap;
-}
-
-.tag-steps li.current {
-  font-weight: 700;
-}
-
-.tag-step-number {
-  min-width: 4ch;
-  text-align: right;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.tag-word {
-  letter-spacing: 0.08em;
-}
-
-.tag-deleted {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-
-.tag-head {
-  color: var(--last-text);
-  font-weight: 700;
-  text-decoration: line-through;
-}
-
-.tag-appended {
-  margin-left: 2px;
-  padding: 0 3px;
-  border-radius: 4px;
-  background: var(--last-soft);
-  color: var(--last-text);
-}
-
-.tag-note {
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-family: inherit;
-}
-
-.tag-legend {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  padding: 0;
-  margin: 8px 0 0;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.tag-legend .tag-deleted,
-.tag-legend .tag-appended {
-  font-family: var(--tag-mono);
-  margin-right: 4px;
-}
-
-.tag-collatz {
-  margin-top: 12px;
-}
-
 .tag-collatz p {
   margin: 4px 0;
   overflow-wrap: anywhere;
 }
 
-/* ---- Picture --------------------------------------------------------- */
-
-.tag-figure {
-  margin: 16px 0 0;
-}
-
-.tag-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 16px;
-  margin-bottom: 8px;
-}
-
-.tag-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-}
-
-.tag-check input {
-  width: 20px;
-  height: 20px;
-}
-
-.tag-swatches {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  padding: 0;
-  margin: 0;
-}
-
-.tag-swatches li {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.tag-swatch {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-}
-
-.tag-canvas-wrap {
-  overflow: auto;
-}
-
-.tag-canvas {
-  display: block;
-  max-width: 100%;
-  image-rendering: pixelated;
-  border: 1px solid var(--border);
-  background: var(--tag-blank);
-}
-
-.tag-figure figcaption,
-.tag-chart figcaption {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-/* ---- Length chart ---------------------------------------------------- */
-
-.tag-chart {
-  margin: 8px 0 0;
-}
-
-.tag-chart svg {
-  display: block;
-  width: 100%;
-  height: 160px;
-  color: var(--accent);
-  background: var(--bg);
-  border-radius: 10px;
-}
-
-/* ---- Text sections --------------------------------------------------- */
+/* ---- Text sections ---------------------------------------------------------------- */
 
 .tag-about h2 {
   margin-top: 28px;
+}
+
+.tag-references {
+  max-width: 80ch;
+  padding-left: 1.4em;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.tag-references li {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
 }
 
 .tag-back {
