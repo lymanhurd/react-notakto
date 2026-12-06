@@ -67,6 +67,19 @@ describe('Collatz explorer', () => {
     press('Every start')
     expect(screen.getByRole('application', { name: /most is 261 steps, for 6,171/ })).toBeInTheDocument()
   })
+
+  it('selects a start on the Every start chart and runs it only from the Run button', () => {
+    render(<Collatz />)
+    press('Every start')
+    // The current start is selected to begin with.
+    expect(screen.getByRole('button', { name: 'Run 27' })).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'End' })
+    // Selecting doesn't run anything yet: the chart is still showing.
+    expect(screen.getByRole('application')).toBeInTheDocument()
+    press('Run 10,000')
+    expect(window.location.search).toBe('?n=10000')
+    expect(screen.getByRole('list', { name: 'Path' })).toBeInTheDocument()
+  })
 })
 
 describe('Collatz accessibility', () => {
@@ -83,7 +96,7 @@ describe('Collatz accessibility', () => {
     const chart = screen.getByRole('application')
     chart.focus()
     fireEvent.keyDown(chart, { key: 'ArrowRight' })
-    expect(screen.getByText('28 takes 18 steps.')).toBeInTheDocument()
+    expect(screen.getByText('28 selected: 18 steps. Press Enter to run it.')).toBeInTheDocument()
     fireEvent.keyDown(chart, { key: 'Enter' })
     expect(window.location.search).toBe('?n=28')
     expect(screen.getByRole('list', { name: 'Path' })).toBeInTheDocument()

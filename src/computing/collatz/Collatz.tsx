@@ -177,10 +177,19 @@ const StartsChart = ({ range, rule, start, onPick }: {
 
   const inRange = start >= 1n && start <= BigInt(range);
   const mark = inRange ? Number(start) : null;
-  // Keyboard cursor: the start the arrow keys have reached, run with Enter.
-  const [cursor, setCursor] = useState<number | null>(null);
+  // The selected start: picked by a click or the arrow keys, circled, and run with the Run button or Enter.
+  const [chosen, setChosen] = useState<number | null>(null);
   const [note, setNote] = useState('');
-  const shownCursor = cursor !== null && cursor <= range ? cursor : null;
+  const selected = chosen !== null && chosen <= range ? chosen : mark;
+  const selectedRun = useMemo(() => {
+    if (selected === null) return null;
+    const run = runToEnd(BigInt(selected), rule);
+    return { steps: run.path.length - 1, top: peak(run.path).value };
+  }, [selected, rule]);
+  const select = (n: number) => {
+    setChosen(n);
+    setNote(`${fmt(n)} selected: ${plural(steps[n], 'step')}. Press Enter to run it.`);
+  };
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -197,26 +206,18 @@ const StartsChart = ({ range, rule, start, onPick }: {
       const py = H - PAD - size - (steps[n] / most) * (H - 2 * PAD - size);
       ctx.fillRect(px, py, size, size);
     }
-    if (mark !== null) {
-      const px = PAD + ((mark - 1) / Math.max(1, range - 1)) * (W - 2 * PAD - size);
-      const py = H - PAD - size - (steps[mark] / most) * (H - 2 * PAD - size);
+    if (selected !== null) {
+      const [cx, cy] = dotCenter(selected, steps[selected], range, most);
       ctx.strokeStyle = hot;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(px + size / 2, py + size / 2, 8, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 9, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (shownCursor !== null) {
-      // The keyboard cursor: a square, so it differs from the circle by shape as well as color.
-      const [cx, cy] = dotCenter(shownCursor, steps[shownCursor], range, most);
-      ctx.strokeStyle = css.getPropertyValue('--ink').trim() || '#18234a';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(cx - 9, cy - 9, 18, 18);
-    }
-  }, [steps, most, range, mark, shownCursor]);
+  }, [steps, most, range, selected]);
 
   const onKey = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
-    const from = shownCursor ?? mark ?? 1;
+    const from = selected ?? 1;
     const jump = e.shiftKey ? 10 : 1;
     const moves: Record<string, number> = {
       ArrowLeft: from - jump, ArrowRight: from + jump, ArrowDown: from - jump, ArrowUp: from + jump,
@@ -224,14 +225,12 @@ const StartsChart = ({ range, rule, start, onPick }: {
     };
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      onPick(BigInt(from));
+      if (selected !== null) onPick(BigInt(selected));
       return;
     }
     if (!(e.key in moves)) return;
     e.preventDefault();
-    const n = Math.max(1, Math.min(range, Math.round(moves[e.key])));
-    setCursor(n);
-    setNote(`${fmt(n)} takes ${plural(steps[n], 'step')}.`);
+    select(Math.max(1, Math.min(range, Math.round(moves[e.key]))));
   };
 
   // Pick the dot nearest the click, measuring the distance on screen in both directions.
@@ -241,7 +240,7 @@ const StartsChart = ({ range, rule, start, onPick }: {
     const sy = rect.height / H;
     const cx = e.clientX - rect.left;
     const cy = e.clientY - rect.top;
-    onPick(BigInt(nearestStart(steps, range, most, cx / sx, cy / sy, sx, sy)));
+    select(nearestStart(steps, range, most, cx / sx, cy / sy, sx, sy));
   };
 
   return (
@@ -258,23 +257,37 @@ const StartsChart = ({ range, rule, start, onPick }: {
         aria-describedby="collatz-starts-keys"
         onClick={pick}
         onKeyDown={onKey}
-        onBlur={() => setCursor(null)}
       />
       <p id="collatz-starts-keys" className="visually-hidden">
-        Left and Right arrow keys move from one start to the next (with Shift, 10 at a time; Page Up and Page Down
-        further), and say how many steps it takes. Enter runs that start.
+        Left and Right arrow keys select the next start (with Shift, 10 at a time; Page Up and Page Down further),
+        and say how many steps it takes. Enter runs the selected start.
       </p>
       <p className="visually-hidden" aria-live="polite">{note}</p>
       <div className="collatz-chart-axis" aria-hidden="true">
         <span>1</span>
         <span>{fmt(range)}</span>
       </div>
+      <div className="collatz-selection">
+        {selected !== null && selectedRun ? (
+          <>
+            <span>
+              <strong>{fmt(selected)}</strong> takes {plural(selectedRun.steps, 'step')} and climbs as high as{' '}
+              {formatNumber(selectedRun.top)}.
+            </span>
+            <button type="button" className="btn-theme primary tag-small" onClick={() => onPick(BigInt(selected))}>
+              Run {fmt(selected)}
+            </button>
+          </>
+        ) : (
+          <span>Click a dot to select a start.</span>
+        )}
+      </div>
       <figcaption>
         One dot for each start from 1 to {fmt(range)}: across is the start, up is the number of steps it takes to
         reach 1{rule === 'shortcut' ? ', counting each shortcut as one step' : <> (<Oeis id="A006577" />)</>}.
         The most is {fmt(most)} steps, for {fmt(mostAt)}.
-        {mark !== null ? ` The circle is ${fmt(mark)}, which takes ${plural(steps[mark], 'step')}.` : ''} Click a dot to
-        run that start, or Tab to the chart, move with the arrow keys and press Enter.
+        {' '}Click a dot to circle it, then press Run to follow that start. Or Tab to the chart, select with the arrow
+        keys and press Enter.
       </figcaption>
     </figure>
   );
@@ -499,7 +512,7 @@ const Collatz = () => {
         {draftError && <p className="tag-hint collatz-error" id="collatz-start-error" role="alert">{draftError}</p>}
         <p className="tag-blurb">
           {view === 'starts'
-            ? `How many steps each start from 1 to ${fmt(range)} takes. Click a dot to follow that start.`
+            ? `How many steps each start from 1 to ${fmt(range)} takes. Click a dot to select it, then press Run.`
             : preset
               ? <><span className="tag-kind kind-halt">Reaches 1</span> {preset.blurb}</>
               : `Your own start, ${formatNumber(start)}. Share it by copying the address bar.`}
