@@ -16,7 +16,7 @@ describe('Collatz explorer', () => {
   it('starts on 27 and steps through its path', () => {
     render(<Collatz />)
     expect(screen.getByRole('button', { name: '27' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByLabelText('Starting number')).toHaveValue('27')
+    expect(screen.getByLabelText('Your number')).toHaveValue('27')
     press('Step')
     expect(screen.getByRole('status')).toHaveTextContent('Step 1: 82 is even')
     press('Back')
@@ -39,7 +39,7 @@ describe('Collatz explorer', () => {
 
   it('uses the shortcut rule', () => {
     render(<Collatz />)
-    fireEvent.click(screen.getByLabelText('(3n + 1) ÷ 2, the shortcut'))
+    fireEvent.click(screen.getByLabelText('(3n + 1)/2, the shortcut'))
     press('Skip to the end')
     expect(screen.getByRole('status')).toHaveTextContent('Reached 1 after 70 steps.')
   })
@@ -47,14 +47,24 @@ describe('Collatz explorer', () => {
   it('reads the start from the address bar', () => {
     window.history.replaceState(null, '', '/?n=-17')
     render(<Collatz />)
-    expect(screen.getByRole('button', { name: '−17' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Your number')).toHaveValue('−17')
+  })
+
+  it('takes your own number up to a million', () => {
+    render(<Collatz />)
+    const input = screen.getByLabelText('Your number')
+    fireEvent.change(input, { target: { value: '1000001' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('between −1,000,000 and 1,000,000')
+    expect(screen.getByRole('status')).toHaveTextContent('Step 0: 27')
+    fireEvent.change(input, { target: { value: '-3' } })
+    expect(screen.getByRole('status')).toHaveTextContent('Step 0: −3')
   })
 
   it('switches views', () => {
     render(<Collatz />)
     fireEvent.click(screen.getByLabelText('Chart'))
     expect(screen.getByRole('img', { name: /Chart of the 1 number/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('Every start'))
+    press('Every start')
     expect(screen.getByRole('img', { name: /most is 261 steps, for 6,171/ })).toBeInTheDocument()
   })
 })

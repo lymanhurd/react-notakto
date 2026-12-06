@@ -16,34 +16,37 @@ const SPEEDS = [['Slow', 1], ['Medium', 4], ['Fast', 20], ['Fastest', 200]] as c
 /** How far the chart of steps for every start can go. */
 const RANGES = [1000, 10_000, 100_000] as const;
 
-type PresetKind = 'one' | 'cycle';
-interface Preset { start: bigint; kind: PresetKind; blurb: string }
+interface Preset { start: bigint; blurb: string }
 
 const PRESETS: Preset[] = [
-  { start: 6n, kind: 'one', blurb: '6 → 3 → 10 → 5 → 16 → 8 → 4 → 2 → 1.' },
-  { start: 7n, kind: 'one', blurb: 'Climbs as high as 52 before it falls to 1.' },
-  { start: 9n, kind: 'one', blurb: 'After 9 → 28 → 14 it reaches 7, and from there it follows the path of 7.' },
-  { start: 27n, kind: 'one', blurb: 'A small start with a long trip: 111 steps, climbing as high as 9,232.' },
-  { start: 0n, kind: 'cycle', blurb: '0 is even, and half of 0 is 0, so it stays put forever.' },
-  { start: -1n, kind: 'cycle', blurb: 'Negative numbers are even or odd like their positive versions. −1 → −2 → −1, forever.' },
-  { start: -5n, kind: 'cycle', blurb: 'Does every negative number reach −1? Not −5: it goes around a cycle of 5 numbers.' },
-  { start: -17n, kind: 'cycle', blurb: 'The longest cycle anyone has found: 18 numbers, from −17 back to −17.' },
+  { start: 6n, blurb: '6 → 3 → 10 → 5 → 16 → 8 → 4 → 2 → 1.' },
+  { start: 7n, blurb: 'Climbs as high as 52 before it falls to 1.' },
+  { start: 9n, blurb: 'After 9 → 28 → 14 it reaches 7, and from there it follows the path of 7.' },
+  { start: 27n, blurb: 'A small start with a long trip: 111 steps, climbing as high as 9,232.' },
 ];
 
 /** Starts that need more steps than any smaller start (OEIS A006877), a few of them. */
-const RECORDS = [97n, 871n, 6171n, 77_031n, 837_799n, 63_728_127n];
+const RECORDS = [97n, 871n, 6171n, 77_031n, 837_799n];
 
 const RECORD_RUNS = RECORDS.map(n => {
   const run = runToEnd(n, 'standard');
   return { n, steps: run.path.length - 1, top: peak(run.path).value };
 });
 
-/** A random whole number with d digits. */
-function randomNumber(d: number): bigint {
-  let s = String(1 + Math.floor(Math.random() * 9));
-  for (let i = 1; i < d; i++) s += String(Math.floor(Math.random() * 10));
-  return BigInt(s);
-}
+/** Starts are kept to this size: bigger ones don't show anything new. */
+const MAX_START = 1_000_000n;
+const inBounds = (n: bigint | null): n is bigint => n !== null && n <= MAX_START && n >= -MAX_START;
+
+/** The negative starts (and 0) offered in the Going negative section. */
+const NEGATIVE_STARTS = [0n, -1n, -5n, -17n];
+
+/** (3n + 1)/2 or n/2 with a horizontal fraction bar. */
+const Frac = ({ top, bottom = '2' }: { top: string; bottom?: string }) => (
+  <span className="collatz-frac" role="math" aria-label={`(${top}) / ${bottom}`}>
+    <span className="collatz-frac-top" aria-hidden="true">{top}</span>
+    <span className="collatz-frac-bottom" aria-hidden="true">{bottom}</span>
+  </span>
+);
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const plural = (n: number, word: string) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
@@ -51,7 +54,7 @@ const plural = (n: number, word: string) => `${fmt(n)} ${word}${n === 1 ? '' : '
 function readUrl(): { start: bigint; rule: RuleKind } {
   const q = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
   return {
-    start: parseStart(q.get('n') ?? '') ?? 27n,
+    start: (n => (inBounds(n) ? n : 27n))(parseStart(q.get('n') ?? '')),
     rule: q.get('rule') === 'shortcut' ? 'shortcut' : 'standard',
   };
 }
@@ -239,7 +242,6 @@ const Collatz = () => {
   const [start, setStart] = useState(initial.start);
   const [rule, setRule] = useState<RuleKind>(initial.rule);
   const [startDraft, setStartDraft] = useState(formatNumber(initial.start));
-  const [digits, setDigits] = useState('30');
   const [layout, setLayout] = useState(loadLayout);
   const { panels, view, base, scale, range } = layout;
 
@@ -268,7 +270,9 @@ const Collatz = () => {
     setPlaying(false);
   };
 
+  const explorerRef = useRef<HTMLElement>(null);
   const choose = (n: bigint, r: RuleKind = rule) => {
+    if (view === 'starts') setLayoutValue({ view: 'path' });
     setStart(n);
     setRule(r);
     setStartDraft(formatNumber(n));
@@ -342,7 +346,6 @@ const Collatz = () => {
   const drop = dropsBelow(path);
   const cycle = outcome?.kind === 'cycle' ? { start: outcome.start, period: outcome.period } : null;
   const firstShown = Math.max(0, path.length - PATH_SHOWN);
-  const oddText = rule === 'shortcut' ? '(3n + 1) ÷ 2' : '3n + 1';
   const nextRule = finished ? null : isEven(current) ? 'even' : 'odd';
 
   // ---- Text -------------------------------------------------------------
@@ -352,7 +355,7 @@ const Collatz = () => {
       ? `Step ${fmt(t)} is ${formatNumber(current)} again, the same number as step ${fmt(outcome.start)}, so the path goes around forever.`
       : outcome?.kind === 'limit'
         ? `Stopped after ${plural(t, 'step')} without reaching 1 or repeating.`
-        : `Step ${fmt(t)}: ${formatNumber(current)} is ${isEven(current) ? 'even, so next comes half of it' : `odd, so next comes ${rule === 'shortcut' ? `(3 × ${formatNumber(current)} + 1) ÷ 2` : `3 × ${formatNumber(current)} + 1`}`}.`;
+        : `Step ${fmt(t)}: ${formatNumber(current)} is ${isEven(current) ? 'even, so next comes half of it' : `odd, so next comes ${rule === 'shortcut' ? `(3 × ${formatNumber(current)} + 1)/2` : `3 × ${formatNumber(current)} + 1`}`}.`;
 
   const verdict = outcome?.kind === 'one'
     ? {
@@ -375,15 +378,20 @@ const Collatz = () => {
         ? { kind: 'unknown', label: 'No answer yet', text: `after ${plural(t, 'step')}.` }
         : null;
 
-  const ruleSummary = `Start at ${formatNumber(start)} · odd n → ${oddText}`;
-  const viewName = view === 'path' ? 'Path' : view === 'chart' ? 'Chart' : `Every start to ${fmt(range)}`;
-  const displaySummary = [viewName, base === 'binary' ? 'binary' : 'decimal', ...(view === 'chart' ? [scale === 'log' ? 'log scale' : 'linear scale'] : [])].join(' · ');
-  const preset = rule === 'standard' ? PRESETS.find(p => p.start === start) : undefined;
+  const ruleSummary = rule === 'shortcut' ? 'odd n → (3n + 1)/2, the shortcut' : 'odd n → 3n + 1';
+  const displaySummary = view === 'starts'
+    ? `Every start up to ${fmt(range)}`
+    : [view === 'path' ? 'Path' : 'Chart', view === 'chart' ? (scale === 'log' ? 'log scale' : 'linear scale') : base === 'binary' ? 'binary' : 'decimal'].join(' · ');
+  const preset = rule === 'standard' && view !== 'starts' ? PRESETS.find(p => p.start === start) : undefined;
+  const draftValue = parseStart(startDraft);
+  const draftError = startDraft.trim() === '' || inBounds(draftValue)
+    ? null
+    : draftValue === null ? 'Type a whole number.' : 'Use a number between −1,000,000 and 1,000,000.';
 
-  const randomStart = () => {
-    const d = Math.min(400, Math.max(1, Math.round(Number(digits)) || 30));
-    setDigits(String(d));
-    choose(randomNumber(d));
+  /** Run one of the starts from the text below, and bring the explorer into view. */
+  const tryStart = (n: bigint) => {
+    choose(n, 'standard');
+    explorerRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
 
   return (
@@ -396,26 +404,61 @@ const Collatz = () => {
         <strong>3N+1 problem</strong>, posed by Lothar Collatz in 1937 and still unsolved.
       </p>
 
-      <section className="tag-explorer" aria-labelledby="explorer-heading">
+      <section className="tag-explorer" aria-labelledby="explorer-heading" ref={explorerRef}>
         <h2 id="explorer-heading" className="visually-hidden">Explorer</h2>
 
-        <div className="tag-presets" role="group" aria-label="Examples">
+        <p className="collatz-intro">Here are some sample values to try. See if you can see a pattern.</p>
+        <div className="tag-presets collatz-starts-row" role="group" aria-label="Starting number">
+          <button
+            type="button"
+            className="btn-theme tag-preset"
+            aria-pressed={view === 'starts'}
+            onClick={() => setLayoutValue({ view: 'starts' })}
+          >
+            Every start
+          </button>
           {PRESETS.map(p => (
             <button
               key={p.start.toString()}
               type="button"
-              className={`btn-theme tag-preset kind-${p.kind === 'one' ? 'halt' : 'cycle'}`}
+              className="btn-theme tag-preset"
               aria-pressed={preset?.start === p.start}
               onClick={() => choose(p.start, 'standard')}
             >
               {formatNumber(p.start)}
             </button>
           ))}
+          <span className="collatz-own">
+            <label htmlFor="collatz-start">Your number</label>
+            <input
+              id="collatz-start"
+              type="text"
+              inputMode="numeric"
+              spellCheck={false}
+              autoComplete="off"
+              value={startDraft}
+              aria-invalid={draftError !== null}
+              aria-describedby={draftError ? 'collatz-start-error' : undefined}
+              onFocus={() => { if (view === 'starts') setLayoutValue({ view: 'path' }); }}
+              onChange={e => {
+                setStartDraft(e.target.value);
+                const n = parseStart(e.target.value);
+                if (inBounds(n)) {
+                  setStart(n);
+                  resetPath(n);
+                }
+              }}
+              onBlur={() => { if (draftError) setStartDraft(formatNumber(start)); }}
+            />
+          </span>
         </div>
+        {draftError && <p className="tag-hint collatz-error" id="collatz-start-error" role="alert">{draftError}</p>}
         <p className="tag-blurb">
-          {preset
-            ? <><span className={`tag-kind kind-${preset.kind === 'one' ? 'halt' : 'cycle'}`}>{preset.kind === 'one' ? 'Reaches 1' : 'Cycles'}</span> {preset.blurb}</>
-            : 'Your own start. Share it by copying the address bar.'}
+          {view === 'starts'
+            ? `How many steps each start from 1 to ${fmt(range)} takes. Click a dot to follow that start.`
+            : preset
+              ? <><span className="tag-kind kind-halt">Reaches 1</span> {preset.blurb}</>
+              : `Your own start, ${formatNumber(start)}. Share it by copying the address bar.`}
         </p>
 
         <figure className="tag-figure">
@@ -423,7 +466,7 @@ const Collatz = () => {
             <div id="collatz-display-body" className="tag-display-body" hidden={!panels.display}>
               <fieldset className="tag-tool">
                 <legend className="tag-tool-label">Show</legend>
-                {([['path', 'Path'], ['chart', 'Chart'], ['starts', 'Every start']] as const).map(([id, name]) => (
+                {([['path', 'Path'], ['chart', 'Chart']] as const).map(([id, name]) => (
                   <label key={id} className="tag-inline">
                     <input type="radio" name="collatz-view" checked={view === id} onChange={() => setLayoutValue({ view: id })} />
                     {name}
@@ -516,16 +559,16 @@ const Collatz = () => {
                   <tr className={nextRule === 'even' ? 'active' : undefined}>
                     <th scope="row"><span className="collatz-num even">n even</span></th>
                     <td aria-hidden="true">→</td>
-                    <td><code>n ÷ 2</code></td>
+                    <td><Frac top="n" /></td>
                   </tr>
                   <tr className={nextRule === 'odd' ? 'active' : undefined}>
                     <th scope="row"><span className="collatz-num odd">n odd</span></th>
                     <td aria-hidden="true">→</td>
-                    <td><code>{oddText}</code></td>
+                    <td>{rule === 'shortcut' ? <Frac top="3n + 1" /> : <code>3n + 1</code>}</td>
                   </tr>
                 </tbody>
               </table>
-              <p className={`tag-stop${finished ? ' active' : ''}`}>Stops at 1, or when a number comes back.</p>
+              <p className={`tag-stop${finished ? ' active' : ''}`}>Stops when sequence reaches 1 or repeats a number.</p>
             </aside>}
           </div>
 
@@ -580,54 +623,26 @@ const Collatz = () => {
           </div>
           <div id="collatz-rule-body" className="tag-panel-body" hidden={!panels.rule}>
             <div className="tag-panel-col">
-              <div className="tag-field">
-                <label htmlFor="collatz-start">Starting number</label>
-                <input
-                  id="collatz-start"
-                  className="tag-word-input"
-                  type="text"
-                  inputMode="numeric"
-                  spellCheck={false}
-                  autoComplete="off"
-                  value={startDraft}
-                  aria-describedby="collatz-start-hint"
-                  onChange={e => {
-                    setStartDraft(e.target.value);
-                    const n = parseStart(e.target.value);
-                    if (n !== null) {
-                      setStart(n);
-                      resetPath(n);
-                    }
-                  }}
-                  onBlur={() => setStartDraft(formatNumber(start))}
-                />
-                <p className="tag-hint" id="collatz-start-hint">Any whole number, negative or as long as 400 digits.</p>
-              </div>
-              <div className="tag-inline">
-                <button type="button" className="btn-theme tag-small" onClick={randomStart}>Random number</button>
-                <label htmlFor="collatz-digits">with</label>
-                <input
-                  id="collatz-digits"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={400}
-                  value={digits}
-                  onChange={e => setDigits(e.target.value)}
-                />
-                <span>digits</span>
-              </div>
-              <fieldset className="tag-field">
-                <legend>Odd numbers go to</legend>
+              <fieldset className="tag-field collatz-rule-choice">
+                <legend>Even numbers go to <Frac top="n" />. Odd numbers go to</legend>
                 <label className="tag-inline">
                   <input type="radio" name="collatz-rule" checked={rule === 'standard'} onChange={() => choose(start, 'standard')} />
-                  3n + 1
+                  <code>3n + 1</code>
                 </label>
                 <label className="tag-inline">
-                  <input type="radio" name="collatz-rule" checked={rule === 'shortcut'} onChange={() => choose(start, 'shortcut')} />
-                  (3n + 1) ÷ 2, the shortcut
+                  <input
+                    type="radio"
+                    name="collatz-rule"
+                    aria-label="(3n + 1)/2, the shortcut"
+                    checked={rule === 'shortcut'}
+                    onChange={() => choose(start, 'shortcut')}
+                  />
+                  <span aria-hidden="true"><Frac top="3n + 1" />, the shortcut</span>
                 </label>
               </fieldset>
+              <p className="tag-hint">
+                3n + 1 is always even, so the shortcut takes the halving step that must come next at the same time.
+              </p>
             </div>
             <div className="tag-panel-col">
               <div className="tag-tries">
@@ -650,46 +665,12 @@ const Collatz = () => {
         </section>
       </section>
 
-      <section className="tag-about" aria-labelledby="try-heading">
-        <h2 id="try-heading">Try it by hand</h2>
-        <p>Starting from 1 gets stuck in a loop, 1 → 4 → 2 → 1. Here are the next few starts:</p>
-        <ul className="collatz-list">
-          <li><Chain numbers={[2n, 1n]} /></li>
-          <li><Chain numbers={runToEnd(3n, 'standard').path} /></li>
-          <li><Chain numbers={runToEnd(4n, 'standard').path} /></li>
-          <li><Chain numbers={runToEnd(5n, 'standard').path} /></li>
-          <li><Chain numbers={runToEnd(6n, 'standard').path} /></li>
-        </ul>
-        <p>
-          Those paths visit 1, 2, 3, 4, 5, 8, 10 and 16. Work out what happens to 7, 9 and 11 before you peek.
-        </p>
-        <details className="collatz-reveal">
-          <summary>Show the answers</summary>
-          <ul className="collatz-list">
-            {[7n, 9n, 11n].map(n => {
-              const p = runToEnd(n, 'standard').path;
-              const known = [1n, 2n, 3n, 4n, 5n, 6n, 8n, 10n, 16n];
-              const copy = n === 7n ? p.findIndex(x => known.includes(x)) : p.findIndex((x, i) => i > 0 && x < n);
-              return (
-                <li key={n.toString()}>
-                  <Chain numbers={p.slice(0, copy)} />
-                  <span aria-hidden="true"> → </span>
-                  <strong className="collatz-copy"><Chain numbers={p.slice(copy)} /></strong>
-                </li>
-              );
-            })}
-          </ul>
-          <p>
-            The bold part of each path was already worked out: 7 reaches 10, 9 reaches 7, and 11 reaches 10 (in fact
-            11 was already in the path of 7). Once a path lands on a number you've done, you can copy the rest.
-          </p>
-        </details>
-
-        <h2>Pattern and randomness</h2>
+      <section className="tag-about" aria-labelledby="pattern-heading">
+        <h2 id="pattern-heading">Pattern and randomness</h2>
         <p>
           Count the steps each start takes to reach 1 and you get 0, 1, 7, 2, 5, 8, 16, 3, 19, … (<Oeis id="A006577" />;{' '}
-          <Oeis id="A008908" /> counts the numbers in the path, one more). Choose <strong>Every start</strong> in the
-          display settings to plot thousands of them at once. The result is a frustrating mix of pattern and
+          <Oeis id="A008908" /> counts the numbers in the path, one more). Choose <strong>Every start</strong> above the
+          display to plot thousands of them at once. The result is a frustrating mix of pattern and
           randomness: clear streaks and bands, but no formula anyone has found (see{' '}
           <Cite to="mathworld">MathWorld</Cite> for more pictures).
         </p>
@@ -708,7 +689,7 @@ const Collatz = () => {
         </p>
         <p>
           Because the halving after 3n + 1 is certain, many people combine the two steps into one shortcut:
-          an odd n goes straight to (3n + 1) ÷ 2 (<Oeis id="A014682" />, while the plain rule is{' '}
+          an odd n goes straight to <Frac top="3n + 1" /> (<Oeis id="A014682" />, while the plain rule is{' '}
           <Oeis id="A006370" />). Switch to the shortcut in the Rule panel to see the same paths with those steps
           merged. The shortcut is also what the <a href="/computing/tag-systems/?preset=collatz">Collatz tag system</a>{' '}
           in the next lesson computes, using nothing but strings of letters.
@@ -716,26 +697,30 @@ const Collatz = () => {
 
         <h2>Going negative</h2>
         <p>
-          The same rule works for negative numbers, which are even or odd just like their positive versions. Some
-          negative starts behave like the positive ones: −1 → −2 → −1 is a loop, and −3 → −8 → −4 → −2 → −1 falls
-          right into it. But not all of them. Try −5 or −17: they never reach −1. Including 0, these are all the
-          loops anyone has found among the whole numbers:
+          The above discussion concentrates on positive integers. Try to see what happens when you put in 0 or a
+          negative value. Negative numbers are even or odd just like their positive versions.
         </p>
-        <ul className="collatz-list collatz-cycles">
-          {KNOWN_CYCLES.map(c => (
-            <li key={c.id}>
-              <button type="button" className="btn-theme tag-small" onClick={() => choose(c.start, 'standard')}>
-                Run {formatNumber(c.start)}
-              </button>{' '}
-              <Chain numbers={cycleFrom(c.start, 'standard')} />
-            </li>
+        <div className="tag-presets" role="group" aria-label="Zero and negative starts">
+          {NEGATIVE_STARTS.map(n => (
+            <button key={n.toString()} type="button" className="btn-theme tag-preset" onClick={() => tryStart(n)}>
+              {formatNumber(n)}
+            </button>
           ))}
-        </ul>
-        <p>
-          Nobody has proved that there are no other loops, among negative or positive numbers. Even whether there are
-          only finitely many is one of the open questions in <Cite to="lagariasOverview">Lagarias's overview</Cite> of
-          the problem.
-        </p>
+        </div>
+        <details className="collatz-reveal">
+          <summary>Show the loops</summary>
+          <p>Including 0, these are all the loops anyone has found among the whole numbers:</p>
+          <ul className="collatz-list collatz-cycles">
+            {KNOWN_CYCLES.map(c => (
+              <li key={c.id}><Chain numbers={cycleFrom(c.start, 'standard')} /></li>
+            ))}
+          </ul>
+          <p>
+            Nobody has proved that there are no other loops, among negative or positive numbers. Even whether there
+            are only finitely many is one of the open questions in{' '}
+            <Cite to="lagariasOverview">Lagarias's overview</Cite> of the problem.
+          </p>
+        </details>
 
         <h2>In binary</h2>
         <p>
