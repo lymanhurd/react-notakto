@@ -29,6 +29,20 @@ jobs:
       - name: Build Vite app
         run: npm run build
 
+      # The contact form (public/contact.php) sends through the mailbox's SMTP server
+      # when it finds contact-config.php beside it. Secret: CONTACT_SMTP_PASSWORD (the
+      # mailbox password). Optional variables: CONTACT_SMTP_USER (default
+      # lyman@lymanslogicgames.com), CONTACT_SMTP_HOST (default smtp.titan.email),
+      # CONTACT_SMTP_PORT (default 465). Without the secret, the form falls back to
+      # PHP mail(), which Titan won't forward. The file answers a direct request with 404.
+      - name: Write contact form SMTP settings
+        env:
+          SMTP_PASSWORD: ${{ secrets.CONTACT_SMTP_PASSWORD }}
+          SMTP_USER: ${{ vars.CONTACT_SMTP_USER || 'lyman@lymanslogicgames.com' }}
+          SMTP_HOST: ${{ vars.CONTACT_SMTP_HOST || 'smtp.titan.email' }}
+          SMTP_PORT: ${{ vars.CONTACT_SMTP_PORT || '465' }}
+        run: node scripts/write-contact-config.mjs
+
       - name: ✅ Verify version.json exists locally
         run: |
           echo "Checking dist directory contents:"
