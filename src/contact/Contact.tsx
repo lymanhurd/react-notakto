@@ -6,22 +6,36 @@ import { track } from '../shared/analytics';
 
 type Status = 'idle' | 'sending' | 'sent' | 'failed';
 
-/** Send the form to the script. True only when the script says the email went out. */
-async function send(data: FormData): Promise<boolean> {
+interface SendResult {
+  ok: boolean;
+  /** The script's error code: 'rate' when this address has sent too many today. */
+  error?: string;
+  /** What failed on the server (a step and the mail server's answer), for reporting a problem. */
+  detail?: string;
+}
+
+/** Send the form to the script. ok only when the script says the email went out. */
+async function send(data: FormData): Promise<SendResult> {
   try {
     const res = await fetch(CONTACT_ENDPOINT, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
-    if (!res.ok) return false;
     const body: unknown = await res.json();
-    return typeof body === 'object' && body !== null && (body as { ok?: unknown }).ok === true;
+    if (typeof body !== 'object' || body === null) return { ok: false };
+    const { ok, error, detail } = body as Record<string, unknown>;
+    return {
+      ok: res.ok && ok === true,
+      error: typeof error === 'string' ? error : undefined,
+      detail: typeof detail === 'string' ? detail : undefined,
+    };
   } catch {
     // Network error, or the host returned something other than JSON (no PHP).
-    return false;
+    return { ok: false };
   }
 }
 
 export default function Contact() {
   const section = sectionFromVisit();
   const [status, setStatus] = useState<Status>('idle');
+  const [failure, setFailure] = useState<SendResult>({ ok: false });
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
   // When the page opened: the script ignores forms filled in faster than a person could.
@@ -36,9 +50,10 @@ export default function Contact() {
     data.set('elapsed', String(Math.round((Date.now() - opened.current) / 1000)));
     data.set('section', section);
     setStatus('sending');
-    const ok = await send(data);
-    setStatus(ok ? 'sent' : 'failed');
-    track(ok ? 'contact-sent' : 'contact-failed', { section });
+    const result = await send(data);
+    setFailure(result);
+    setStatus(result.ok ? 'sent' : 'failed');
+    track(result.ok ? 'contact-sent' : 'contact-failed', { section, error: result.error ?? 'none' });
   }
 
   return (
@@ -89,10 +104,13 @@ export default function Contact() {
           {status === 'failed' && (
             <div className="contact-failed" role="alert">
               <p>
-                Sorry, the message couldn't be sent from here.{' '}
+                {failure.error === 'rate'
+                  ? 'Sorry, too many messages have been sent from your connection in the last hour.'
+                  : "Sorry, the message couldn't be sent from here."}{' '}
                 <a href={mailtoFor(name, message)}>Send it from your email app instead</a>, or write to{' '}
                 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
               </p>
+              {failure.detail && <p className="contact-detail">Details: {failure.detail}</p>}
             </div>
           )}
         </form>

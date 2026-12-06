@@ -79,8 +79,6 @@ if (is_readable($stamp)) {
 if (count($recent) >= RATE_LIMIT) {
     reply(429, ['ok' => false, 'error' => 'rate']);
 }
-$recent[] = $now;
-@file_put_contents($stamp, implode("\n", $recent));
 
 $subject = "Lyman's Logic Games: message from " . ($name !== '' ? $name : $email);
 $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
@@ -91,7 +89,7 @@ $body = "From: " . ($name !== '' ? "$name <$email>" : $email) . "\n"
     . str_replace("\r\n", "\n", $message) . "\n";
 
 if (is_array($config) && ($config['password'] ?? '') !== '') {
-    $sent = smtp_send($config, $encodedSubject, $body, $email);
+    $sent = smtp_send($config, $encodedSubject, $body, $email, $detail);
 } else {
     $headers = implode("\r\n", [
         "From: Lyman's Logic Games <" . FROM_ADDRESS . ">",
@@ -104,8 +102,12 @@ if (is_array($config) && ($config['password'] ?? '') !== '') {
 }
 
 if (!$sent) {
-    reply(500, ['ok' => false, 'error' => 'mail']);
+    // detail names the step that failed and the server's answer; never the password.
+    reply(500, ['ok' => false, 'error' => 'mail', 'detail' => $detail ?? 'mail() returned false']);
 }
+// Only messages that went out count toward the hourly limit.
+$recent[] = $now;
+@file_put_contents($stamp, implode("\n", $recent));
 reply(200, ['ok' => true]);
 
 /**
@@ -114,7 +116,7 @@ reply(200, ['ok' => true]);
  * TLS, 'tls' for STARTTLS, 'none' for local tests), username (FROM_ADDRESS), password.
  * The message is From the mailbox it logs in as, since Titan only sends as that.
  */
-function smtp_send(array $config, string $subject, string $body, string $replyTo): bool {
+function smtp_send(array $config, string $subject, string $body, string $replyTo, ?string &$detail = null): bool {
     $host = $config['host'] ?? 'smtp.titan.email';
     $port = (int) ($config['port'] ?? 465);
     $secure = $config['secure'] ?? 'ssl';
@@ -123,42 +125,46 @@ function smtp_send(array $config, string $subject, string $body, string $replyTo
 
     $socket = @stream_socket_client(($secure === 'ssl' ? 'ssl://' : 'tcp://') . "$host:$port", $errno, $errstr, 15);
     if (!$socket) {
-        error_log("contact.php: SMTP connect failed: $errstr");
+        $why = $errstr !== '' ? $errstr : (error_get_last()['message'] ?? 'unknown error');
+        $detail = "connect $host:$port: $why ($errno)";
+        error_log("contact.php: SMTP $detail");
         return false;
     }
     stream_set_timeout($socket, 15);
 
-    $expect = function (string $codes) use ($socket): bool {
+    // Each step has a label for the error detail, so a failure never echoes what was sent.
+    $expect = function (string $codes, string $step) use ($socket, &$detail): bool {
         $line = '';
         while (($l = fgets($socket, 1024)) !== false) {
             $line = $l;
             if (strlen($l) < 4 || $l[3] !== '-') break; // last line of a multi-line reply
         }
-        if (strpos($codes, substr($line, 0, 3)) === false) {
-            error_log('contact.php: SMTP said ' . trim($line));
+        if ($line === '' || strpos($codes, substr($line, 0, 3)) === false) {
+            $detail = "$step: " . ($line === '' ? 'no reply' : substr(trim($line), 0, 200));
+            error_log("contact.php: SMTP $detail");
             return false;
         }
         return true;
     };
-    $say = function (string $cmd, string $codes) use ($socket, $expect): bool {
+    $say = function (string $cmd, string $codes, string $step) use ($socket, $expect): bool {
         fwrite($socket, $cmd . "\r\n");
-        return $expect($codes);
+        return $expect($codes, $step);
     };
 
     $domain = substr(strrchr($user, '@'), 1);
-    $ok = $expect('220') && $say("EHLO $domain", '250');
+    $ok = $expect('220', 'greeting') && $say("EHLO $domain", '250', 'EHLO');
     if ($ok && $secure === 'tls') {
-        $ok = $say('STARTTLS', '220')
-            && stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)
-            && $say("EHLO $domain", '250');
+        $ok = $say('STARTTLS', '220', 'STARTTLS')
+            && (stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT) || !($detail = 'TLS handshake failed'))
+            && $say("EHLO $domain", '250', 'EHLO after STARTTLS');
     }
     $ok = $ok
-        && $say('AUTH LOGIN', '334')
-        && $say(base64_encode($user), '334')
-        && $say(base64_encode($config['password']), '235')
-        && $say("MAIL FROM:<$user>", '250')
-        && $say('RCPT TO:<' . TO_ADDRESS . '>', '250 251')
-        && $say('DATA', '354');
+        && $say('AUTH LOGIN', '334', 'AUTH LOGIN')
+        && $say(base64_encode($user), '334', "username $user")
+        && $say(base64_encode($config['password']), '235', 'password')
+        && $say("MAIL FROM:<$user>", '250', 'MAIL FROM')
+        && $say('RCPT TO:<' . TO_ADDRESS . '>', '250 251', 'RCPT TO')
+        && $say('DATA', '354', 'DATA');
 
     if ($ok) {
         $headers = [
@@ -174,7 +180,7 @@ function smtp_send(array $config, string $subject, string $body, string $replyTo
         ];
         // base64 keeps lines short and leaves no line starting with a dot.
         $data = implode("\r\n", $headers) . "\r\n\r\n" . rtrim(chunk_split(base64_encode($body), 76, "\r\n")) . "\r\n.";
-        $ok = $say($data, '250');
+        $ok = $say($data, '250', 'message');
     }
     @fwrite($socket, "QUIT\r\n");
     fclose($socket);
