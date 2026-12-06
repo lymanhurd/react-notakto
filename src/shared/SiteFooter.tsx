@@ -4,7 +4,8 @@ import { applyA11y } from './a11yPrefs';
 // Every page has the footer, so this puts the saved accommodation settings on every page.
 applyA11y();
 import { useBadgeBaseline } from './useBadgeBaseline';
-import { CONTACT_EMAIL, STORE_URL, contactClickAttrs, storeClickAttrs } from './links';
+import { STORE_URL, contactClickAttrs, storeClickAttrs } from './links';
+import { currentSection, withFrom } from './section';
 
 /** "nim", "silver", … from the current path, for tagging analytics events. */
 function pageName(): string {
@@ -21,6 +22,7 @@ function pageName(): string {
  */
 const SiteFooter = ({ showStore = true }: { showStore?: boolean }) => {
   useBadgeBaseline();
+  const section = currentSection();
   return (
   <>
     {showStore && (
@@ -46,10 +48,10 @@ const SiteFooter = ({ showStore = true }: { showStore?: boolean }) => {
         <a href="/computing/">Computing</a>
         <a href="/daily/">Daily challenge</a>
         <a href="/progress/">Progress</a>
-        <a href="/about/">About</a>
-        <a href={`mailto:${CONTACT_EMAIL}`} {...contactClickAttrs(`footer:${pageName()}`)}>Contact</a>
-        <a href="/accessibility/">Accessibility</a>
-        <a href="/privacy/">Privacy</a>
+        <a href={withFrom('/about/', section)}>About</a>
+        <a href={withFrom('/contact/', section)} {...contactClickAttrs(`footer:${pageName()}`)}>Contact</a>
+        <a href={withFrom('/accessibility/', section)}>Accessibility</a>
+        <a href={withFrom('/privacy/', section)}>Privacy</a>
       </nav>
       <VersionInfo />
     </footer>

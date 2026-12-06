@@ -13,6 +13,7 @@ import DailyChallenge from './daily/DailyChallenge'
 import Progress from './progress/Progress'
 import Privacy from './privacy/Privacy'
 import About from './about/About'
+import Contact from './contact/Contact'
 import Accessibility from './accessibility/Accessibility'
 import Landing from './landing/Landing'
 import SumGame from './sum/SumGame'
@@ -54,6 +55,7 @@ const pages: [string, () => ReactElement][] = [
   ['Progress', () => <Progress />],
   ['Privacy', () => <Privacy />],
   ['About', () => <About />],
+  ['Contact', () => <Contact />],
   ['Landing', () => <Landing />],
   ['Game Sums', () => <SumGame />],
   ['Accessibility', () => <Accessibility />],

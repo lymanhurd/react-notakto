@@ -54,10 +54,13 @@ describe('analytics', () => {
     window.history.pushState({}, '', '/')
   })
 
-  it('tags contact links with a contact-click event and points them at the contact address', () => {
+  it('tags contact links with a contact-click event and points them at the form or the contact address', () => {
     render(<Landing />)
-    const links = [...document.querySelectorAll('a[href="mailto:lyman@lymanslogicgames.com"]')]
-    expect(links.map(a => a.getAttribute('data-umami-event-location'))).toEqual(['home-contact', 'footer:home'])
-    expect(links.every(a => a.getAttribute('data-umami-event') === 'contact-click')).toBe(true)
+    const links = [...document.querySelectorAll('a[data-umami-event="contact-click"]')]
+    expect(links.map(a => [a.getAttribute('data-umami-event-location'), a.getAttribute('href')])).toEqual([
+      ['home-contact', '/contact/'],
+      ['home-contact-email', 'mailto:lyman@lymanslogicgames.com'],
+      ['footer:home', '/contact/'],
+    ])
   })
 })

@@ -3,19 +3,15 @@ import '../landing/landing.css';
 import { lessons } from './lessons';
 import SiteFooter from '../shared/SiteFooter';
 import CourseSwitch from '../shared/CourseSwitch';
-import { CONTACT_EMAIL, contactClickAttrs } from '../shared/links';
+import SiteNav from '../shared/SiteNav';
+import ContactActions from '../shared/ContactActions';
 
 /** Landing page for Computing in the Small: same layout and rules as the games landing page. */
 const Computing = () => (
   <>
     <header className="brand-band">
       <div className="brand-inner">
-        <nav className="brand-nav" aria-label="Site">
-          <a href="#lessons">Lessons</a>
-          <a href="/">Games</a>
-          <a href="/about/">About</a>
-          <a href="#contact">Contact</a>
-        </nav>
+        <SiteNav section="computing" />
         <div className="brand-hero">
           <img className="brand-badge" src="/images/logo-badge.webp" alt="" width="240" height="238" />
           <div className="brand-text">
@@ -76,7 +72,7 @@ const Computing = () => (
             <strong>Computing in the Small</strong> looks at how very simple systems, like the 3N+1 problem, tag
             systems and cellular automata, can compute anything a computer can, and why some questions about them
             can never be answered. It grew out of a class I've taught for students in the MIT Educational Studies
-            Program. <a href="/about/">Read more about me</a>.
+            Program. <a href="/about/?from=computing">Read more about me</a>.
           </p>
         </section>
 
@@ -86,9 +82,7 @@ const Computing = () => (
             <h2 id="contact-heading">Questions or ideas?</h2>
             <p>I'd love to hear how you're using these lessons, and I'm happy to answer questions.</p>
           </div>
-          <a className="contact-button" href={`mailto:${CONTACT_EMAIL}`} {...contactClickAttrs('computing-contact')}>
-            {CONTACT_EMAIL}
-          </a>
+          <ContactActions location="computing-contact" section="computing" />
         </section>
       </main>
 
