@@ -329,7 +329,7 @@ const CellularAutomata = () => {
 
   return (
     <main id="main" className="lesson-page ca-page">
-      <p className="eyebrow">Computing in the Small · Lesson 1</p>
+      <p className="eyebrow">Computing in the Small · Lesson 3</p>
       <h1>Cellular Automata</h1>
       <p className="lesson-lead">
         Start with a row of cells, each one on or off. Give every cell the same simple rule for what it becomes next,

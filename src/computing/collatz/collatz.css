@@ -1,0 +1,210 @@
+/* Collatz explorer. Uses the tag systems page's layout (tag.css) and adds the path, charts and chains. */
+
+.collatz-page {
+  /* Okabe–Ito blue for even and vermilion for odd, darkened enough for text. */
+  --collatz-even: #0062a0;
+  --collatz-odd: #b84a00;
+  --collatz-even-bg: #dcebf7;
+  --collatz-odd-bg: #fbe3d3;
+}
+
+@media (prefers-color-scheme: dark) {
+  .collatz-page {
+    --collatz-even: #6cc3f2;
+    --collatz-odd: #f2a066;
+    --collatz-even-bg: #12324a;
+    --collatz-odd-bg: #4a2a12;
+  }
+}
+
+.collatz-view {
+  min-width: 0;
+}
+
+/* ---- Path: numbers in a wrapping chain ---------------------------------- */
+
+.collatz-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 0;
+  list-style: none;
+  margin: 0;
+  padding: 14px;
+  min-height: 260px;
+  max-height: 560px;
+  overflow: auto;
+  align-content: flex-start;
+}
+
+.collatz-path li {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 100%;
+}
+
+.collatz-path li + li::before {
+  content: '→';
+  position: absolute;
+  left: -1.3em;
+  top: 0.25em;
+  color: var(--muted);
+}
+
+.collatz-path li + li {
+  margin-left: 1.6em;
+}
+
+.collatz-num {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--tag-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.collatz-num.even {
+  background: var(--collatz-even-bg);
+  border-color: var(--collatz-even);
+}
+
+.collatz-num.odd {
+  background: var(--collatz-odd-bg);
+  border-color: var(--collatz-odd);
+}
+
+.collatz-path .collatz-num {
+  font-size: 1.05rem;
+}
+
+.collatz-path.binary .collatz-num {
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+}
+
+.collatz-num.current {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  font-weight: 700;
+}
+
+.collatz-num.peak {
+  font-weight: 700;
+}
+
+.collatz-num.drop {
+  border-width: 2px;
+  border-style: dashed;
+}
+
+.collatz-num.in-cycle {
+  box-shadow: inset 0 -3px 0 var(--tag-cycle);
+}
+
+.collatz-note {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+/* ---- Charts --------------------------------------------------------------- */
+
+.collatz-chart,
+.collatz-starts {
+  margin: 0;
+  padding: 14px;
+}
+
+.collatz-chart svg {
+  display: block;
+  width: 100%;
+  height: 320px;
+  color: var(--accent);
+  overflow: visible;
+}
+
+.collatz-chart circle {
+  stroke: none;
+}
+
+.collatz-chart circle.even { fill: var(--collatz-even); }
+.collatz-chart circle.odd { fill: var(--collatz-odd); }
+
+.collatz-axis {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.collatz-start-line {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+}
+
+.collatz-starts-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+}
+
+.collatz-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.collatz-chart figcaption,
+.collatz-starts figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- Text --------------------------------------------------------------------- */
+
+.collatz-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.collatz-list li {
+  line-height: 2;
+}
+
+.collatz-chain .collatz-num {
+  padding: 0 6px;
+  font-size: 0.92rem;
+}
+
+.collatz-copy .collatz-num {
+  font-weight: 800;
+  border-width: 2px;
+}
+
+.collatz-reveal {
+  margin: 12px 0;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.collatz-reveal summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.collatz-oeis-heading {
+  margin-top: 20px;
+  font-size: 1.05rem;
+}

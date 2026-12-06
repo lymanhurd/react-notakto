@@ -18,6 +18,7 @@ import Landing from './landing/Landing'
 import SumGame from './sum/SumGame'
 import RaceGame from './race/RaceGame'
 import Computing from './computing/Computing'
+import Collatz from './computing/collatz/Collatz'
 import CellularAutomata from './computing/cellular-automata/CellularAutomata'
 import TagSystems from './computing/tag-systems/TagSystems'
 
@@ -57,6 +58,7 @@ const pages: [string, () => ReactElement][] = [
   ['Game Sums', () => <SumGame />],
   ['Accessibility', () => <Accessibility />],
   ['Computing in the Small', () => <Computing />],
+  ['Collatz', () => <Collatz />],
   ['Cellular Automata', () => <CellularAutomata />],
   ['Tag Systems', () => <TagSystems />],
 ]

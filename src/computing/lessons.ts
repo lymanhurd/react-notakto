@@ -17,10 +17,10 @@ export interface LessonEntry {
 
 export const lessons: LessonEntry[] = [
   {
-    title: 'Cellular Automata',
-    href: '/computing/cellular-automata/',
+    title: 'The Collatz Problem',
+    href: '/computing/collatz/',
     description:
-      'A row of cells, each on or off, and one simple rule for what comes next. Watch tiny rules grow into triangles, chaos, and even a working computer.',
+      'Halve an even number; triple an odd one and add 1. Repeat. Does every start reach 1? Nobody knows. Follow the paths, chart them, and find the loops hiding among the negative numbers.',
     tags: ['Interactive explorer'],
     isNew: true,
   },
@@ -29,6 +29,14 @@ export const lessons: LessonEntry[] = [
     href: '/computing/tag-systems/',
     description:
       "Cross off the front of a word, add a bit to the end, repeat. Run Post's century-old unsolved puzzle, a tag system that computes 3N+1, or invent your own.",
+    tags: ['Interactive explorer'],
+    isNew: true,
+  },
+  {
+    title: 'Cellular Automata',
+    href: '/computing/cellular-automata/',
+    description:
+      'A row of cells, each on or off, and one simple rule for what comes next. Watch tiny rules grow into triangles, chaos, and even a working computer.',
     tags: ['Interactive explorer'],
     isNew: true,
   },
