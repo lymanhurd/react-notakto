@@ -48,6 +48,22 @@ describe('Contact page', () => {
   })
 })
 
+describe('Contact page errors', () => {
+  it('shows what failed on the server, and says when the hourly limit was hit', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: false, error: 'mail', detail: 'password: 535 Authentication failed' }), { status: 500 })))
+    render(<Contact />)
+    await fillAndSend()
+    expect((await screen.findByRole('alert')).textContent).toContain('Details: password: 535 Authentication failed')
+    cleanup()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: false, error: 'rate' }), { status: 429 })))
+    render(<Contact />)
+    await fillAndSend()
+    expect((await screen.findByRole('alert')).textContent).toMatch(/too many messages/)
+  })
+})
+
 describe('sections', () => {
   it('knows which section a path belongs to', () => {
     expect(sectionOfPath('/computing/')).toBe('computing')
