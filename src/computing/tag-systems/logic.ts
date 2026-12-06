@@ -256,7 +256,7 @@ class Tape {
   }
 }
 
-/** Run to the end gives up after this many steps, or when the word passes this many symbols. */
+/** Skip to the end gives up after this many steps, or when the word passes this many symbols. */
 export const MAX_STEPS = 50_000_000;
 export const MAX_LENGTH = 2_000_000;
 
