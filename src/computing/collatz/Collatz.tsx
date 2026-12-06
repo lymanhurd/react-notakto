@@ -400,7 +400,8 @@ const Collatz = () => {
       <p className="lesson-lead">
         Pick a whole number. If it is even, divide it by 2. If it is odd, multiply it by 3 and add 1. Repeat. Every
         number anyone has ever tried ends up at 1, but nobody can prove that every number does. This is the{' '}
-        <strong>3N+1 problem</strong>, posed by Lothar Collatz in 1937 and still unsolved.
+        <strong>3N+1 problem</strong>,{' '}
+        <Cite to="lagariasOverview">posed by Lothar Collatz in the 1930s</Cite> and still unsolved.
       </p>
 
       <section className="tag-explorer" aria-labelledby="explorer-heading" ref={explorerRef}>
