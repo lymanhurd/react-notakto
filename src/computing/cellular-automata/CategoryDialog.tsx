@@ -15,11 +15,14 @@ export function CategoryDialog({ category, rule, onClose, onTry, extra }: {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
+    // Focus goes back to the button that opened the popup when it closes.
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
     else dialog.setAttribute('open', '');
     closeRef.current?.focus();
     return () => {
       if (dialog.open && typeof dialog.close === 'function') dialog.close();
+      if (opener?.isConnected) opener.focus();
     };
   }, []);
 

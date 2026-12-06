@@ -299,6 +299,7 @@ fieldset.tag-tool > legend {
   border: 1px solid var(--border);
   margin-right: -1px;
   background: var(--surface);
+  color: var(--ink);
   font-family: var(--tag-mono);
   font-size: 0.95rem;
 }
@@ -312,17 +313,17 @@ fieldset.tag-tool > legend {
   background: var(--tag-appended-bg);
 }
 
+/* Erased symbols are struck through with a dashed outline; their text still meets 4.5:1. */
 .tag-cell.erased {
   background: transparent;
   color: var(--muted);
   border-style: dashed;
   text-decoration: line-through;
-  opacity: 0.55;
 }
 
 .tag-cell.erased.head {
   background: var(--tag-head-bg);
-  opacity: 0.75;
+  color: var(--ink);
 }
 
 .tag-steps li.current .tag-cell:not(.erased) {
@@ -721,4 +722,51 @@ figcaption .tag-cell {
 
 .tag-back {
   margin-top: 32px;
+}
+
+/* Scrolling step list and picture: reachable with Tab so they can scroll with the keyboard. */
+.tag-steps:focus-visible,
+.tag-canvas-wrap:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+/* Key to the picture's colors. */
+.tag-key {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.tag-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--tag-mono);
+}
+
+.tag-key-swatch {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  border: 1px solid var(--border);
+}
+
+/* Larger pieces: bigger symbol squares. */
+html.a11y-large .tag-page {
+  --tag-cell: 2rem;
+}
+html.a11y-large .tag-cell {
+  font-size: 1.15rem;
+}
+
+/* Patterns with colors: appended symbols are also underlined, and the first symbol outlined. */
+html.a11y-patterns .tag-cell.appended {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+html.a11y-patterns .tag-cell.head {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
 }

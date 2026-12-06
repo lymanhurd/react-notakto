@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { A11Y_EVENT, loadA11y, saveA11y } from './a11yPrefs';
 import type { A11yPrefs, Speed } from './a11yPrefs';
+import { currentSection, withFrom } from './section';
 import './a11y.css';
 
 const SPEEDS: { value: Speed; label: string; note: string }[] = [
@@ -10,14 +11,17 @@ const SPEEDS: { value: Speed; label: string; note: string }[] = [
 ];
 
 const TOGGLES: { key: 'large' | 'patterns' | 'contrast' | 'calm'; label: string; note: string }[] = [
-  { key: 'large', label: 'Larger pieces', note: 'bigger stones, squares and coins' },
-  { key: 'patterns', label: 'Numbers and patterns with colors', note: 'cluster sizes on stones, letters on coins, dashed hint outlines' },
+  { key: 'large', label: 'Larger pieces', note: 'bigger stones, squares, coins and symbols' },
+  { key: 'patterns', label: 'Numbers and patterns with colors', note: 'cluster sizes on stones, letters on coins, dashed hint outlines, marks on odd numbers' },
   { key: 'contrast', label: 'High contrast', note: 'stronger text, lines and borders' },
   { key: 'calm', label: 'Reduce motion', note: 'no glowing or sliding animations' },
 ];
 
-/** The settings themselves: used in the page-top panel and on the Accessibility page. */
-export function AccessibilitySettings() {
+/**
+ * The settings themselves: used in the page-top panel and on the Accessibility page.
+ * Pages with no computer opponent (the Computing lessons) pass pace={false} to leave out its pace.
+ */
+export function AccessibilitySettings({ pace = true }: { pace?: boolean }) {
   const [prefs, setPrefs] = useState<A11yPrefs>(loadA11y);
   const id = useId();
 
@@ -39,7 +43,7 @@ export function AccessibilitySettings() {
 
   return (
     <div className="a11y-settings">
-      <fieldset>
+      {pace && <fieldset>
         <legend>Computer's turn</legend>
         {SPEEDS.map(s => (
           <label key={s.value} className="a11y-option">
@@ -48,7 +52,7 @@ export function AccessibilitySettings() {
             <span><strong>{s.label}</strong> <span className="a11y-note">{s.note}</span></span>
           </label>
         ))}
-      </fieldset>
+      </fieldset>}
       <fieldset>
         <legend>Display</legend>
         {TOGGLES.map(t => (
@@ -59,13 +63,13 @@ export function AccessibilitySettings() {
           </label>
         ))}
       </fieldset>
-      <p className="a11y-saved">Saved in this browser for every game.</p>
+      <p className="a11y-saved">Saved in this browser for every game and lesson.</p>
     </div>
   );
 }
 
-/** "Accessibility" button at the top of game pages, opening the settings. */
-export default function AccessibilityOptions() {
+/** "Accessibility" button at the top of game and lesson pages, opening the settings. */
+export default function AccessibilityOptions({ pace = true }: { pace?: boolean }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
 
@@ -87,9 +91,9 @@ export default function AccessibilityOptions() {
       <section id={panelId} className="a11y-panel" aria-label="Accessibility settings" hidden={!open}>
         {open && (
           <>
-            <AccessibilitySettings />
+            <AccessibilitySettings pace={pace} />
             <p className="a11y-more">
-              <a href="/accessibility/">Keyboard controls and more about accessibility</a>
+              <a href={withFrom('/accessibility/', currentSection())}>Keyboard controls and more about accessibility</a>
             </p>
           </>
         )}

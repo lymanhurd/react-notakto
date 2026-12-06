@@ -8,7 +8,7 @@ import {
   cycleFrom, dropsBelow, formatNumber, isEven, log10Abs, next, outcomeOf, parseStart, peak, runToEnd, stepsUpTo,
 } from './logic';
 import { Cite, Oeis, ReferenceList } from './references';
-import { H, PAD, W, nearestStart } from './startsChart';
+import { H, PAD, W, dotCenter, nearestStart } from './startsChart';
 
 /** The path shows at most this many of the latest numbers. */
 const PATH_SHOWN = 600;
@@ -50,6 +50,10 @@ const Frac = ({ top, bottom = '2' }: { top: string; bottom?: string }) => (
 );
 
 const fmt = (n: number) => n.toLocaleString('en-US');
+
+/** Reduce motion is on, in the operating system or the site's own settings. */
+const reduceMotion = () => typeof document !== 'undefined'
+  && (document.documentElement.classList.contains('a11y-calm') || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true);
 const plural = (n: number, word: string) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
 
 function readUrl(): { start: bigint; rule: RuleKind } {
@@ -173,6 +177,10 @@ const StartsChart = ({ range, rule, start, onPick }: {
 
   const inRange = start >= 1n && start <= BigInt(range);
   const mark = inRange ? Number(start) : null;
+  // Keyboard cursor: the start the arrow keys have reached, run with Enter.
+  const [cursor, setCursor] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+  const shownCursor = cursor !== null && cursor <= range ? cursor : null;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -198,7 +206,33 @@ const StartsChart = ({ range, rule, start, onPick }: {
       ctx.arc(px + size / 2, py + size / 2, 8, 0, Math.PI * 2);
       ctx.stroke();
     }
-  }, [steps, most, range, mark]);
+    if (shownCursor !== null) {
+      // The keyboard cursor: a square, so it differs from the circle by shape as well as color.
+      const [cx, cy] = dotCenter(shownCursor, steps[shownCursor], range, most);
+      ctx.strokeStyle = css.getPropertyValue('--ink').trim() || '#18234a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - 9, cy - 9, 18, 18);
+    }
+  }, [steps, most, range, mark, shownCursor]);
+
+  const onKey = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    const from = shownCursor ?? mark ?? 1;
+    const jump = e.shiftKey ? 10 : 1;
+    const moves: Record<string, number> = {
+      ArrowLeft: from - jump, ArrowRight: from + jump, ArrowDown: from - jump, ArrowUp: from + jump,
+      PageDown: from - Math.max(10, range / 100), PageUp: from + Math.max(10, range / 100), Home: 1, End: range,
+    };
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onPick(BigInt(from));
+      return;
+    }
+    if (!(e.key in moves)) return;
+    e.preventDefault();
+    const n = Math.max(1, Math.min(range, Math.round(moves[e.key])));
+    setCursor(n);
+    setNote(`${fmt(n)} takes ${plural(steps[n], 'step')}.`);
+  };
 
   // Pick the dot nearest the click, measuring the distance on screen in both directions.
   const pick = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -217,10 +251,20 @@ const StartsChart = ({ range, rule, start, onPick }: {
         width={W}
         height={H}
         className="collatz-starts-canvas"
-        role="img"
+        tabIndex={0}
+        role="application"
+        aria-roledescription="chart"
         aria-label={`Steps to reach 1 for every start from 1 to ${fmt(range)}. The most is ${fmt(most)} steps, for ${fmt(mostAt)}.`}
+        aria-describedby="collatz-starts-keys"
         onClick={pick}
+        onKeyDown={onKey}
+        onBlur={() => setCursor(null)}
       />
+      <p id="collatz-starts-keys" className="visually-hidden">
+        Left and Right arrow keys move from one start to the next (with Shift, 10 at a time; Page Up and Page Down
+        further), and say how many steps it takes. Enter runs that start.
+      </p>
+      <p className="visually-hidden" aria-live="polite">{note}</p>
       <div className="collatz-chart-axis" aria-hidden="true">
         <span>1</span>
         <span>{fmt(range)}</span>
@@ -230,7 +274,7 @@ const StartsChart = ({ range, rule, start, onPick }: {
         reach 1{rule === 'shortcut' ? ', counting each shortcut as one step' : <> (<Oeis id="A006577" />)</>}.
         The most is {fmt(most)} steps, for {fmt(mostAt)}.
         {mark !== null ? ` The circle is ${fmt(mark)}, which takes ${plural(steps[mark], 'step')}.` : ''} Click a dot to
-        run that start.
+        run that start, or Tab to the chart, move with the arrow keys and press Enter.
       </figcaption>
     </figure>
   );
@@ -390,7 +434,7 @@ const Collatz = () => {
   /** Run one of the starts from the text below, and bring the explorer into view. */
   const tryStart = (n: bigint) => {
     choose(n, 'standard');
-    explorerRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    explorerRef.current?.scrollIntoView?.({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
   };
 
   return (
@@ -511,7 +555,7 @@ const Collatz = () => {
           <div className="tag-stage">
             <div className="collatz-view">
               {view === 'path' && (
-                <ol className="collatz-path" ref={pathRef} aria-label="Path" start={firstShown}>
+                <ol className="collatz-path" ref={pathRef} aria-label="Path" start={firstShown} tabIndex={0}>
                   {path.slice(firstShown).map((n, k) => {
                     const i = firstShown + k;
                     const notes: string[] = [];
@@ -526,7 +570,9 @@ const Collatz = () => {
                     if (i === top.step && top.step > 0) classes.push('peak');
                     return (
                       <li key={i} title={`Step ${fmt(i)}`}>
+                        <span className="visually-hidden">Step {fmt(i)}: </span>
                         <span className={classes.join(' ')}>{formatNumber(n)}</span>
+                        <span className="visually-hidden">, {isEven(n) ? 'even' : 'odd'}{notes.length > 0 ? ',' : '.'} </span>
                         {notes.length > 0 && <span className="collatz-note">{notes.join(' · ')}</span>}
                       </li>
                     );
@@ -541,7 +587,7 @@ const Collatz = () => {
               )}
             </div>
 
-            {view !== 'starts' && <aside className="tag-table" aria-label="Rule table">
+            {view !== 'starts' && <div className="tag-table">
               <table>
                 <caption>Next number</caption>
                 <tbody>
@@ -558,7 +604,7 @@ const Collatz = () => {
                 </tbody>
               </table>
               <p className={`tag-stop${finished ? ' active' : ''}`}>Stops when sequence reaches 1 or repeats a number.</p>
-            </aside>}
+            </div>}
           </div>
 
           <div className="tag-controls">
@@ -577,7 +623,8 @@ const Collatz = () => {
             <span className="tag-controls-gap" />
             <button type="button" className="btn-theme" disabled={finished} onClick={skip}>Skip to the end</button>
           </div>
-          <p className="tag-status" role="status">{status}</p>
+          {/* While playing, the status changes too fast to read out; the result is announced when it stops. */}
+          <p className="tag-status" role="status" aria-live={playing ? 'off' : 'polite'}>{status}</p>
           {verdict && (
             <div className={`tag-verdict kind-${verdict.kind}`} aria-live="polite">
               <span className={`tag-kind kind-${verdict.kind}`}>{verdict.label}</span>

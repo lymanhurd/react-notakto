@@ -25,7 +25,7 @@ const Computing = () => (
     </header>
 
     <div className="page landing">
-      <main>
+      <main id="main">
         <aside className="wip-note" aria-label="Course news">
           <p>
             <strong>This course is brand new.</strong> Lessons on the Collatz problem, tag systems and cellular automata are ready to explore,

@@ -260,3 +260,28 @@
 .collatz-rule-choice legend .collatz-frac {
   font-weight: 400;
 }
+
+/* Scrolling path and the Every start chart: reachable with Tab. */
+.collatz-path:focus-visible,
+.collatz-starts-canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+/* Larger pieces: bigger numbers in the path. */
+html.a11y-large .collatz-path .collatz-num {
+  font-size: 1.35rem;
+  padding: 4px 10px;
+}
+
+/* Patterns with colors: odd numbers get a double border and odd points are hollow, so even and odd
+   differ by more than color. */
+html.a11y-patterns .collatz-num.odd {
+  border-style: double;
+  border-width: 4px;
+}
+html.a11y-patterns .collatz-chart circle.odd {
+  fill: var(--surface);
+  stroke: var(--collatz-odd);
+  stroke-width: 2;
+}

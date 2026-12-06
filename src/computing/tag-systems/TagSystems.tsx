@@ -26,8 +26,9 @@ const CHART_DOT_GAP = 9;
 /** Stage presses or steps per second for each playback speed. */
 const SPEEDS = [['Slow', 1], ['Medium', 4], ['Fast', 20], ['Fastest', 300]] as const;
 
-/** Okabe–Ito colors, which stay distinct for common kinds of color blindness. */
+/** Okabe–Ito colors, which stay distinct for common kinds of color blindness, and their names for the key. */
 const PALETTE = ['#0072b2', '#e69f00', '#009e73', '#cc79a7', '#56b4e9', '#d55e00', '#f0e442', '#999999'];
+const PALETTE_NAMES = ['blue', 'orange', 'green', 'pink', 'sky blue', 'red', 'yellow', 'gray'];
 
 const KIND_LABEL: Record<PresetKind, string> = { halt: 'Halts', cycle: 'Cycles', grow: 'Grows', open: 'Unsolved' };
 
@@ -111,13 +112,38 @@ function loadLayout(): Layout {
 
 /** Colors for each symbol in the picture: for 0/1 systems, 1 is ink and 0 is blank. */
 function symbolColors(symbols: string[], ink: string, blank: string): Map<string, string> {
+  return new Map(symbolKey(symbols).map(({ symbol, index }) =>
+    [symbol, index === 'ink' ? ink : index === 'blank' ? blank : PALETTE[index]]));
+}
+
+/** Which color each symbol gets: a palette index, or ink and blank for the 1 and 0 of a 0/1 system. */
+function symbolKey(symbols: string[]): { symbol: string; index: number | 'ink' | 'blank' }[] {
   const binary = symbols.length <= 3 && symbols.includes('0') && symbols.includes('1');
   let next = 0;
-  return new Map(symbols.map(s => {
-    if (binary && s === '0') return [s, blank];
-    if (binary && s === '1') return [s, ink];
-    return [s, PALETTE[next++ % PALETTE.length]];
+  return symbols.map(symbol => ({
+    symbol,
+    index: binary && symbol === '0' ? 'blank' : binary && symbol === '1' ? 'ink' : next++ % PALETTE.length,
   }));
+}
+
+/** The picture's key in words, such as "a is blue, b is orange". */
+const keyText = (symbols: string[]) => symbolKey(symbols).map(({ symbol, index }) =>
+  `${symbol} is ${index === 'ink' ? 'dark' : index === 'blank' ? 'blank' : PALETTE_NAMES[index]}`).join(', ');
+
+/** One step of the list in words, for screen readers (the drawn row is hidden from them). */
+function rowText(i: number, word: string, m: number, production: string | null, stage: 0 | 1 | 2 | 3, result?: string): string {
+  const show = (w: string) => {
+    const chars = [...w];
+    if (!chars.length) return 'empty';
+    const shown = chars.slice(0, LIST_COLS).join(' ');
+    return chars.length > LIST_COLS ? `${shown} and ${fmt(chars.length - LIST_COLS)} more` : shown;
+  };
+  if (i === 0 || production === null) return `Start: ${show(word)}.`;
+  const head = [...word][0] ?? '';
+  const append = production ? `append ${show(production)}` : 'append nothing';
+  if (stage === 1) return `Step ${i}, in progress: the first symbol is ${head}, so ${append}.`;
+  if (stage === 2) return `Step ${i}, in progress: ${show(word)}, then ${append.replace('append', 'appended')}. Next, erase ${m}.`;
+  return `Step ${i}: first symbol ${head}, ${append}, erase ${m}, giving ${show(result ?? '')}.`;
 }
 
 function drawPicture(
@@ -636,15 +662,18 @@ const TagSystems = () => {
 
           <div className="tag-stage">
             {view === 'steps' ? (
-              <ol className="tag-steps" ref={listRef} aria-label="Steps" style={{ ['--tag-m' as string]: system.m }}>
+              <ol className="tag-steps" ref={listRef} aria-label="Steps" tabIndex={0} style={{ ['--tag-m' as string]: system.m }}>
                 {listRows.map(r => {
                   const inCycle = cycleStart !== null && r.i >= cycleStart;
                   const pending = r.i > t;
                   const classes = [pending ? 'pending' : '', r.i === t && !pending && stage === 0 ? 'current' : '', inCycle ? 'in-cycle' : ''];
                   return (
                     <li key={r.i} className={classes.filter(Boolean).join(' ') || undefined}>
-                      <span className="tag-step-number">{fmt(r.i)}</span>
-                      <span className="tag-row-body" style={{ paddingLeft: `calc(${r.column} * var(--tag-cell))` }}>
+                      <span className="visually-hidden">
+                        {rowText(r.i, r.word, system.m, r.production, r.stage, r.stage === 3 ? history[r.i] : undefined)}
+                      </span>
+                      <span className="tag-step-number" aria-hidden="true">{fmt(r.i)}</span>
+                      <span className="tag-row-body" aria-hidden="true" style={{ paddingLeft: `calc(${r.column} * var(--tag-cell))` }}>
                         <Row word={r.word} m={system.m} production={r.production} stage={r.stage} cols={LIST_COLS} />
                       </span>
                       {cycleStart !== null && r.i === cycleStart && <span className="tag-note cycle">cycle starts</span>}
@@ -656,7 +685,7 @@ const TagSystems = () => {
                 })}
               </ol>
             ) : (
-              <div className="tag-canvas-wrap" ref={pictureRef}>
+              <div className="tag-canvas-wrap" ref={pictureRef} tabIndex={0} role="region" aria-label="Picture">
                 <canvas
                   ref={canvasRef}
                   className="tag-canvas"
@@ -664,12 +693,12 @@ const TagSystems = () => {
                   height={pictureRows.length}
                   style={{ width: `min(100%, ${pictureWidth * PICTURE_CELL}px)` }}
                   role="img"
-                  aria-label={`Picture of steps ${fmt(firstRow)} to ${fmt(t)}, one row per step, one colored square per symbol.`}
+                  aria-label={`Picture of steps ${fmt(firstRow)} to ${fmt(t)}, one row per step, one colored square per symbol: ${keyText(symbols)}.`}
                 />
               </div>
             )}
 
-            <aside className="tag-table" aria-label="Rule table">
+            <div className="tag-table">
               <table>
                 <caption>Append, then erase {system.m}</caption>
                 <tbody>
@@ -690,7 +719,7 @@ const TagSystems = () => {
                 </tbody>
               </table>
               <p className={`tag-stop${reason === 'length' ? ' active' : ''}`}>Halts at {stopText(system)}.</p>
-            </aside>
+            </div>
           </div>
 
           <div className="tag-controls">
@@ -732,7 +761,8 @@ const TagSystems = () => {
             Play shows one step at a time. Skip to the end runs at full speed without showing each step, for up to{' '}
             {fmt(MAX_STEPS)} steps, then shows how the run ends.
           </p>
-          <p className="tag-status" role="status">{status}</p>
+          {/* While playing, the status changes too fast to read out; the result is announced when it stops. */}
+          <p className="tag-status" role="status" aria-live={playing ? 'off' : 'polite'}>{status}</p>
           {runner && !runOutcome && (
             <p className="tag-status" aria-live="polite">
               {runPaused ? 'Stopped' : 'Running'}: step {fmt(runner.steps)}, longest word so far {plural(runner.maxLength, 'symbol')}.
@@ -755,7 +785,19 @@ const TagSystems = () => {
           )}
           {view === 'picture' && (
             <figcaption>
-              Each row is the word at one step, one colored square per symbol, with time running down the page.
+              Each row is the word at one step, one colored square per symbol, with time running down the page.{' '}
+              <span className="tag-key">
+                {symbolKey(symbols).map(({ symbol, index }) => (
+                  <span key={symbol} className="tag-key-item">
+                    <span
+                      className="tag-key-swatch"
+                      aria-hidden="true"
+                      style={{ background: index === 'ink' ? 'var(--ink)' : index === 'blank' ? 'var(--tag-blank)' : PALETTE[index] }}
+                    />
+                    {symbol} is {index === 'ink' ? 'dark' : index === 'blank' ? 'blank' : PALETTE_NAMES[index]}
+                  </span>
+                ))}
+              </span>
               {firstRow > 0 && ` Only the latest ${fmt(PICTURE_ROWS)} steps are shown.`}
               {fullWidth > PICTURE_COLS && ` Words are cut off after ${fmt(PICTURE_COLS)} symbols.`}
             </figcaption>
