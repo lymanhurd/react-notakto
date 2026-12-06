@@ -247,6 +247,9 @@ fieldset.tag-tool > legend {
 }
 
 .tag-steps li {
+  /* As wide as the row, so the sticky step number stays in view however far the list scrolls. */
+  width: max-content;
+  min-width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;

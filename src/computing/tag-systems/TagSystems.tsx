@@ -8,7 +8,7 @@ import {
 } from './logic';
 import { Cite, ReferenceList } from './references';
 
-/** Step-by-step mode keeps every word, so it stops at this many steps (Run to the end has no such limit). */
+/** Step-by-step mode keeps every word, so it stops at this many steps (Skip to the end goes much further). */
 const MAX_HISTORY = 5000;
 /** ...or when the words it keeps add up to this many symbols. */
 const MAX_HISTORY_SYMBOLS = 2_000_000;
@@ -257,7 +257,7 @@ const TagSystems = () => {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
 
-  // Run to the end.
+  // Skip to the end.
   const [runner, setRunner] = useState<Runner | null>(null);
   const [runOutcome, setRunOutcome] = useState<Outcome | null>(null);
   const [runTick, setRunTick] = useState(0);
@@ -381,12 +381,28 @@ const TagSystems = () => {
     return () => window.clearInterval(id);
   });
 
-  // Run to the end, a chunk at a time so the page stays responsive.
+  // Once Skip to the end knows the answer, fill in the step list and picture up to it too (as far
+  // as step by step can keep). A ref, so the run's timer always calls this render's version.
+  const fillTo = useRef<(outcome: Outcome) => void>(() => {});
+  useEffect(() => {
+    fillTo.current = (outcome: Outcome) => {
+      if (end) return;
+      const target = outcome.kind === 'halt' ? outcome.steps
+        : outcome.kind === 'cycle' ? outcome.start + outcome.period
+          : MAX_HISTORY + 1;
+      if (target > t) commit(Math.min(target, MAX_HISTORY + 1) - t);
+    };
+  });
+
+  // Skip to the end, a chunk at a time so the page stays responsive.
   useEffect(() => {
     if (!runner || runOutcome || runPaused) return;
     const id = window.setTimeout(() => {
       const outcome = runner.advance(250_000);
-      if (outcome) setRunOutcome(outcome);
+      if (outcome) {
+        setRunOutcome(outcome);
+        fillTo.current(outcome);
+      }
       setRunTick(n => n + 1);
     }, 0);
     return () => window.clearTimeout(id);
@@ -471,10 +487,10 @@ const TagSystems = () => {
       : reason
         ? `Halted after ${plural(t, 'step')}: ${haltText(reason)}.`
         : end?.kind === 'full'
-          ? `Step by step stops at ${fmt(t)} steps. Run to the end keeps going.`
+          ? `Step by step stops at ${fmt(t)} steps. Skip to the end keeps going.`
           : `Step ${fmt(t)}: the word has ${plural([...current].length, 'symbol')}.`);
 
-  /** The verdict shown in the outcome box: from Run to the end, or from stepping when that already ended. */
+  /** The verdict shown in the outcome box: from Skip to the end, or from stepping when that already ended. */
   const verdict: { kind: 'halt' | 'cycle' | 'grow' | 'unknown'; text: string } | null = runOutcome
     ? runOutcome.kind === 'halt'
       ? { kind: 'halt', text: `Halts after ${plural(runOutcome.steps, 'step')}, at ${shorten(runOutcome.word)}.` }
@@ -666,8 +682,14 @@ const TagSystems = () => {
               </select>
             </label>
             <span className="tag-controls-gap" />
-            <button type="button" className="btn-theme" disabled={!valid || (!!runner && !runOutcome && !runPaused)} onClick={startRun}>
-              Run to the end
+            <button
+              type="button"
+              className="btn-theme"
+              disabled={!valid || (!!runner && !runOutcome && !runPaused)}
+              aria-describedby="tag-skip-hint"
+              onClick={startRun}
+            >
+              Skip to the end
             </button>
             {runner && !runOutcome && (
               <button type="button" className="btn-theme" onClick={() => setRunPaused(p => !p)}>
@@ -675,6 +697,10 @@ const TagSystems = () => {
               </button>
             )}
           </div>
+          <p className="tag-hint" id="tag-skip-hint">
+            Play shows one step at a time. Skip to the end runs at full speed without showing each step, for up to{' '}
+            {fmt(MAX_STEPS)} steps, then shows how the run ends.
+          </p>
           <p className="tag-status" role="status">{status}</p>
           {runner && !runOutcome && (
             <p className="tag-status" aria-live="polite">
@@ -689,11 +715,11 @@ const TagSystems = () => {
               <span>{verdict.text}</span>
             </div>
           )}
-          {runner && (
+          {(runner ? runner.steps > 0 : t > 0) && (
             <LengthChart
-              lengths={runner.lengths}
-              stride={runner.stride}
-              cycle={runOutcome?.kind === 'cycle' ? runOutcome : null}
+              lengths={runner && runner.steps > t ? runner.lengths : history.map(w => [...w].length)}
+              stride={runner && runner.steps > t ? runner.stride : 1}
+              cycle={runOutcome?.kind === 'cycle' ? runOutcome : end?.kind === 'cycle' ? { start: end.start, period: t - end.start } : null}
             />
           )}
           {view === 'picture' && (
@@ -920,7 +946,7 @@ const TagSystems = () => {
         <p>
           Every run does one of three things. Halting and cycling can be seen by running: the page checks every new
           word against all the words before it, so a repeat is caught the moment it happens. Growing forever is
-          different. No amount of running can show that a word will <em>never</em> halt or repeat, so when Run to the
+          different. No amount of running can show that a word will <em>never</em> halt or repeat, so when Skip to the
           end gives up after {fmt(MAX_STEPS)} steps or {fmt(MAX_LENGTH)} symbols, that is a guess, not an answer. For
           the Grows forever example there is a short proof instead: a word of 2k a's becomes 2k b's, which become 4k
           a's.

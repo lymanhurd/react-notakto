@@ -67,15 +67,30 @@ describe('Tag systems explorer', () => {
   it('runs to the end and reports growth honestly', async () => {
     render(<TagSystems />)
     press('Grows forever')
-    press('Run to the end')
+    press('Skip to the end')
     await waitFor(() => expect(screen.getByText(/Probably grows forever/)).toBeInTheDocument(), { timeout: 10000 })
     expect(screen.getByText(/Running it can't prove that/)).toBeInTheDocument()
   }, 15000)
 
+  it('charts lengths when Play stops on a cycle, without Skip to the end', () => {
+    render(<TagSystems />)
+    wholeSteps()
+    press('Cycles')
+    press('Step', 20)
+    expect(screen.getByText(/Length of the word over the 20 steps/)).toBeInTheDocument()
+    expect(screen.getByText(/steps 8 to 20, is one time around the cycle/)).toBeInTheDocument()
+  })
+
+  it('fills in the steps after Skip to the end', async () => {
+    render(<TagSystems />)
+    press('Skip to the end')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Halted after 24 steps'))
+  })
+
   it('charts lengths only through the first time around a cycle', async () => {
     render(<TagSystems />)
     press('Cycles')
-    press('Run to the end')
+    press('Skip to the end')
     await waitFor(() => expect(screen.getByText(/Length of the word over the 20 steps/)).toBeInTheDocument())
     expect(screen.getByText(/steps 8 to 20, is one time around the cycle/)).toBeInTheDocument()
   })
