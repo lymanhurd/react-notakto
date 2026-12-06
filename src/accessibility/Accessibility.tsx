@@ -1,7 +1,7 @@
 import { AccessibilitySettings } from '../shared/AccessibilityOptions';
 import { CONTACT_EMAIL, contactClickAttrs } from '../shared/links';
 
-const UPDATED = 'November 29, 2026';
+const UPDATED = 'December 6, 2026';
 
 const GAME_KEYS: { game: string; href: string; keys: string }[] = [
   { game: 'Race to 21', href: '/race-to-21/', keys: 'Left/Right move between the numbers you can say next; Enter says that number.' },
@@ -16,6 +16,12 @@ const GAME_KEYS: { game: string; href: string; keys: string }[] = [
   { game: 'Daily Challenge', href: '/daily/', keys: 'As in Nim (or Wythoff’s Nim): the arrow keys move between stones and Enter plays your answer.' },
 ];
 
+const LESSON_KEYS: { lesson: string; href: string; keys: string }[] = [
+  { lesson: 'The Collatz Problem', href: '/computing/collatz/', keys: 'Step, Play, Back and Skip to the end are buttons. Tab to the path to scroll it with the arrow keys. On the Every start chart, Left/Right move from one start to the next and say how many steps it takes (Shift for 10 at a time, Page Up/Page Down further, Home/End to the ends); Enter runs that start.' },
+  { lesson: 'Tag Systems', href: '/computing/tag-systems/', keys: 'Step (or Append and Erase, when steps are shown in stages), Play, Back and Skip to the end are buttons. Tab to the step list or the picture to scroll it with the arrow keys.' },
+  { lesson: 'Cellular Automata', href: '/computing/cellular-automata/', keys: 'Tab to the picture, then the arrow keys move a cursor from cell to cell (Shift for 10 at a time, Page Up/Page Down for 10 steps, Home/End to the ends of a step). Enter or Space flips that cell; D describes the picture. The rule bits are buttons: Enter flips a bit. Escape closes a property popup.' },
+];
+
 export default function Accessibility() {
   return (
     <main className="privacy accessibility">
@@ -25,9 +31,9 @@ export default function Accessibility() {
       <section className="privacy-summary" aria-label="Summary">
         <h2>The short version</h2>
         <ul>
-          <li><strong>Every game can be played with a keyboard alone</strong>, and with a screen reader.</li>
-          <li><strong>Screen readers hear the whole board</strong> described in words, and every move announced.</li>
-          <li><strong>Settings below</strong> slow the computer down, enlarge the pieces, add numbers to colors, raise contrast, and stop animations.</li>
+          <li><strong>Every game can be played, and every Computing lesson explored, with a keyboard alone</strong>, and with a screen reader.</li>
+          <li><strong>Screen readers hear the whole board</strong> described in words, and every move announced. In the lessons, every step and picture has a description in words.</li>
+          <li><strong>Settings below</strong> slow the computer down, enlarge the pieces, add numbers and patterns to colors, raise contrast, and stop animations.</li>
           <li>We aim to meet the <strong>WCAG 2.2 AA</strong> guidelines. If something gets in your way, please tell us.</li>
         </ul>
       </section>
@@ -35,8 +41,9 @@ export default function Accessibility() {
       <section className="rules-card" aria-labelledby="a11y-settings-title">
         <h2 id="a11y-settings-title">Settings</h2>
         <p>
-          These apply to every game and are saved in this browser. You can also change them from the
-          Accessibility button at the top of each game.
+          These apply to every game and every Computing lesson, and are saved in this browser. You can also change
+          them from the Accessibility button at the top of each game and lesson. The lessons have no computer
+          opponent, so the computer&rsquo;s pace doesn&rsquo;t apply there.
         </p>
         <AccessibilitySettings />
       </section>
@@ -65,6 +72,35 @@ export default function Accessibility() {
         </table>
       </section>
 
+      <section className="rules-card" id="computing" aria-labelledby="a11y-computing-title">
+        <h2 id="a11y-computing-title">Exploring the Computing lessons</h2>
+        <p>
+          The lessons in <a href="/computing/">Computing in the Small</a> are worked with ordinary buttons, fields and
+          menus, so <kbd>Tab</kbd>, <kbd>Enter</kbd> and <kbd>Space</kbd> reach everything. The pictures that
+          respond to a click also respond to the keyboard:
+        </p>
+        <table className="a11y-keys">
+          <caption className="visually-hidden">Keyboard controls for each lesson</caption>
+          <thead>
+            <tr><th scope="col">Lesson</th><th scope="col">Keys</th></tr>
+          </thead>
+          <tbody>
+            {LESSON_KEYS.map(l => (
+              <tr key={l.lesson}>
+                <th scope="row"><a href={l.href}>{l.lesson}</a></th>
+                <td>{l.keys}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className="rules">
+          <li>Each step is read in words: &ldquo;Step 3: 10, even&rdquo; in the Collatz path, and &ldquo;Step 1: first symbol a, append a b b b, erase 2, giving &hellip;&rdquo; in a tag system.</li>
+          <li>Each picture and chart has a summary in words (what it shows, the highest point, how a run ends), and its key is written out, not only shown in color.</li>
+          <li>The line under the controls says what happens at each step. While Play runs, it stays quiet, and the result is read when the run stops.</li>
+          <li>With <em>Numbers and patterns with colors</em> on, odd numbers in the Collatz lesson get a double border and hollow points, and appended symbols in a tag system are underlined.</li>
+        </ul>
+      </section>
+
       <section className="rules-card">
         <h2>With a screen reader</h2>
         <ul className="rules">
@@ -80,6 +116,8 @@ export default function Accessibility() {
         <ul className="rules">
           <li>In NoTakTo the computer answers at once, so the pace setting doesn&rsquo;t apply there; its move is announced and stays highlighted.</li>
           <li>Wythoff&rsquo;s 16 &times; 16 grid is tight on narrow phones; it scrolls inside its card, and the piles view is easier there.</li>
+          <li>The large pictures in the Computing lessons (a cellular automaton of up to 801 &times; 401 cells, the Every start chart of up to 100,000 dots) are summarized in words rather than read point by point. The keyboard cursor reads one cell or start at a time.</li>
+          <li>Some colors in the tag-system picture, such as yellow, are pale against the background. The key names every color, and the Step list shows the same run as letters.</li>
           <li>The site has been checked with automated tools and keyboard testing. Testing with every screen reader is still in progress.</li>
           <li>The printable worksheets sold on Teachers Pay Teachers are separate PDFs and don&rsquo;t yet have the same support.</li>
         </ul>
@@ -90,7 +128,7 @@ export default function Accessibility() {
         <p>
           If something on the site is hard to use with your setup, please email{' '}
           <a href={`mailto:${CONTACT_EMAIL}?subject=Accessibility`} {...contactClickAttrs('accessibility')}>{CONTACT_EMAIL}</a>{' '}
-          and say which game, browser and assistive technology you were using. We&rsquo;ll do our best to fix it.
+          and say which game or lesson, browser and assistive technology you were using. We&rsquo;ll do our best to fix it.
         </p>
       </section>
     </main>

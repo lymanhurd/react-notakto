@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Collatz from './Collatz'
 
 afterEach(() => {
@@ -65,6 +65,27 @@ describe('Collatz explorer', () => {
     fireEvent.click(screen.getByLabelText('Chart'))
     expect(screen.getByRole('img', { name: /Chart of the 1 number/ })).toBeInTheDocument()
     press('Every start')
-    expect(screen.getByRole('img', { name: /most is 261 steps, for 6,171/ })).toBeInTheDocument()
+    expect(screen.getByRole('application', { name: /most is 261 steps, for 6,171/ })).toBeInTheDocument()
+  })
+})
+
+describe('Collatz accessibility', () => {
+  it('says the step and parity of each number in the path', () => {
+    render(<Collatz />)
+    const path = screen.getByRole('list', { name: 'Path' })
+    expect(path).toHaveAttribute('tabindex', '0')
+    expect(within(path).getAllByRole('listitem')[0]).toHaveTextContent(/^Step 0: 27, odd\./)
+  })
+
+  it('runs a start chosen with the keyboard on the Every start chart', () => {
+    render(<Collatz />)
+    fireEvent.click(screen.getByRole('button', { name: 'Every start' }))
+    const chart = screen.getByRole('application')
+    chart.focus()
+    fireEvent.keyDown(chart, { key: 'ArrowRight' })
+    expect(screen.getByText('28 takes 18 steps.')).toBeInTheDocument()
+    fireEvent.keyDown(chart, { key: 'Enter' })
+    expect(window.location.search).toBe('?n=28')
+    expect(screen.getByRole('list', { name: 'Path' })).toBeInTheDocument()
   })
 })

@@ -11,14 +11,14 @@ afterEach(() => {
 describe('Cellular automata explorer', () => {
   it('starts on rule 30 from a single cell', () => {
     render(<CellularAutomata />)
-    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^Rule 30 starting from a single cell/)
+    expect(screen.getByRole('application').getAttribute('aria-label')).toMatch(/^Rule 30 starting from a single cell/)
     expect(screen.getByLabelText('Rule number')).toHaveValue(30)
   })
 
   it('reads the rule, start and seed from the address bar', () => {
     window.history.replaceState(null, '', '/?rule=110&start=random&seed=42&cells=101')
     render(<CellularAutomata />)
-    expect(screen.getByRole('img').getAttribute('aria-label'))
+    expect(screen.getByRole('application').getAttribute('aria-label'))
       .toBe('Rule 110 starting from a random row (seed 42), 101 cells across and 51 steps down.')
   })
 
@@ -104,17 +104,17 @@ describe('Cellular automata explorer additions', () => {
     render(<CellularAutomata />)
     fireEvent.click(screen.getByLabelText('Color the two halves'))
     // An even ring keeps the halves apart.
-    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/202 cells across/)
+    expect(screen.getByRole('application').getAttribute('aria-label')).toMatch(/202 cells across/)
     fireEvent.click(screen.getByRole('button', { name: 'Re-randomize orange starting cells' }))
     expect(window.location.search).toMatch(/parity=on&odd=\d+/)
-    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/orange cells re-randomized/)
+    expect(screen.getByRole('application').getAttribute('aria-label')).toMatch(/orange cells re-randomized/)
     fireEvent.click(screen.getByRole('button', { name: 'Restore starting row' }))
     expect(window.location.search).toBe('?rule=90&start=random&seed=5&parity=on')
   })
 
   it('flips a clicked cell, and clears it again', () => {
     render(<CellularAutomata />)
-    const canvas = screen.getByRole('img')
+    const canvas = screen.getByRole('application')
     canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 201, height: 101 }) as DOMRect
     fireEvent.click(canvas, { clientX: 10.5, clientY: 5.5 })
     expect(screen.queryByRole('button', { name: 'Flip cell' })).toBeNull()
@@ -128,7 +128,7 @@ describe('Cellular automata explorer additions', () => {
   it('reads flipped cells from the address bar', () => {
     window.history.replaceState(null, '', '/?rule=90&flip=0.3,2.7')
     render(<CellularAutomata />)
-    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/2 cells were flipped by hand/)
+    expect(screen.getByRole('application').getAttribute('aria-label')).toMatch(/2 cells were flipped by hand/)
   })
 })
 
@@ -142,7 +142,7 @@ describe('Cellular automata explorer layout', () => {
     render(<CellularAutomata />)
     const display = screen.getByRole('region', { name: 'Display settings' })
     const rule = screen.getByRole('region', { name: 'Rule settings' })
-    expect(display.nextElementSibling).toBe(screen.getByRole('img'))
+    expect(display.nextElementSibling).toBe(screen.getByRole('application').parentElement)
     expect(within(display).getByLabelText('Width')).toBeInTheDocument()
     expect(within(display).getByLabelText('Random cells')).toBeInTheDocument()
     expect(within(display).getByRole('button', { name: 'Clear flipped cells' })).toBeInTheDocument()
@@ -196,5 +196,32 @@ describe('Cellular automata references', () => {
     render(<CellularAutomata />)
     expect(screen.getByRole('link', { name: /A New Kind of Science/ })).toHaveAttribute('href', 'https://www.wolframscience.com/nks/p53/')
     expect(screen.getByRole('heading', { name: 'References' })).toBeInTheDocument()
+  })
+})
+
+describe('Cellular automata keyboard', () => {
+  it('moves a cursor over the picture with the arrow keys and flips with Enter', () => {
+    render(<CellularAutomata />)
+    const canvas = screen.getByRole('application')
+    expect(canvas).toHaveAttribute('tabindex', '0')
+    canvas.focus()
+    fireEvent.keyDown(canvas, { key: 'ArrowDown' })
+    expect(screen.getByText(/^Step 1, cell 101 of 201: on\./)).toBeInTheDocument()
+    fireEvent.keyDown(canvas, { key: 'ArrowRight', shiftKey: true })
+    expect(screen.getByText(/^Step 1, cell 111 of 201: off\./)).toBeInTheDocument()
+    fireEvent.keyDown(canvas, { key: 'Enter' })
+    expect(window.location.search).toBe('?rule=30&flip=1.110')
+    expect(screen.getByText('Turned on step 1, cell 111.')).toBeInTheDocument()
+    fireEvent.keyDown(canvas, { key: 'd' })
+    expect(screen.getByText(/^Rule 30 starting from a single cell.*1 cell was flipped by hand.*Step 1, cell 111 of 201: on, flipped by hand\./)).toBeInTheDocument()
+  })
+
+  it('returns focus to the property button when its popup closes', () => {
+    render(<CellularAutomata />)
+    const opener = screen.getAllByRole('button', { name: /applies/ })[0]
+    opener.focus()
+    fireEvent.click(opener)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(document.activeElement).toBe(opener)
   })
 })

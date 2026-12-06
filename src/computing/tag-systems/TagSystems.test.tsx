@@ -27,7 +27,7 @@ describe('Tag systems explorer', () => {
 
   it('shows a step in stages and lights up the rule it uses', () => {
     render(<TagSystems />)
-    const table = screen.getByRole('complementary', { name: 'Rule table' })
+    const table = screen.getByRole('table', { name: /Append, then erase/ })
     press('Step')
     expect(screen.getByRole('status')).toHaveTextContent('the first symbol is a, so its rule says to append abbb')
     expect(within(table).getAllByRole('row').find(r => r.classList.contains('active'))).toHaveTextContent('a→abbb')
@@ -120,5 +120,28 @@ describe('Tag systems explorer', () => {
     fireEvent.change(screen.getByLabelText('Starting word'), { target: { value: 'abc' } })
     expect(screen.getByRole('alert')).toHaveTextContent('This symbol has no rule: c.')
     expect(screen.getByRole('button', { name: 'Step' })).toBeDisabled()
+  })
+})
+
+describe('Tag systems accessibility', () => {
+  it('reads each step of the list in words', () => {
+    render(<TagSystems />)
+    const list = screen.getByRole('list', { name: 'Steps' })
+    expect(list).toHaveAttribute('tabindex', '0')
+    expect(within(list).getByText(/^Start: /)).toBeInTheDocument()
+    press('Step')
+    expect(within(list).getByText(/^Step 1, in progress: the first symbol is a, so append a b b b\.$/)).toBeInTheDocument()
+    press('Append')
+    press('Erase')
+    expect(within(list).getByText(/^Step 1: first symbol a, append a b b b, erase 2, giving /)).toBeInTheDocument()
+  })
+
+  it('stops announcing every step while playing', () => {
+    render(<TagSystems />)
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite')
+    press('Play')
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'off')
+    press('Pause')
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite')
   })
 })

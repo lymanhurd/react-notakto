@@ -229,6 +229,9 @@ const CellularAutomata = () => {
   const [ruleDraft, setRuleDraft] = useState(String(rule));
   const [seedDraft, setSeedDraft] = useState(String(seed));
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [cursor, setCursor] = useState({ t: 0, x: Math.floor(width / 2) });
+  const [cursorShown, setCursorShown] = useState(false);
+  const [cursorNote, setCursorNote] = useState('');
   const [layout, setLayout] = useState<Layout>(() => {
     const saved = loadLayout();
     // A shared link with flipped cells shows the display settings so the flips are easy to find.
@@ -287,7 +290,10 @@ const CellularAutomata = () => {
     if (!box.width || !box.height) return;
     const x = Math.floor(((e.clientX - box.left) / box.width) * width);
     const t = Math.floor(((e.clientY - box.top) / box.height) * rowsCount);
-    if (x >= 0 && x < width && t >= 0 && t < rowsCount) flipCell(t, x);
+    if (x >= 0 && x < width && t >= 0 && t < rowsCount) {
+      flipCell(t, x);
+      setCursor({ t, x });
+    }
   };
 
   useEffect(() => writeUrl(settings), [settings]);
@@ -326,6 +332,53 @@ const CellularAutomata = () => {
     activeFlips.length ? `${activeFlips.length} flipped` : '',
     parityOn ? 'halves colored' : '',
   ].filter(Boolean).join(' · ');
+
+  const pictureLabel = `Rule ${rule} starting from ${startText}, ${width} cells across and ${rowsCount} steps down.`
+    + (activeFlips.length ? ` ${activeFlips.length} ${activeFlips.length === 1 ? 'cell was' : 'cells were'} flipped by hand, changing ${changed} cells in all.` : '')
+    + (parityOn ? ` ${show === 'both' ? 'Even cells are blue and odd cells orange' : `Only the ${show === 'even' ? 'blue (even)' : 'orange (odd)'} cells are shown`}.` : '');
+
+  // Keyboard cursor on the picture: one cell, moved with the arrow keys and flipped with Enter.
+  const cur = { t: Math.min(cursor.t, rowsCount - 1), x: Math.min(cursor.x, width - 1) };
+  const describeCell = (t: number, x: number) => {
+    const isFlipped = flips.some(([ft, fx]) => ft === t && fx === x);
+    const differs = rows[t][x] !== before[t][x];
+    return `Step ${t}, cell ${x + 1} of ${width}: ${rows[t][x] ? 'on' : 'off'}`
+      + (isFlipped ? ', flipped by hand' : differs ? ', changed by a flip' : '')
+      + `. ${rows[t].reduce((n, v) => n + v, 0)} of ${width} cells on in this step.`;
+  };
+
+  const onCanvasKey = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    const big = e.shiftKey ? 10 : 1;
+    let { t, x } = cur;
+    switch (e.key) {
+      case 'ArrowLeft': x -= big; break;
+      case 'ArrowRight': x += big; break;
+      case 'ArrowUp': t -= big; break;
+      case 'ArrowDown': t += big; break;
+      case 'PageUp': t -= 10; break;
+      case 'PageDown': t += 10; break;
+      case 'Home': x = 0; break;
+      case 'End': x = width - 1; break;
+      case 'Enter':
+      case ' ':
+        e.preventDefault();
+        flipCell(t, x);
+        setCursorNote(`${rows[t][x] ? 'Turned off' : 'Turned on'} step ${t}, cell ${x + 1}.`);
+        return;
+      case 'd':
+      case 'D':
+        e.preventDefault();
+        setCursorNote(`${pictureLabel} ${describeCell(t, x)}`);
+        return;
+      default:
+        return;
+    }
+    e.preventDefault();
+    t = Math.max(0, Math.min(rowsCount - 1, t));
+    x = Math.max(0, Math.min(width - 1, x));
+    setCursor({ t, x });
+    setCursorNote(describeCell(t, x));
+  };
 
   return (
     <main id="main" className="lesson-page ca-page">
@@ -465,21 +518,45 @@ const CellularAutomata = () => {
               <span className="ca-chevron" aria-hidden="true" />
             </button>
           </section>
-          <canvas
-            ref={canvasRef}
-            className="ca-canvas"
-            onClick={onCanvasClick}
-            width={width}
-            height={rowsCount}
-            role="img"
-            aria-label={`Rule ${rule} starting from ${startText}, ${width} cells across and ${rowsCount} steps down.`
-              + (activeFlips.length ? ` ${activeFlips.length} ${activeFlips.length === 1 ? 'cell was' : 'cells were'} flipped by hand, changing ${changed} cells in all.` : '')
-              + (parityOn ? ` ${show === 'both' ? 'Even cells are blue and odd cells orange' : `Only the ${show === 'even' ? 'blue (even)' : 'orange (odd)'} cells are shown`}.` : '')}
-          />
+          <div className="ca-canvas-wrap">
+            <canvas
+              ref={canvasRef}
+              className="ca-canvas"
+              onClick={onCanvasClick}
+              onKeyDown={onCanvasKey}
+              onFocus={() => setCursorShown(true)}
+              onBlur={() => setCursorShown(false)}
+              width={width}
+              height={rowsCount}
+              tabIndex={0}
+              role="application"
+              aria-roledescription="picture"
+              aria-label={pictureLabel}
+              aria-describedby="ca-canvas-keys"
+            />
+            {cursorShown && (
+              <span
+                className="ca-cursor"
+                aria-hidden="true"
+                style={{
+                  left: `${(cur.x / width) * 100}%`,
+                  top: `${(cur.t / rowsCount) * 100}%`,
+                  width: `${100 / width}%`,
+                  height: `${100 / rowsCount}%`,
+                }}
+              />
+            )}
+          </div>
+          <p id="ca-canvas-keys" className="visually-hidden">
+            Arrow keys move between cells (with Shift, 10 at a time), Home and End go to the ends of a step, Enter
+            or Space flips the cell, and D describes the picture.
+          </p>
+          <p className="visually-hidden" aria-live="polite">{cursorNote}</p>
           <figcaption>
             Rule {rule} from {startText}, {width} cells across and {rowsCount} steps down
             {width !== cells ? ' (one cell added so the two halves stay apart)' : ''}. The left and right edges wrap
-            around. Click any cell to flip it and watch the change spread.
+            around. Click any cell to flip it and watch the change spread, or Tab to the picture and use the arrow
+            keys and Enter.
           </figcaption>
         </figure>
 
