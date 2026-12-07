@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import { writeFileSync, mkdirSync } from 'fs'
 import { execSync } from 'child_process'
 import { resolve, relative, sep } from 'path'
+import { SITE_URL } from './src/shared/seo'
+import { headTags, staticIntro } from './src/shared/seoHead'
 
 function getGitCommit() {
   try {
@@ -65,7 +67,8 @@ function analyticsPlugin() {
 /**
  * One HTML entry per page. Add new games here (e.g. foo: resolve(__dirname, 'foo/index.html')),
  * and make them pass the checklist in ACCESSIBILITY.md. Every page listed here also goes
- * into sitemap.xml, unless it is in SITEMAP_EXCLUDE.
+ * into sitemap.xml, unless it is in SITEMAP_EXCLUDE, and needs an entry in PAGES in
+ * src/shared/seo.ts (search and link-preview details; seo.test.tsx checks this).
  */
 const pages: Record<string, string> = {
     main: resolve(__dirname, 'index.html'),
@@ -92,9 +95,6 @@ const pages: Record<string, string> = {
     tagSystems: resolve(__dirname, 'computing/tag-systems/index.html'),
 }
 
-/** The site's canonical address, used for the absolute URLs in sitemap.xml. */
-const SITE_URL = 'https://lymanslogicgames.com'
-
 /** Pages kept out of sitemap.xml: they show only what this browser has saved. */
 const SITEMAP_EXCLUDE = new Set(['progress'])
 
@@ -104,6 +104,26 @@ function pageUrl(file: string): string {
   if (rel === 'index.html') return '/'
   if (rel.endsWith('/index.html')) return '/' + rel.slice(0, -'index.html'.length)
   return '/' + rel
+}
+
+/**
+ * Adds each page's canonical link, link-preview tags and structured data to its <head>,
+ * and a short static intro inside #root on game and lesson pages (see src/shared/seo.ts).
+ */
+function seoPlugin() {
+  return {
+    name: 'seo',
+    transformIndexHtml: {
+      order: 'pre' as const,
+      handler(html: string, ctx: { filename: string }) {
+        const path = pageUrl(ctx.filename)
+        const intro = staticIntro(path, html)
+        return html
+          .replace('</head>', `  ${headTags(path, html)}\n  </head>`)
+          .replace('<div id="root"></div>', `<div id="root">${intro}</div>`)
+      },
+    },
+  }
 }
 
 /** Writes dist/sitemap.xml at build time from the page list, so new pages are included automatically. */
@@ -128,7 +148,7 @@ function sitemapPlugin() {
 }
 
 export default defineConfig({
-  plugins: [react(), versionPlugin(), analyticsPlugin(), sitemapPlugin()],
+  plugins: [react(), versionPlugin(), analyticsPlugin(), seoPlugin(), sitemapPlugin()],
   build: {
     rollupOptions: {
       input: pages,

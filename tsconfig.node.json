@@ -11,7 +11,8 @@
     "noFallthroughCasesInSwitch": true,
     "composite": true,
     "emitDeclarationOnly": true,
-    "types": ["node"]
+    "types": ["node"],
+    "outDir": "node_modules/.tmp/tsconfig-node"
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "src/shared/seo.ts", "src/shared/seoHead.ts", "src/landing/games.ts", "src/computing/lessons.ts"]
 }

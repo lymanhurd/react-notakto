@@ -6,6 +6,7 @@ applyA11y();
 import { useBadgeBaseline } from './useBadgeBaseline';
 import { STORE_URL, contactClickAttrs, storeClickAttrs } from './links';
 import { currentSection, withFrom } from './section';
+import { WORKSHEETS, withUtm } from './seo';
 
 /** "nim", "silver", … from the current path, for tagging analytics events. */
 function pageName(): string {
@@ -23,16 +24,35 @@ function pageName(): string {
 const SiteFooter = ({ showStore = true }: { showStore?: boolean }) => {
   useBadgeBaseline();
   const section = currentSection();
+  const page = pageName();
+  const worksheets = WORKSHEETS[page] ?? [];
   return (
   <>
     {showStore && (
       <aside className="store-note" aria-label="Classroom worksheets">
-        <p>
-          <strong>Teaching with this game?</strong> Classroom worksheets and strategy packets are available in
-          the Lyman's Logic Games store on <em>Teachers Pay Teachers</em>.
-        </p>
+        {worksheets.length ? (
+          <p>
+            <strong>Teaching with this game?</strong>{' '}
+            {worksheets.length > 1 ? 'It has two classroom packets with answer keys' : 'It has a classroom packet with an answer key'}
+            {' '}on <em>Teachers Pay Teachers</em>:{' '}
+            {worksheets.map((w, i) => (
+              <span key={w.url}>
+                {i > 0 && ' and '}
+                <a href={withUtm(w.url, page)} target="_blank" rel="noopener"
+                  {...storeClickAttrs(`game-page-packet:${page}`)}>
+                  {w.title}<span className="visually-hidden"> (opens Teachers Pay Teachers in a new tab)</span>
+                </a>
+              </span>
+            ))}.
+          </p>
+        ) : (
+          <p>
+            <strong>Teaching with this game?</strong> Classroom worksheets and strategy packets are available in
+            the Lyman's Logic Games store on <em>Teachers Pay Teachers</em>.
+          </p>
+        )}
         <a className="store-note-link" href={STORE_URL} target="_blank" rel="noopener"
-          {...storeClickAttrs(`game-page:${pageName()}`)}>
+          {...storeClickAttrs(`game-page:${page}`)}>
           Visit the store <span aria-hidden="true">↗</span>
           <span className="visually-hidden"> (opens Teachers Pay Teachers in a new tab)</span>
         </a>
