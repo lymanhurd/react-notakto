@@ -1,0 +1,231 @@
+/* Turing machines explorer. Built on the tag systems layout (tag.css); these rules add the tape,
+   the editable rule table and the counts. */
+
+.tm-page {
+  /* Black and white squares stay black and white in dark mode too (black is 1). */
+  --tm-one: #111111;
+  --tm-zero: #ffffff;
+  /* The head's cell in the picture: Okabe–Ito vermillion. */
+  --tm-head-mark: #d55e00;
+  --tm-head-line: var(--last-text);
+}
+
+/* ---- Tape ------------------------------------------------------------------- */
+
+.tm-cell.tm-black {
+  background: var(--tm-one);
+  border-color: var(--grid);
+}
+
+.tm-cell.tm-white {
+  background: var(--tm-zero);
+  border-color: var(--grid);
+}
+
+/* The head: a thick outline, so it shows on black, white and digit cells alike. */
+.tm-cell.tm-head {
+  outline: 3px solid var(--tm-head-line);
+  outline-offset: -3px;
+  position: relative;
+  z-index: 1;
+}
+
+.tm-cell.tm-head.tm-black,
+.tm-cell.tm-head.tm-white {
+  background-clip: padding-box;
+}
+
+/* Keep the head's own black or white (tag.css colors the head yellow). */
+.tm-cell.head.tm-black {
+  background: var(--tm-one);
+}
+
+.tm-cell.head.tm-white {
+  background: var(--tm-zero);
+}
+
+.tm-steps .tm-state {
+  min-width: 5.5ch;
+}
+
+.tm-steps .tm-state.halt {
+  color: var(--tag-halt);
+  font-weight: 700;
+}
+
+.tm-canvas {
+  border: 1px solid var(--grid);
+}
+
+/* ---- Rule table --------------------------------------------------------------- */
+
+.tm-table {
+  min-width: 17rem;
+}
+
+.tm-table thead th {
+  padding: 2px 6px 6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.tm-table tbody th {
+  min-width: 2.5ch;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* A line between states. */
+.tm-table tr.tm-first:not(:first-child) > * {
+  border-top: 1px solid var(--border);
+}
+
+.tm-table td {
+  padding: 3px 4px;
+}
+
+.tm-page .tm-table select {
+  padding: 2px 2px 2px 6px;
+  min-width: 0;
+  font-family: var(--tag-mono);
+}
+
+.tm-page .tm-table select.tm-halt {
+  font-weight: 700;
+}
+
+.tm-page select[aria-invalid='true'],
+.tm-page input[aria-invalid='true'] {
+  border-color: var(--last-text);
+  outline: 2px solid var(--last-text);
+}
+
+.tm-table tr.active td,
+.tm-table tr.active th {
+  background: var(--tag-head-bg);
+}
+
+/* ---- Counts -------------------------------------------------------------------- */
+
+.tm-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 12px 0 0;
+}
+
+.tm-counts div {
+  display: flex;
+  flex-direction: column;
+}
+
+.tm-counts dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tm-counts dd {
+  margin: 0;
+  font-family: var(--tag-mono);
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-code-error {
+  color: var(--last-text);
+}
+
+/* ---- Records table and notes ---------------------------------------------------- */
+
+.tm-records-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.tm-records-wrap:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tm-records {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-records caption {
+  text-align: left;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.tm-records th,
+.tm-records td {
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.tm-records td:nth-child(2),
+.tm-records td:nth-child(3) {
+  text-align: right;
+  font-family: var(--tag-mono);
+}
+
+.tm-page .tm-note {
+  padding: 10px 14px;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+@media (max-width: 700px) {
+  /* The rule table keeps its rows (tag.css lays the tag rules out in a wrapping line), and
+     scrolls inside its own box if it still doesn't fit. */
+  .tm-table {
+    min-width: 0;
+    padding: 10px 8px;
+    overflow-x: auto;
+  }
+
+  .tm-table td {
+    padding: 3px 2px;
+  }
+
+  .tm-page .tm-table select {
+    padding: 2px 0 2px 4px;
+    font-size: 0.9rem;
+  }
+
+  .tm-table table {
+    display: table;
+  }
+
+  .tm-table tbody {
+    display: table-row-group;
+  }
+}
+
+/* Larger pieces: bigger tape cells and counts. */
+html.a11y-large .tm-counts dd {
+  font-size: 1.5rem;
+}
+html.a11y-large .tm-page .tm-table select {
+  font-size: 1.1rem;
+}
+
+/* Patterns with colors: the head's cell also gets a dot, and the rule in use is outlined (tag.css). */
+html.a11y-patterns .tm-cell.tm-head::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--tm-head-line);
+}

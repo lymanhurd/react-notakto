@@ -1,7 +1,7 @@
 import { AccessibilitySettings } from '../shared/AccessibilityOptions';
 import { CONTACT_EMAIL, contactClickAttrs } from '../shared/links';
 
-const UPDATED = 'December 6, 2026';
+const UPDATED = 'December 7, 2026';
 
 const GAME_KEYS: { game: string; href: string; keys: string }[] = [
   { game: 'Race to 21', href: '/race-to-21/', keys: 'Left/Right move between the numbers you can say next; Enter says that number.' },
@@ -20,6 +20,7 @@ const LESSON_KEYS: { lesson: string; href: string; keys: string }[] = [
   { lesson: 'The Collatz Problem', href: '/computing/collatz/', keys: 'Step, Play, Back and Skip to the end are buttons. Tab to the path to scroll it with the arrow keys. On the Every start chart, Left/Right select the next start and say how many steps it takes (Shift for 10 at a time, Page Up/Page Down further, Home/End to the ends); Enter, or the Run button below the chart, runs the selected start.' },
   { lesson: 'Tag Systems', href: '/computing/tag-systems/', keys: 'Step (or Append and Erase, when steps are shown in stages), Play, Back and Skip to the end are buttons. Tab to the step list or the picture to scroll it with the arrow keys.' },
   { lesson: 'Cellular Automata', href: '/computing/cellular-automata/', keys: 'Tab to the picture, then the arrow keys move a cursor from cell to cell (Shift for 10 at a time, Page Up/Page Down for 10 steps, Home/End to the ends of a step). Enter or Space flips that cell; D describes the picture. The rule bits are buttons: Enter flips a bit. Escape closes a property popup.' },
+  { lesson: 'Turing Machines and Busy Beavers', href: '/computing/turing-machines/', keys: 'Step, Play, Back and Skip to the end are buttons. Every rule in the table is a menu: Tab to it and use Up/Down to change what it writes, which way it moves and its next state. Tab to the tape or the picture to scroll it with the arrow keys.' },
 ];
 
 export default function Accessibility() {

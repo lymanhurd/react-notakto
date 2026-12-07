@@ -144,6 +144,11 @@ export const PAGES: Record<string, PageSeo> = {
     teaches: 'The 256 elementary cellular automata, from simple triangles to chaos and the Rule 110 computer.',
     about: ['Cellular automata', 'Elementary cellular automaton', 'Rule 110', 'Models of computation'],
   },
+  '/computing/turing-machines/': {
+    kind: 'lesson', image: og('turing-machines'), tagline: 'How many 1s can n states write before halting?',
+    teaches: "How a Turing machine follows its rule table, and Radó's busy beaver game: the record holders for 1 to 5 states, and why BB(n) can't be computed.",
+    about: ['Turing machine', 'Busy beaver', 'Halting problem', 'Models of computation'],
+  },
   '/about/': { kind: 'about', image: og('site'), tagline: 'Lyman Hurd and the Mathematics of Games class' },
   '/contact/': { kind: 'contact', image: og('site'), tagline: 'Questions, ideas and classroom stories welcome' },
   '/accessibility/': { kind: 'page', image: og('site'), tagline: 'Keyboard play, screen readers, and settings for every game' },
