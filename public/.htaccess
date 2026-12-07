@@ -1,0 +1,20 @@
+# Send every visitor to one address, https://lymanslogicgames.com, with a permanent
+# (301) redirect, so search engines index a single copy of each page. This matches
+# the addresses in sitemap.xml. The file ships with every deploy (from public/), so
+# put any other server rules here too, or a deploy will overwrite them.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Leave certificate renewal checks alone.
+  RewriteCond %{REQUEST_URI} ^/\.well-known/ [NC]
+  RewriteRule ^ - [L]
+
+  # www.lymanslogicgames.com → lymanslogicgames.com (and to https in the same step).
+  RewriteCond %{HTTP_HOST} ^www\.lymanslogicgames\.com$ [NC]
+  RewriteRule ^ https://lymanslogicgames.com%{REQUEST_URI} [L,R=301]
+
+  # http → https. The second check avoids a loop if a proxy or CDN ends HTTPS in front.
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
