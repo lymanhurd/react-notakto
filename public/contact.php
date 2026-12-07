@@ -102,8 +102,8 @@ if (is_array($config) && ($config['password'] ?? '') !== '') {
 }
 
 if (!$sent) {
-    // detail names the step that failed and the server's answer; never the password.
-    reply(500, ['ok' => false, 'error' => 'mail', 'detail' => $detail ?? 'mail() returned false']);
+    // The step that failed and the mail server's answer go to the PHP error log only.
+    reply(500, ['ok' => false, 'error' => 'mail']);
 }
 // Only messages that went out count toward the hourly limit.
 $recent[] = $now;
