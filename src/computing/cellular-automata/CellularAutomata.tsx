@@ -709,7 +709,7 @@ const CellularAutomata = () => {
       </section>
 
       <p className="ca-back">
-        <a href="/computing/">Back to all lessons</a>
+        <a href="/computing/turing-machines/">Next: Turing Machines and Busy Beavers</a> · <a href="/computing/">Back to all lessons</a>
       </p>
     </main>
   );

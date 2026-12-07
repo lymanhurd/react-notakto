@@ -93,6 +93,7 @@ const pages: Record<string, string> = {
     collatz: resolve(__dirname, 'computing/collatz/index.html'),
     cellularAutomata: resolve(__dirname, 'computing/cellular-automata/index.html'),
     tagSystems: resolve(__dirname, 'computing/tag-systems/index.html'),
+    turingMachines: resolve(__dirname, 'computing/turing-machines/index.html'),
 }
 
 /** Pages kept out of sitemap.xml: they show only what this browser has saved. */

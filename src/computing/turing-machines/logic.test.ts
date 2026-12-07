@@ -1,0 +1,115 @@
+import { describe, it, expect } from 'vitest'
+import {
+  PRESETS, RECORDS, START, Runner, configKey, configRunsAway, parseCode, presetMachine, randomMachine,
+  resize, runToEnd, step, toCode, validate, type Config, type Machine,
+} from './logic'
+
+const machine = (code: string) => {
+  const parsed = parseCode(code)
+  if ('error' in parsed) throw new Error(parsed.error)
+  return parsed.machine
+}
+
+/** Step by step until it halts (or the limit). */
+function trace(m: Machine, limit = 10_000): Config[] {
+  const out = [START]
+  for (let i = 0; i < limit; i++) {
+    const next = step(m, out[out.length - 1])
+    if (!next) break
+    out.push(next)
+  }
+  return out
+}
+
+describe('Turing machine logic', () => {
+  it('reads and writes the standard machine code', () => {
+    const m = machine('1RB1LB_1LA1RZ')
+    expect(m.states).toBe(2)
+    expect(m.rules[0]).toEqual({ write: 1, move: 'R', next: 2 })
+    expect(m.rules[3]).toEqual({ write: 1, move: 'R', next: 0 })
+    expect(toCode(m)).toBe('1RB1LB_1LA1RZ')
+    expect(toCode(machine('1rb---'))).toBe('1RB1RZ')
+    expect(toCode(machine('1RB1LH_1LA1RB'))).toBe('1RB1LZ_1LA1RB')
+    expect(parseCode('1RB1L')).toHaveProperty('error')
+    expect(parseCode('1XB1LB')).toHaveProperty('error')
+  })
+
+  it('refuses a table with no rule that goes to state 0', () => {
+    expect(validate(machine('1RB1LB_1LA1RB'))).toEqual([
+      'No rule goes to state 0, so this machine could never halt. Make at least one rule halt.',
+    ])
+    expect(validate(machine('1RB1LB_1LA1RZ'))).toEqual([])
+  })
+
+  it('flags a rule that goes to a state that no longer exists', () => {
+    const m = resize(machine('1RB1LC_1LA1RZ_1RA1RA'), 2)
+    expect(validate(m)[0]).toMatch(/goes to state 3, but there are only 2 states/)
+  })
+
+  it.each(RECORDS.filter(r => r.n <= 4))('the $n-state champions reach BB($n) = $steps and Σ($n) = $ones', ({ n, steps, ones }) => {
+    const champs = PRESETS.filter(p => p.kind === 'record' && presetMachine(p).states === n).map(presetMachine)
+    const runs = champs.map(m => trace(m)).map(t => t[t.length - 1]).map((c, i) => ({ c, steps: trace(champs[i]).length - 1 }))
+    expect(runs.every(r => r.c.state === 0)).toBe(true)
+    expect(Math.max(...runs.map(r => r.steps))).toBe(steps)
+    expect(Math.max(...runs.map(r => r.c.ones))).toBe(ones)
+  })
+
+  it('the 3-state records belong to different machines', () => {
+    const steps = trace(presetMachine(PRESETS.find(p => p.id === 'bb3-steps')!))
+    const ones = trace(presetMachine(PRESETS.find(p => p.id === 'bb3-ones')!))
+    expect([steps.length - 1, steps[steps.length - 1].ones]).toEqual([21, 5])
+    expect([ones.length - 1, ones[ones.length - 1].ones]).toEqual([14, 6])
+  })
+
+  it('step by step and the fast runner agree', () => {
+    for (const p of PRESETS.filter(p => p.id !== 'bb5' && p.kind === 'record')) {
+      const t = trace(presetMachine(p))
+      expect(runToEnd(presetMachine(p))).toEqual({ kind: 'halt', steps: t.length - 1, ones: t[t.length - 1].ones })
+    }
+  })
+
+  it('runs the 5-state champion to 47,176,870 steps and 4,098 ones', () => {
+    expect(runToEnd(presetMachine(PRESETS.find(p => p.id === 'bb5')!))).toEqual({ kind: 'halt', steps: 47_176_870, ones: 4098 })
+  }, 30_000)
+
+  it('spots a machine that runs off into blank tape', () => {
+    const m = presetMachine(PRESETS.find(p => p.id === 'forever')!)
+    expect(configRunsAway(m, START)).toBe('R')
+    expect(runToEnd(m)).toMatchObject({ kind: 'away', dir: 'R' })
+    // Two states taking turns moving left.
+    expect(runToEnd(machine('1LB1RZ_0LA1RZ'))).toMatchObject({ kind: 'away', dir: 'L' })
+    // Not when a rule turns back.
+    expect(configRunsAway(machine('1RB1LB_1LA1RZ'), START)).toBeNull()
+  })
+
+  it('knows a machine that outlasts the record can never halt', () => {
+    // Bounces between two cells forever.
+    const out = runToEnd(machine('1RB1RB_0LA1RZ'))
+    expect(out).toEqual({ kind: 'record', steps: 7, ones: expect.any(Number), record: 6 })
+  })
+
+  it('spots a repeat up to a shift', () => {
+    const t = trace(machine('1RB1RB_0LA1RZ'), 6)
+    const keys = t.map(configKey)
+    expect(new Set(keys).size).toBeLessThan(keys.length)
+  })
+
+  it('makes random machines with exactly one halting rule', () => {
+    let seed = 1
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    for (let n = 1; n <= 6; n++) {
+      const m = randomMachine(n, random)
+      expect(m.rules.filter(r => r.next === 0)).toHaveLength(1)
+      expect(validate(m)).toEqual([])
+    }
+  })
+
+  it('carries on from a snapshot', () => {
+    const m = presetMachine(PRESETS.find(p => p.id === 'bb4')!)
+    const t = trace(m)
+    const r = new Runner(m, t[50], 50)
+    let out = null
+    while (!out) out = r.advance(1000)
+    expect(out).toEqual({ kind: 'halt', steps: 107, ones: 13 })
+  })
+})

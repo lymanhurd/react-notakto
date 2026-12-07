@@ -40,4 +40,12 @@ export const lessons: LessonEntry[] = [
     tags: ['Interactive explorer'],
     isNew: true,
   },
+  {
+    title: 'Turing Machines and Busy Beavers',
+    href: '/computing/turing-machines/',
+    description:
+      'A head on a tape of 0s and 1s, and a small table of rules. How many 1s can a machine with n states write before it halts? Run the record holders, including one that takes 47 million steps.',
+    tags: ['Interactive explorer'],
+    isNew: true,
+  },
 ];

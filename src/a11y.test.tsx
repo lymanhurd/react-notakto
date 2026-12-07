@@ -22,6 +22,7 @@ import Computing from './computing/Computing'
 import Collatz from './computing/collatz/Collatz'
 import CellularAutomata from './computing/cellular-automata/CellularAutomata'
 import TagSystems from './computing/tag-systems/TagSystems'
+import TuringMachines from './computing/turing-machines/TuringMachines'
 
 afterEach(() => {
   cleanup()
@@ -63,6 +64,7 @@ const pages: [string, () => ReactElement][] = [
   ['Collatz', () => <Collatz />],
   ['Cellular Automata', () => <CellularAutomata />],
   ['Tag Systems', () => <TagSystems />],
+  ['Turing Machines', () => <TuringMachines />],
 ]
 
 describe('accessibility (axe-core)', () => {
