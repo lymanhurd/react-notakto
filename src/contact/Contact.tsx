@@ -10,8 +10,6 @@ interface SendResult {
   ok: boolean;
   /** The script's error code: 'rate' when this address has sent too many today. */
   error?: string;
-  /** What failed on the server (a step and the mail server's answer), for reporting a problem. */
-  detail?: string;
 }
 
 /** Send the form to the script. ok only when the script says the email went out. */
@@ -20,11 +18,10 @@ async function send(data: FormData): Promise<SendResult> {
     const res = await fetch(CONTACT_ENDPOINT, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
     const body: unknown = await res.json();
     if (typeof body !== 'object' || body === null) return { ok: false };
-    const { ok, error, detail } = body as Record<string, unknown>;
+    const { ok, error } = body as Record<string, unknown>;
     return {
       ok: res.ok && ok === true,
       error: typeof error === 'string' ? error : undefined,
-      detail: typeof detail === 'string' ? detail : undefined,
     };
   } catch {
     // Network error, or the host returned something other than JSON (no PHP).
@@ -110,7 +107,6 @@ export default function Contact() {
                 <a href={mailtoFor(name, message)}>Send it from your email app instead</a>, or write to{' '}
                 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
               </p>
-              {failure.detail && <p className="contact-detail">Details: {failure.detail}</p>}
             </div>
           )}
         </form>
