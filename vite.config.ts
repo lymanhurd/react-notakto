@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { writeFileSync, mkdirSync } from 'fs'
 import { execSync } from 'child_process'
-import { resolve } from 'path'
+import { resolve, relative, sep } from 'path'
 
 function getGitCommit() {
   try {
@@ -62,36 +62,76 @@ function analyticsPlugin() {
   }
 }
 
+/**
+ * One HTML entry per page. Add new games here (e.g. foo: resolve(__dirname, 'foo/index.html')),
+ * and make them pass the checklist in ACCESSIBILITY.md. Every page listed here also goes
+ * into sitemap.xml, unless it is in SITEMAP_EXCLUDE.
+ */
+const pages: Record<string, string> = {
+    main: resolve(__dirname, 'index.html'),
+    race: resolve(__dirname, 'race-to-21/index.html'),
+    notakto: resolve(__dirname, 'notakto/index.html'),
+    discussion: resolve(__dirname, 'discussion.html'),
+    nim: resolve(__dirname, 'nim/index.html'),
+    grundy: resolve(__dirname, 'grundy/index.html'),
+    kayles: resolve(__dirname, 'kayles/index.html'),
+    silver: resolve(__dirname, 'silver/index.html'),
+    wythoff: resolve(__dirname, 'wythoff/index.html'),
+    misere: resolve(__dirname, 'misere-nim/index.html'),
+    privacy: resolve(__dirname, 'privacy/index.html'),
+    about: resolve(__dirname, 'about/index.html'),
+    contact: resolve(__dirname, 'contact/index.html'),
+    progress: resolve(__dirname, 'progress/index.html'),
+    daily: resolve(__dirname, 'daily/index.html'),
+    chomp: resolve(__dirname, 'chomp/index.html'),
+    sum: resolve(__dirname, 'sum/index.html'),
+    accessibility: resolve(__dirname, 'accessibility/index.html'),
+    computing: resolve(__dirname, 'computing/index.html'),
+    collatz: resolve(__dirname, 'computing/collatz/index.html'),
+    cellularAutomata: resolve(__dirname, 'computing/cellular-automata/index.html'),
+    tagSystems: resolve(__dirname, 'computing/tag-systems/index.html'),
+}
+
+/** The site's canonical address, used for the absolute URLs in sitemap.xml. */
+const SITE_URL = 'https://lymanslogicgames.com'
+
+/** Pages kept out of sitemap.xml: they show only what this browser has saved. */
+const SITEMAP_EXCLUDE = new Set(['progress'])
+
+/** The public URL of a page entry: foo/index.html → /foo/, discussion.html → /discussion.html. */
+function pageUrl(file: string): string {
+  const rel = relative(__dirname, file).split(sep).join('/')
+  if (rel === 'index.html') return '/'
+  if (rel.endsWith('/index.html')) return '/' + rel.slice(0, -'index.html'.length)
+  return '/' + rel
+}
+
+/** Writes dist/sitemap.xml at build time from the page list, so new pages are included automatically. */
+function sitemapPlugin() {
+  return {
+    name: 'sitemap',
+    apply: 'build' as const,
+    closeBundle() {
+      const urls = Object.entries(pages)
+        .filter(([name]) => !SITEMAP_EXCLUDE.has(name))
+        .map(([, file]) => pageUrl(file))
+        .sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)))
+      const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        urls.map(u => `  <url><loc>${SITE_URL}${u}</loc></url>\n`).join('') +
+        '</urlset>\n'
+      mkdirSync('dist', { recursive: true })
+      writeFileSync('dist/sitemap.xml', xml)
+      console.log(`✔ Generated dist/sitemap.xml with ${urls.length} pages`)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), versionPlugin(), analyticsPlugin()],
+  plugins: [react(), versionPlugin(), analyticsPlugin(), sitemapPlugin()],
   build: {
     rollupOptions: {
-      // One HTML entry per page. Add new games here (e.g. foo: resolve(__dirname, 'foo/index.html')),
-      // and make them pass the checklist in ACCESSIBILITY.md.
-      input: {
-        main: resolve(__dirname, 'index.html'),
-        race: resolve(__dirname, 'race-to-21/index.html'),
-        notakto: resolve(__dirname, 'notakto/index.html'),
-        discussion: resolve(__dirname, 'discussion.html'),
-        nim: resolve(__dirname, 'nim/index.html'),
-        grundy: resolve(__dirname, 'grundy/index.html'),
-        kayles: resolve(__dirname, 'kayles/index.html'),
-        silver: resolve(__dirname, 'silver/index.html'),
-        wythoff: resolve(__dirname, 'wythoff/index.html'),
-        misere: resolve(__dirname, 'misere-nim/index.html'),
-        privacy: resolve(__dirname, 'privacy/index.html'),
-        about: resolve(__dirname, 'about/index.html'),
-        contact: resolve(__dirname, 'contact/index.html'),
-        progress: resolve(__dirname, 'progress/index.html'),
-        daily: resolve(__dirname, 'daily/index.html'),
-        chomp: resolve(__dirname, 'chomp/index.html'),
-        sum: resolve(__dirname, 'sum/index.html'),
-        accessibility: resolve(__dirname, 'accessibility/index.html'),
-        computing: resolve(__dirname, 'computing/index.html'),
-        collatz: resolve(__dirname, 'computing/collatz/index.html'),
-        cellularAutomata: resolve(__dirname, 'computing/cellular-automata/index.html'),
-        tagSystems: resolve(__dirname, 'computing/tag-systems/index.html'),
-      },
+      input: pages,
     },
   },
   test: {
