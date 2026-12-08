@@ -13,14 +13,7 @@ import { Cite, ReferenceList } from './references';
 /** Step by step keeps every tape, so it stops after this many steps (Skip to the end goes much further). */
 const MAX_HISTORY = 10_000;
 /** The step list shows this many of the latest rows. */
-const LIST_ROWS = 40;
-/** The picture shows at most this many of the latest steps, and this many cells across. */
-const PICTURE_ROWS = 500;
-const PICTURE_COLS = 300;
-/** Squares in the picture are as big as fit across, between these sizes in pixels; the head's state is written in them from LETTER_CELL up. */
-const PICTURE_CELL_MAX = 20;
-const PICTURE_CELL_MIN = 5;
-const LETTER_CELL = 11;
+const LIST_ROWS = 200;
 /** The chart of 1s puts steps at most this many pixels apart, and dots its points while they are at least this far apart. */
 const CHART_GAP = 24;
 const CHART_DOT_GAP = 9;
@@ -62,14 +55,13 @@ function writeUrl(m: Machine) {
 }
 
 /** Display choices, remembered between visits on this device. */
-type View = 'tape' | 'picture';
 interface Layout {
-  view: View;
+  numbers: boolean;
   display: boolean;
   rule: boolean;
 }
-const LAYOUT_KEY = 'tm-layout-v1';
-const DEFAULT_LAYOUT: Layout = { view: 'tape', display: true, rule: true };
+const LAYOUT_KEY = 'tm-layout-v2';
+const DEFAULT_LAYOUT: Layout = { numbers: true, display: true, rule: true };
 
 function loadLayout(): Layout {
   try {
@@ -96,36 +88,6 @@ function rowText(i: number, c: Config, m: Machine, from: number, to: number): st
   const r = m.rules[c.via];
   const s = stateName(Math.floor(c.via / 2) + 1);
   return `Step ${fmt(i)}: state ${s} read ${c.via % 2}, wrote ${r.write}, moved ${moveWord(r.move)}, now ${c.state === 0 ? 'halted' : `in ${stateWord(c.state)}`}; ${tape}; ${ones(c.ones)} on the tape.`;
-}
-
-function drawPicture(
-  canvas: HTMLCanvasElement, rows: Config[], from: number, width: number, cell: number, colors: { one: string; zero: string; head: string },
-) {
-  const ctx = canvas.getContext?.('2d');
-  if (!ctx) return;
-  ctx.fillStyle = colors.zero;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const letters = cell >= LETTER_CELL;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `700 ${Math.round(cell * 0.72)}px ui-monospace, Menlo, Consolas, monospace`;
-  rows.forEach((c, y) => {
-    ctx.fillStyle = colors.one;
-    for (let p = Math.max(from, c.lo); p < c.lo + c.tape.length && p - from < width; p++) {
-      if (c.tape[p - c.lo] === '1') ctx.fillRect((p - from) * cell, y * cell, cell, cell);
-    }
-    const x = c.pos - from;
-    if (x < 0 || x >= width) return;
-    // The head: an outline, and the state's letter in white on black or black on white.
-    const lw = Math.max(1, Math.round(cell / 7));
-    ctx.strokeStyle = colors.head;
-    ctx.lineWidth = lw;
-    ctx.strokeRect(x * cell + lw / 2, y * cell + lw / 2, cell - lw, cell - lw);
-    if (letters) {
-      ctx.fillStyle = readAt(c, c.pos) ? colors.zero : colors.one;
-      ctx.fillText(stateName(c.state), (x + 0.5) * cell, (y + 0.55) * cell);
-    }
-  });
 }
 
 /**
@@ -201,7 +163,7 @@ const TuringMachines = () => {
   const [codeDraft, setCodeDraft] = useState(() => toCode(machine));
   const [codeError, setCodeError] = useState<string | null>(null);
   const [layout, setLayout] = useState(loadLayout);
-  const { view } = layout;
+  const { numbers } = layout;
 
   useEffect(() => {
     try {
@@ -230,9 +192,7 @@ const TuringMachines = () => {
   const [runTick, setRunTick] = useState(0);
   const [runPaused, setRunPaused] = useState(false);
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
-  const pictureRef = useRef<HTMLDivElement>(null);
 
   const resetTrace = () => {
     setHistory([START]);
@@ -331,7 +291,7 @@ const TuringMachines = () => {
     return () => window.clearInterval(id);
   });
 
-  // Once Skip to the end halts within reach, fill in the step list and picture up to it too.
+  // Once Skip to the end halts within reach, fill in the step list up to it too.
   const fillTo = useRef<(outcome: Outcome) => void>(() => {});
   useEffect(() => {
     fillTo.current = (outcome: Outcome) => {
@@ -363,8 +323,6 @@ const TuringMachines = () => {
 
   // Keep the newest row in view.
   useLayoutEffect(() => {
-    const picture = pictureRef.current;
-    if (picture) picture.scrollTop = picture.scrollHeight;
     const list = listRef.current;
     if (!list) return;
     list.scrollTop = list.scrollHeight;
@@ -372,7 +330,7 @@ const TuringMachines = () => {
     if (head && (head.offsetLeft < list.scrollLeft + 60 || head.offsetLeft > list.scrollLeft + list.clientWidth - 60)) {
       list.scrollLeft = Math.max(0, head.offsetLeft - list.clientWidth / 2);
     }
-  }, [history, view]);
+  }, [history, numbers]);
 
   // ---- Step list ------------------------------------------------------------------
   const firstListed = Math.max(0, history.length - LIST_ROWS);
@@ -385,35 +343,6 @@ const TuringMachines = () => {
   const [listFrom, listTo] = span(listed);
   /** The rule the machine is about to use, or the one that halted it. */
   const activeRule = halted ? current.via : valid ? ruleIndex(current.state, readAt(current, current.pos)) : null;
-
-  // ---- Picture ----------------------------------------------------------------------
-  const firstRow = Math.max(0, history.length - PICTURE_ROWS);
-  const pictureRows = history.slice(firstRow);
-  const [picFrom, picToFull] = span(pictureRows);
-  const pictureWidth = Math.min(picToFull - picFrom + 1, PICTURE_COLS);
-  /** Room across the picture, so the squares can be as big as fit. */
-  const [pictureRoom, setPictureRoom] = useState(800);
-  useLayoutEffect(() => {
-    const el = pictureRef.current;
-    if (!el) return;
-    const measure = () => setPictureRoom(el.clientWidth - 22 || 800);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [view]);
-  const cell = Math.max(PICTURE_CELL_MIN, Math.min(PICTURE_CELL_MAX, Math.floor(pictureRoom / pictureWidth)));
-
-  useEffect(() => {
-    if (view !== 'picture' || !canvasRef.current) return;
-    const css = getComputedStyle(canvasRef.current);
-    drawPicture(canvasRef.current, pictureRows, picFrom, pictureWidth, cell, {
-      one: css.getPropertyValue('--tm-one').trim() || '#111111',
-      zero: css.getPropertyValue('--tm-zero').trim() || '#ffffff',
-      head: css.getPropertyValue('--tm-head-mark').trim() || '#d55e00',
-    });
-  });
 
   /** Skip to the end has gone past the step-by-step trace, so the counts come from it. */
   const skipped = !!runner && runner.steps > t;
@@ -462,7 +391,7 @@ const TuringMachines = () => {
   const setRule = (i: number, patch: Partial<Machine['rules'][number]>) =>
     apply({ ...machine, rules: machine.rules.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
 
-  const displaySummary = view === 'tape' ? 'Tape at each step' : 'Picture';
+  const displaySummary = numbers ? 'Step numbers shown' : 'Step numbers hidden';
   /** The next-state menu: A, B, ..., then Z (halt). */
   const stateOptions = [...Array.from({ length: Math.max(machine.states, ...machine.rules.map(r => r.next)) }, (_, s) => s + 1), 0];
 
@@ -498,7 +427,51 @@ const TuringMachines = () => {
               {p.name}
             </button>
           ))}
+          <span className="tm-code-field">
+            <label htmlFor="tm-code">Machine code</label>
+            <input
+              id="tm-code"
+              className="tm-code-input"
+              type="text"
+              spellCheck={false}
+              autoComplete="off"
+              aria-describedby="tm-code-help"
+              aria-invalid={!!codeError || undefined}
+              size={Math.max(14, codeDraft.length + 1)}
+              value={codeDraft}
+              onChange={e => {
+                setCodeDraft(e.target.value);
+                const parsed = parseCode(e.target.value);
+                if ('error' in parsed) {
+                  setCodeError(parsed.error);
+                } else {
+                  setCodeError(null);
+                  apply(parsed.machine, true);
+                }
+              }}
+              onBlur={() => {
+                if (!codeError) setCodeDraft(toCode(machine));
+              }}
+            />
+          </span>
         </div>
+        {codeError && <p className="tm-code-error">{codeError} The table is unchanged.</p>}
+        <details className="tm-code-help" id="tm-code-help">
+          <summary>How to read the machine code</summary>
+          <p>
+            The code is the rule table in one line, in the format used by the{' '}
+            <Cite to="bbchallenge">Busy Beaver Challenge</Cite>. Each group, separated by _, is one state: A first,
+            then B, and so on. A group has two rules of three characters, the first for reading 0 and the second for
+            reading 1. Each rule is the symbol to write (0 or 1), the way to move (L or R), and the next state, with Z
+            for halt. For example, <code>1RB1LB_1LA1RZ</code> says: in state A, reading 0, write 1, move right and go
+            to B; reading 1, write 1, move left and go to B. In state B, reading 0, write 1, move left and go to A;
+            reading 1, write 1, move right and halt.
+          </p>
+          <p>
+            Type or paste a code to load that machine, or edit the table and watch the code change. A code with a
+            mistake leaves the table as it is.
+          </p>
+        </details>
         <p className="tag-blurb">
           {preset
             ? <><span className={`tag-kind kind-${preset.kind === 'record' ? 'halt' : 'grow'}`}>{KIND_LABEL[preset.kind]}</span> {preset.blurb}</>
@@ -508,17 +481,12 @@ const TuringMachines = () => {
         <figure className="tag-figure">
           <section className={`tag-display${layout.display ? '' : ' collapsed'}`} aria-label="Display settings">
             <div id="tm-display-body" className="tag-display-body" hidden={!layout.display}>
-              <fieldset className="tag-tool">
-                <legend className="tag-tool-label">Show</legend>
+              <div className="tag-tool">
                 <label className="tag-inline">
-                  <input type="radio" name="tm-view" checked={view === 'tape'} onChange={() => setLayoutValue({ view: 'tape' })} />
-                  Tape at each step
+                  <input type="checkbox" checked={numbers} onChange={e => setLayoutValue({ numbers: e.target.checked })} />
+                  Show step numbers
                 </label>
-                <label className="tag-inline">
-                  <input type="radio" name="tm-view" checked={view === 'picture'} onChange={() => setLayoutValue({ view: 'picture' })} />
-                  Picture
-                </label>
-              </fieldset>
+              </div>
             </div>
             <button
               type="button"
@@ -534,15 +502,14 @@ const TuringMachines = () => {
           </section>
 
           <div className="tag-stage tm-stage">
-            {view === 'tape' ? (
-              <ol className="tag-steps tm-steps" ref={listRef} aria-label="Tape at each step" tabIndex={0}>
+            <ol className={`tag-steps tm-steps${numbers ? '' : ' tm-no-numbers'}`} ref={listRef} aria-label="Tape at each step" tabIndex={0}>
                 {listed.map((c, k) => {
                   const i = firstListed + k;
                   const inCycle = end?.kind === 'cycle' && i >= end.start;
                   return (
                     <li key={i} className={[i === t ? 'current' : '', inCycle ? 'in-cycle' : ''].filter(Boolean).join(' ') || undefined}>
                       <span className="visually-hidden">{rowText(i, c, machine, listFrom, listTo)}</span>
-                      <span className="tag-step-number" aria-hidden="true">{fmt(i)}</span>
+                      {numbers && <span className="tag-step-number" aria-hidden="true">{fmt(i)}</span>}
                       <span className="tag-row-body" aria-hidden="true">
                         <TapeRow c={c} from={listFrom} to={listTo} />
                       </span>
@@ -552,18 +519,6 @@ const TuringMachines = () => {
                   );
                 })}
               </ol>
-            ) : (
-              <div className="tag-canvas-wrap" ref={pictureRef} tabIndex={0} role="region" aria-label="Picture">
-                <canvas
-                  ref={canvasRef}
-                  className="tm-canvas"
-                  width={pictureWidth * cell}
-                  height={pictureRows.length * cell}
-                  role="img"
-                  aria-label={`Picture of steps ${fmt(firstRow)} to ${fmt(t)}, one row per step: each 1 on the tape is a black square, each 0 white, and the head's square is outlined in orange${cell >= LETTER_CELL ? ' with the state written in it' : ''}. ${ones(current.ones)} on the tape now.`}
-                />
-              </div>
-            )}
 
             <div className="tag-table tm-table">
               <table>
@@ -704,12 +659,9 @@ const TuringMachines = () => {
             />
           )}
           <figcaption>
-            {view === 'tape'
-              ? <>Each row is the tape after one more step: a 1 is black, a 0 is white, and the head's square has a thick outline with the machine's state written in it.</>
-              : <>Each row is the tape at one step, with time running down the page: a 1 is black, a 0 is white, and the head's square is outlined in orange{cell >= LETTER_CELL ? ', with the state written in it' : ''}.</>}
-            {view === 'tape' && firstListed > 0 && ` Only the latest ${fmt(LIST_ROWS)} steps are listed.`}
-            {view === 'picture' && firstRow > 0 && ` Only the latest ${fmt(PICTURE_ROWS)} steps are shown.`}
-            {view === 'picture' && picToFull - picFrom + 1 > PICTURE_COLS && ` Only the leftmost ${fmt(PICTURE_COLS)} cells are shown.`}
+            Each row is the tape after one more step, with time running down the page: a 1 is black, a 0 is white,
+            and the head's square has a thick outline with the machine's state written in it.
+            {firstListed > 0 && ` Only the latest ${fmt(LIST_ROWS)} steps are listed.`}
           </figcaption>
         </figure>
 
@@ -722,7 +674,7 @@ const TuringMachines = () => {
         <section className={`tag-panel${layout.rule ? '' : ' collapsed'}`} aria-label="Machine settings">
           <div className="tag-panel-head">
             <span className="tag-panel-title">Machine</span>
-            <span className="tag-panel-summary">{plural(machine.states, 'state')} · <code>{toCode(machine)}</code></span>
+            <span className="tag-panel-summary">{plural(machine.states, 'state')}</span>
             <button
               type="button"
               className="tag-panel-toggle"
@@ -753,40 +705,6 @@ const TuringMachines = () => {
                 </button>
                 <span className="tag-hint">with {plural(machine.states, 'state')} and one halting rule</span>
               </div>
-            </div>
-            <div className="tag-panel-col">
-              <div className="tag-field">
-                <label htmlFor="tm-code">Machine code</label>
-                <input
-                  id="tm-code"
-                  className="tag-word-input"
-                  type="text"
-                  spellCheck={false}
-                  autoComplete="off"
-                  aria-describedby="tm-code-hint"
-                  aria-invalid={!!codeError || undefined}
-                  value={codeDraft}
-                  onChange={e => {
-                    setCodeDraft(e.target.value);
-                    const parsed = parseCode(e.target.value);
-                    if ('error' in parsed) {
-                      setCodeError(parsed.error);
-                    } else {
-                      setCodeError(null);
-                      apply(parsed.machine, true);
-                    }
-                  }}
-                  onBlur={() => {
-                    if (!codeError) setCodeDraft(toCode(machine));
-                  }}
-                />
-              </div>
-              <p className="tag-hint" id="tm-code-hint">
-                The format used by the <Cite to="bbchallenge">Busy Beaver Challenge</Cite>: one group per state, A
-                first. Each group gives write, move and next state for reading 0, then for reading 1, and Z means
-                halt. A code with a mistake leaves the table as it is.
-              </p>
-              {codeError && <p className="tm-code-error">{codeError}</p>}
             </div>
           </div>
         </section>
@@ -841,7 +759,7 @@ const TuringMachines = () => {
               ))}
               <tr>
                 <th scope="row">6</th>
-                <td>more than 2↑↑↑5</td>
+                <td>more than <a href="#arrows">2↑↑↑5</a></td>
                 <td>unknown</td>
                 <td><Cite to="quanta2025">still open</Cite></td>
               </tr>
@@ -871,18 +789,43 @@ const TuringMachines = () => {
           that runs longer than BB(n) steps can never halt. For 6 states nobody knows where to stop.
         </p>
 
-        <h2>Why nobody can compute BB(n)</h2>
+        <h2>Why nobody can compute BB(n) for arbitrary n</h2>
         <p>
-          If you knew BB(n), you could decide whether any n-state machine halts: run it for BB(n) steps, and if it
-          hasn't halted by then, it never will. Turing proved that no program can decide that for every machine, so
-          no program can compute BB(n) for every n. It grows faster than any function a computer can calculate.
+          For any one n, BB(n) is a definite number, and finding it is a finite job, at least in principle. There
+          are only so many n-state machines: each of the 2n rows of the table has 2 × 2 × (n + 1) choices, so there
+          are 64 machines with 1 state, 20,736 with 2, and about 63 trillion with 5. To find BB(n), sort every one
+          of them into “halts” or “never halts.” The machines that halt are easy: run them and count the steps. The
+          hard part is the rest. Running a machine can never show that it won't halt later, so each one needs a
+          proof. Some repeat a pattern exactly, and some run off into blank tape forever (this page spots both).
+          Others count in binary or build ever-longer patterns, and need cleverer arguments.
         </p>
         <p>
-          The 6-state record is already beyond reach. In 2025 a machine was found that runs for more than 2↑↑↑5
-          steps, a number far too large to write down, and some 6-state machines behave like unsolved problems in
-          mathematics. One, nicknamed Antihydra, almost certainly never halts, but proving it would take an
-          advance on problems like the <a href="/computing/collatz/">Collatz conjecture</a> (
-          <Cite to="quanta2025">Quanta, 2025</Cite>).
+          For 1 and 2 states <Cite to="rado">Radó</Cite> sorted the machines by hand. <Cite to="linRado">Lin and
+          Radó</Cite> used a computer for 3 states, and <Cite to="brady">Brady</Cite> for 4. For 5 states the{' '}
+          <Cite to="bbchallenge">Busy Beaver Challenge</Cite> cut the list down to 181,385,789 machines that
+          really needed checking, found a proof for every one that never halts, and had the whole argument checked by
+          a computer proof assistant.
+        </p>
+        <p>
+          What nobody can do is give one method that works for every n. If a program could compute BB(n) for any n,
+          it could decide whether any machine halts: count the machine's states, run it for BB(n) steps, and if it
+          hasn't halted by then, it never will. Turing proved that no program can decide that for every machine, so
+          no program can compute BB(n) for every n. Each new value needs new ideas, and BB(n) grows faster than any
+          function a computer can calculate.
+        </p>
+        <p id="arrows">
+          The 6-state record is already beyond reach. In 2025 a 6-state machine was found that runs for more than
+          2↑↑↑5 steps (<Cite to="quanta2025">Quanta, 2025</Cite>). The arrows are{' '}
+          <a href="https://en.wikipedia.org/wiki/Knuth%27s_up-arrow_notation" target="_blank" rel="noopener noreferrer">Knuth's
+          up-arrow notation</a>, from <Cite to="knuth">Donald Knuth</Cite>, for numbers too big for ordinary
+          powers. One arrow is a power: 2↑3 = 2 × 2 × 2 = 8. Two arrows make a tower of powers: 2↑↑3 = 2<sup>2<sup>2</sup></sup> = 16,
+          and 2↑↑4 = 2<sup>16</sup> = 65,536. Three arrows make a tower of towers: 2↑↑↑3 = 2↑↑4 = 65,536, so
+          2↑↑↑4 is a tower of 65,536 twos, and 2↑↑↑5 is a tower of twos whose height is that number.
+        </p>
+        <p>
+          Some 6-state machines behave like unsolved problems in mathematics. One, nicknamed Antihydra, almost
+          certainly never halts, but proving it would take an advance on problems like the{' '}
+          <a href="/computing/collatz/">Collatz conjecture</a> (<Cite to="quanta2025">Quanta, 2025</Cite>).
         </p>
       </section>
 

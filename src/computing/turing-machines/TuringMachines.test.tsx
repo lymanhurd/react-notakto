@@ -17,7 +17,7 @@ const count = (name: string) => screen.getByText(name, { selector: 'dt' }).nextE
 describe('Turing machines explorer', () => {
   it('starts on the 2-state champion, about to use the row for state A reading 0', () => {
     render(<TuringMachines />)
-    expect(screen.getByRole('button', { name: '2 states' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '2 state BB' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByLabelText('State A reading 0: next state')).toHaveDisplayValue('B')
     expect(screen.getByLabelText('State B reading 1: next state')).toHaveDisplayValue('Z halt')
     expect(activeRow()).toHaveTextContent('the rule in use')
@@ -78,7 +78,7 @@ describe('Turing machines explorer', () => {
 
   it('says the Never halts machine runs off into blank tape', () => {
     render(<TuringMachines />)
-    press('Never halts')
+    press('1 state (never halts)')
     press('Step')
     expect(screen.getByRole('status')).toHaveTextContent('moving right into blank tape')
     expect(screen.getByText('Never halts.')).toBeInTheDocument()
@@ -94,13 +94,13 @@ describe('Turing machines explorer', () => {
   it('reads a machine code and keeps the table and the address bar in step', () => {
     render(<TuringMachines />)
     fireEvent.change(screen.getByLabelText('Machine code'), { target: { value: '1RB1LB_1LA0LC_1RZ1LD_1RD0RA' } })
-    expect(screen.getByRole('button', { name: '4 states' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '4 state BB' })).toHaveAttribute('aria-pressed', 'true')
     expect(window.location.search).toBe('?preset=bb4')
     // A code with a mistake, or one the table couldn't run, leaves the table alone.
     for (const [code, error] of [['1RB', /needs 6 characters/], ['1RB1LB', /only state A/], ['1RB1LB_1LA1RB', /No rule goes to Z/]] as const) {
       fireEvent.change(screen.getByLabelText('Machine code'), { target: { value: code } })
       expect(screen.getByText(error)).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: '4 states' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('button', { name: '4 state BB' })).toHaveAttribute('aria-pressed', 'true')
       expect(screen.queryByRole('alert')).toBeNull()
     }
     press('State A reading 0: move right')
@@ -133,11 +133,20 @@ describe('Turing machines explorer', () => {
     expect(count('Steps')).toBe('1')
   }, 30_000)
 
-  it('shows the tape as black and white squares', () => {
+  it('shows the tape as black and white squares, with step numbers that can be hidden', () => {
     render(<TuringMachines />)
     press('Step')
     expect(document.querySelectorAll('.tm-steps .tm-black').length).toBe(1)
-    fireEvent.click(screen.getByLabelText('Picture'))
-    expect(screen.getByRole('img', { name: /each 1 on the tape is a black square/ })).toBeInTheDocument()
+    expect(document.querySelectorAll('.tm-steps .tag-step-number').length).toBe(2)
+    fireEvent.click(screen.getByLabelText('Show step numbers'))
+    expect(document.querySelectorAll('.tm-steps .tag-step-number').length).toBe(0)
+    expect(screen.getByRole('list', { name: 'Tape at each step' })).toHaveClass('tm-no-numbers')
+  })
+
+  it('explains the machine code beside the examples', () => {
+    render(<TuringMachines />)
+    expect(screen.getByText('How to read the machine code')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Machine code'), { target: { value: '1RB' } })
+    expect(screen.getByText(/The table is unchanged/)).toBeInTheDocument()
   })
 })
