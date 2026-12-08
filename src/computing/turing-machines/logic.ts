@@ -1,5 +1,5 @@
-// Busy beaver Turing machines: two symbols (0 and 1), a tape that starts all 0s, states 1..n,
-// start in state 1, and "go to state 0" means halt. The halting move still writes its symbol,
+// Busy beaver Turing machines: two symbols (0 and 1), a tape that starts all 0s, states A, B, C...
+// (stored as 1..n), start in state A, and "go to state Z" (stored as 0) means halt. The halting move still writes its symbol,
 // moves the head and counts as a step (the usual convention, which makes BB(1) = Σ(1) = 1).
 
 export type Bit = 0 | 1;
@@ -20,6 +20,11 @@ export interface Machine {
 }
 
 export const MAX_STATES = 6;
+
+const LETTERS = 'ABCDEF';
+
+/** A state's name: A for 1, B for 2, ..., and Z for halt (0). */
+export const stateName = (n: number) => (n === 0 ? 'Z' : LETTERS[n - 1] ?? String(n));
 
 /** Index of the rule for a state and the symbol under the head. */
 export const ruleIndex = (state: number, read: Bit) => (state - 1) * 2 + read;
@@ -44,14 +49,12 @@ export const recordFor = (n: number) => RECORDS.find(r => r.n === n) ?? null;
 // state (A is state 1, B state 2, ...), "write move next" for reading 0 then reading 1, with Z
 // (or H) for halt and --- for a rule that is never used. Example: 1RB1LB_1LA1RZ.
 
-const LETTERS = 'ABCDEF';
-
 export function toCode(m: Machine): string {
   const groups: string[] = [];
   for (let s = 1; s <= m.states; s++) {
     groups.push(([0, 1] as const).map(b => {
       const r = m.rules[ruleIndex(s, b)];
-      return `${r.write}${r.move}${r.next === 0 ? 'Z' : LETTERS[r.next - 1] ?? '?'}`;
+      return `${r.write}${r.move}${stateName(r.next)}`;
     }).join(''));
   }
   return groups.join('_');
@@ -65,7 +68,7 @@ export function parseCode(text: string): { machine: Machine } | { error: string 
   const rules: Rule[] = [];
   for (let s = 0; s < groups.length; s++) {
     const g = groups[s];
-    if (g.length !== 6) return { error: `State ${LETTERS[s]} (${s + 1}) needs 6 characters, like 1RB1LZ; "${g}" has ${g.length}.` };
+    if (g.length !== 6) return { error: `State ${LETTERS[s]} needs 6 characters, like 1RB1LZ; "${g}" has ${g.length}.` };
     for (let b = 0; b < 2; b++) {
       const t = g.slice(b * 3, b * 3 + 3);
       if (t === '---') {
@@ -78,7 +81,11 @@ export function parseCode(text: string): { machine: Machine } | { error: string 
       rules.push({ write: Number(m[1]) as Bit, move: m[2] as Move, next });
     }
   }
-  return { machine: { states: groups.length, rules } };
+  const machine = { states: groups.length, rules };
+  // A code the table can't run is refused whole, so it never changes the table.
+  const problems = validate(machine);
+  if (problems.length) return { error: problems[0] };
+  return { machine };
 }
 
 /** What is wrong with a rule table, if anything. */
@@ -86,11 +93,11 @@ export function validate(m: Machine): string[] {
   const errors: string[] = [];
   m.rules.forEach((r, i) => {
     if (r.next > m.states) {
-      errors.push(`The rule for state ${Math.floor(i / 2) + 1} reading ${i % 2} goes to state ${r.next}, but there ${m.states === 1 ? 'is only 1 state' : `are only ${m.states} states`}.`);
+      errors.push(`The rule for state ${stateName(Math.floor(i / 2) + 1)} reading ${i % 2} goes to state ${stateName(r.next)}, but there ${m.states === 1 ? 'is only state A' : `are only states A to ${stateName(m.states)}`}.`);
     }
   });
   if (!m.rules.some(r => r.next === 0)) {
-    errors.push('No rule goes to state 0, so this machine could never halt. Make at least one rule halt.');
+    errors.push('No rule goes to Z (halt), so this machine could never halt. Make at least one rule halt.');
   }
   return errors;
 }
@@ -160,7 +167,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'forever', name: 'Never halts', kind: 'never', code: '1RA1RZ',
-    blurb: 'Write a 1, move right, stay in state 1. The head only ever reads 0s, so the halting rule is never used: it writes 1s forever.',
+    blurb: 'Write a 1, move right, stay in state A. The head only ever reads 0s, so the halting rule is never used: it writes 1s forever.',
   },
 ];
 
@@ -271,6 +278,11 @@ export class Runner {
   minPos = 0;
   maxPos = 0;
   outcome: Outcome | null = null;
+  /** 1s on the tape every `stride` steps from the start, for the chart (at most 2 × MAX_SAMPLES). */
+  samples: number[] = [];
+  stride = 1;
+  static readonly MAX_SAMPLES = 1000;
+  private nextSample = 0;
   private tape = new Uint8Array(1024);
   private origin = 512;
   private pos = 0;
@@ -280,7 +292,7 @@ export class Runner {
   private readonly next: Uint8Array;
   private readonly record: number | null;
 
-  constructor(private readonly machine: Machine, start: Config = START, startSteps = 0) {
+  constructor(private readonly machine: Machine, start: Config = START, startSteps = 0, before: number[] = []) {
     const n = machine.rules.length;
     this.write = new Uint8Array(n);
     this.move = new Int8Array(n);
@@ -299,6 +311,13 @@ export class Runner {
     }
     this.ones = start.ones;
     this.steps = startSteps;
+    // The 1s counted step by step before this run (one per step), thinned to fit.
+    this.samples = before.slice(0, startSteps);
+    while (this.samples.length > 2 * Runner.MAX_SAMPLES) {
+      this.samples = this.samples.filter((_, i) => i % 2 === 0);
+      this.stride *= 2;
+    }
+    this.nextSample = this.samples.length * this.stride;
     this.minPos = Math.min(start.lo, start.pos);
     this.maxPos = Math.max(start.lo + start.tape.length - 1, start.pos);
     this.ensure(this.pos);
@@ -335,10 +354,14 @@ export class Runner {
   advance(budget: number): Outcome | null {
     if (this.outcome) return this.outcome;
     const { write, move, next } = this;
-    let { tape, origin, pos, state, steps, ones, minPos, maxPos } = this;
+    let { tape, origin, pos, state, steps, ones, minPos, maxPos, nextSample } = this;
     const limit = Math.min(MAX_RUN, this.record !== null ? this.record + 1 : MAX_RUN);
     const stop = Math.min(steps + budget, limit);
     while (state !== 0 && steps < stop) {
+      if (steps === nextSample) {
+        this.sample(ones);
+        nextSample = this.nextSample;
+      }
       let i = pos + origin;
       if (i < 0 || i >= tape.length) {
         this.tape = tape;
@@ -358,7 +381,7 @@ export class Runner {
       if (pos < minPos) minPos = pos;
       else if (pos > maxPos) maxPos = pos;
     }
-    Object.assign(this, { tape, origin, pos, state, steps, ones, minPos, maxPos });
+    Object.assign(this, { tape, origin, pos, state, steps, ones, minPos, maxPos, nextSample });
     this.ensure(pos);
 
     const dir = state === 0 ? null : this.away();
@@ -367,6 +390,22 @@ export class Runner {
     else if (this.record !== null && steps > this.record) this.outcome = { kind: 'record', steps, ones, record: this.record };
     else if (steps >= MAX_RUN) this.outcome = { kind: 'cap', steps, ones };
     return this.outcome;
+  }
+
+  private sample(ones: number) {
+    this.samples.push(ones);
+    if (this.samples.length > 2 * Runner.MAX_SAMPLES) {
+      this.samples = this.samples.filter((_, i) => i % 2 === 0);
+      this.stride *= 2;
+    }
+    this.nextSample = this.samples.length * this.stride;
+  }
+
+  /** Points for the chart of 1s against steps: the samples, then where the run is now. */
+  points(): [number, number][] {
+    const pts = this.samples.map((o, i) => [i * this.stride, o] as [number, number]);
+    if (!pts.length || pts[pts.length - 1][0] < this.steps) pts.push([this.steps, this.ones]);
+    return pts;
   }
 
   private away(): Move | null {

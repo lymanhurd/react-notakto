@@ -28,22 +28,25 @@ describe('Turing machine logic', () => {
     expect(m.rules[0]).toEqual({ write: 1, move: 'R', next: 2 })
     expect(m.rules[3]).toEqual({ write: 1, move: 'R', next: 0 })
     expect(toCode(m)).toBe('1RB1LB_1LA1RZ')
-    expect(toCode(machine('1rb---'))).toBe('1RB1RZ')
+    expect(toCode(machine('1ra---'))).toBe('1RA1RZ')
     expect(toCode(machine('1RB1LH_1LA1RB'))).toBe('1RB1LZ_1LA1RB')
     expect(parseCode('1RB1L')).toHaveProperty('error')
     expect(parseCode('1XB1LB')).toHaveProperty('error')
+    // Codes the table couldn't run are refused too.
+    expect(parseCode('1RB1LB')).toEqual({ error: 'The rule for state A reading 0 goes to state B, but there is only state A.' })
+    expect(parseCode('1RB1LB_1LA1RB')).toEqual({ error: 'No rule goes to Z (halt), so this machine could never halt. Make at least one rule halt.' })
   })
 
   it('refuses a table with no rule that goes to state 0', () => {
-    expect(validate(machine('1RB1LB_1LA1RB'))).toEqual([
-      'No rule goes to state 0, so this machine could never halt. Make at least one rule halt.',
+    expect(validate({ states: 2, rules: machine('1RB1LB_1LA1RZ').rules.map(r => ({ ...r, next: r.next || 1 })) })).toEqual([
+      'No rule goes to Z (halt), so this machine could never halt. Make at least one rule halt.',
     ])
     expect(validate(machine('1RB1LB_1LA1RZ'))).toEqual([])
   })
 
   it('flags a rule that goes to a state that no longer exists', () => {
     const m = resize(machine('1RB1LC_1LA1RZ_1RA1RA'), 2)
-    expect(validate(m)[0]).toMatch(/goes to state 3, but there are only 2 states/)
+    expect(validate(m)[0]).toMatch(/goes to state C, but there are only states A to B/)
   })
 
   it.each(RECORDS.filter(r => r.n <= 4))('the $n-state champions reach BB($n) = $steps and Σ($n) = $ones', ({ n, steps, ones }) => {
@@ -102,6 +105,19 @@ describe('Turing machine logic', () => {
       expect(m.rules.filter(r => r.next === 0)).toHaveLength(1)
       expect(validate(m)).toEqual([])
     }
+  })
+
+  it('samples the 1s for the chart, thinning them on long runs', () => {
+    const m = presetMachine(PRESETS.find(p => p.id === 'bb4')!)
+    const r = new Runner(m)
+    while (!r.advance(10)) { /* run */ }
+    const t = trace(m)
+    expect(r.points()).toEqual(t.map((c, i) => [i, c.ones]))
+    const big = new Runner(presetMachine(PRESETS.find(p => p.id === 'bb5')!))
+    big.advance(100_000)
+    const pts = big.points()
+    expect(pts.length).toBeLessThanOrEqual(2 * Runner.MAX_SAMPLES + 1)
+    expect(pts[pts.length - 1]).toEqual([100_000, big.ones])
   })
 
   it('carries on from a snapshot', () => {

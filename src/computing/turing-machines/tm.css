@@ -15,33 +15,22 @@
 .tm-cell.tm-black {
   background: var(--tm-one);
   border-color: var(--grid);
+  color: var(--tm-zero);
 }
 
 .tm-cell.tm-white {
   background: var(--tm-zero);
   border-color: var(--grid);
+  color: var(--tm-one);
 }
 
-/* The head: a thick outline, so it shows on black, white and digit cells alike. */
+/* The head: a thick outline, with the state's letter in white on black or black on white. */
 .tm-cell.tm-head {
   outline: 3px solid var(--tm-head-line);
   outline-offset: -3px;
   position: relative;
   z-index: 1;
-}
-
-.tm-cell.tm-head.tm-black,
-.tm-cell.tm-head.tm-white {
-  background-clip: padding-box;
-}
-
-/* Keep the head's own black or white (tag.css colors the head yellow). */
-.tm-cell.head.tm-black {
-  background: var(--tm-one);
-}
-
-.tm-cell.head.tm-white {
-  background: var(--tm-zero);
+  font-weight: 700;
 }
 
 .tm-steps .tm-state {
@@ -54,6 +43,8 @@
 }
 
 .tm-canvas {
+  display: block;
+  max-width: none;
   border: 1px solid var(--grid);
 }
 
@@ -88,6 +79,28 @@
   padding: 2px 2px 2px 6px;
   min-width: 0;
   font-family: var(--tag-mono);
+}
+
+.tm-page .tm-toggle {
+  min-width: 2.4em;
+  min-height: 38px;
+  padding: 2px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--tag-mono);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tm-page .tm-toggle:hover {
+  border-color: var(--accent);
+}
+
+.tm-page .tm-toggle:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .tm-page .tm-table select.tm-halt {
@@ -213,19 +226,10 @@
 html.a11y-large .tm-counts dd {
   font-size: 1.5rem;
 }
-html.a11y-large .tm-page .tm-table select {
+html.a11y-large .tm-page .tm-table select,
+html.a11y-large .tm-page .tm-toggle {
   font-size: 1.1rem;
 }
 
-/* Patterns with colors: the head's cell also gets a dot, and the rule in use is outlined (tag.css). */
-html.a11y-patterns .tm-cell.tm-head::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 3px;
-  width: 6px;
-  height: 6px;
-  margin-left: -3px;
-  border-radius: 50%;
-  background: var(--tm-head-line);
-}
+/* Patterns with colors: the head already carries the state's letter and a thick outline; the rule
+   in use is outlined (tag.css). */

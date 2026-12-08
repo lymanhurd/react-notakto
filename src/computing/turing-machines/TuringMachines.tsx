@@ -6,7 +6,7 @@ import './tm.css';
 import {
   MAX_RUN, MAX_STATES, PRESETS, RECORDS, START, type Bit, type Config, type Machine, type Move, type Outcome, type PresetKind,
   Runner, configKey, configRunsAway, parseCode, presetMachine, randomMachine, readAt, recordFor, resize, ruleIndex,
-  sameMachine, step, toCode, validate,
+  sameMachine, stateName, step, toCode, validate,
 } from './logic';
 import { Cite, ReferenceList } from './references';
 
@@ -15,10 +15,15 @@ const MAX_HISTORY = 10_000;
 /** The step list shows this many of the latest rows. */
 const LIST_ROWS = 40;
 /** The picture shows at most this many of the latest steps, and this many cells across. */
-const PICTURE_ROWS = 1000;
-const PICTURE_COLS = 600;
-/** Squares in the picture are this many pixels, and shrink only when a row wouldn't fit across. */
-const PICTURE_CELL = 8;
+const PICTURE_ROWS = 500;
+const PICTURE_COLS = 300;
+/** Squares in the picture are as big as fit across, between these sizes in pixels; the head's state is written in them from LETTER_CELL up. */
+const PICTURE_CELL_MAX = 20;
+const PICTURE_CELL_MIN = 5;
+const LETTER_CELL = 11;
+/** The chart of 1s puts steps at most this many pixels apart, and dots its points while they are at least this far apart. */
+const CHART_GAP = 24;
+const CHART_DOT_GAP = 9;
 /** Steps per second for each playback speed. */
 const SPEEDS = [['Slow', 1], ['Medium', 4], ['Fast', 20], ['Fastest', 300]] as const;
 /** Skip to the end takes this many steps between screen updates. */
@@ -30,7 +35,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 const plural = (n: number, word: string, words = `${word}s`) => `${fmt(n)} ${n === 1 ? word : words}`;
 const ones = (n: number) => plural(n, '1', '1s');
 const moveWord = (m: Move) => (m === 'R' ? 'right' : 'left');
-const stateWord = (s: number) => (s === 0 ? 'state 0 (halt)' : `state ${s}`);
+const stateWord = (s: number) => (s === 0 ? 'Z (halt)' : `state ${stateName(s)}`);
 
 const PRESET_DEFAULT = PRESETS.find(p => p.id === 'bb2')!;
 
@@ -58,15 +63,13 @@ function writeUrl(m: Machine) {
 
 /** Display choices, remembered between visits on this device. */
 type View = 'tape' | 'picture';
-type Symbols = 'digits' | 'cells';
 interface Layout {
   view: View;
-  symbols: Symbols;
   display: boolean;
   rule: boolean;
 }
 const LAYOUT_KEY = 'tm-layout-v1';
-const DEFAULT_LAYOUT: Layout = { view: 'tape', symbols: 'digits', display: true, rule: true };
+const DEFAULT_LAYOUT: Layout = { view: 'tape', display: true, rule: true };
 
 function loadLayout(): Layout {
   try {
@@ -76,7 +79,7 @@ function loadLayout(): Layout {
   }
 }
 
-/** A tape in words for screen readers: "1 1 [0] 1", with the head's cell in brackets. */
+/** A tape in words for screen readers: "1 1 [0] 1", with the head's cell in brackets (1 is black, 0 white). */
 function tapeWords(c: Config, from: number, to: number): string {
   const cells: string[] = [];
   for (let p = from; p <= to; p++) {
@@ -89,48 +92,107 @@ function tapeWords(c: Config, from: number, to: number): string {
 /** One row of the step list in words. */
 function rowText(i: number, c: Config, m: Machine, from: number, to: number): string {
   const tape = `tape ${tapeWords(c, from, to)}, the head on the cell in brackets`;
-  if (i === 0 || c.via === null) return `Start: state 1, ${tape}.`;
+  if (i === 0 || c.via === null) return `Start: state A, ${tape}.`;
   const r = m.rules[c.via];
-  const s = Math.floor(c.via / 2) + 1;
-  return `Step ${fmt(i)}: state ${s} read ${c.via % 2}, wrote ${r.write}, moved ${moveWord(r.move)}, now ${stateWord(c.state)}; ${tape}; ${ones(c.ones)} on the tape.`;
+  const s = stateName(Math.floor(c.via / 2) + 1);
+  return `Step ${fmt(i)}: state ${s} read ${c.via % 2}, wrote ${r.write}, moved ${moveWord(r.move)}, now ${c.state === 0 ? 'halted' : `in ${stateWord(c.state)}`}; ${tape}; ${ones(c.ones)} on the tape.`;
 }
 
-function drawPicture(canvas: HTMLCanvasElement, rows: Config[], from: number, width: number, ink: string, blank: string, head: string) {
+function drawPicture(
+  canvas: HTMLCanvasElement, rows: Config[], from: number, width: number, cell: number, colors: { one: string; zero: string; head: string },
+) {
   const ctx = canvas.getContext?.('2d');
   if (!ctx) return;
-  ctx.fillStyle = blank;
+  ctx.fillStyle = colors.zero;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const letters = cell >= LETTER_CELL;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 ${Math.round(cell * 0.72)}px ui-monospace, Menlo, Consolas, monospace`;
   rows.forEach((c, y) => {
-    ctx.fillStyle = ink;
+    ctx.fillStyle = colors.one;
     for (let p = Math.max(from, c.lo); p < c.lo + c.tape.length && p - from < width; p++) {
-      if (c.tape[p - c.lo] === '1') ctx.fillRect(p - from, y, 1, 1);
+      if (c.tape[p - c.lo] === '1') ctx.fillRect((p - from) * cell, y * cell, cell, cell);
     }
-    if (c.pos - from >= 0 && c.pos - from < width) {
-      ctx.fillStyle = head;
-      ctx.fillRect(c.pos - from, y, 1, 1);
+    const x = c.pos - from;
+    if (x < 0 || x >= width) return;
+    // The head: an outline, and the state's letter in white on black or black on white.
+    const lw = Math.max(1, Math.round(cell / 7));
+    ctx.strokeStyle = colors.head;
+    ctx.lineWidth = lw;
+    ctx.strokeRect(x * cell + lw / 2, y * cell + lw / 2, cell - lw, cell - lw);
+    if (letters) {
+      ctx.fillStyle = readAt(c, c.pos) ? colors.zero : colors.one;
+      ctx.fillText(stateName(c.state), (x + 0.5) * cell, (y + 0.55) * cell);
     }
   });
 }
 
-/** One tape, drawn as a row of cells, with the head's cell marked. */
-const TapeRow = ({ c, from, to, symbols }: { c: Config; from: number; to: number; symbols: Symbols }) => {
+/**
+ * Plot the 1s on the tape against the step, as a small line chart. Draws in real pixels, so a
+ * short run stays narrow (at most CHART_GAP pixels per step) and its points can be dotted.
+ */
+const OnesChart = ({ points, done, every }: { points: [number, number][]; done: string; every: number }) => {
+  const wrapRef = useRef<HTMLElement>(null);
+  const [available, setAvailable] = useState(1000);
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const measure = () => setAvailable(el.clientWidth || 1000);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const H = 160;
+  const PAD = 10;
+  const BOTTOM = 22;
+  const max = Math.max(1, ...points.map(p => p[1]));
+  const lastStep = Math.max(1, points[points.length - 1][0]);
+  const LEFT = 10 + 8 * fmt(max).length;
+  const plotWidth = Math.max(40, Math.min(available - LEFT - PAD - 2, lastStep * CHART_GAP));
+  const W = LEFT + plotWidth + PAD;
+  const x = (step: number) => LEFT + (step / lastStep) * plotWidth;
+  const y = (n: number) => H - BOTTOM - (n / max) * (H - BOTTOM - PAD);
+  const coords = points.map(([st, n]) => [x(st), y(n)] as const);
+  const dots = points.length > 1 && plotWidth / (points.length - 1) >= CHART_DOT_GAP;
+  const peak = points.reduce((best, p) => (p[1] > best[1] ? p : best), points[0]);
+  const most = every > 1
+    ? `the most among points taken every ${fmt(every)} steps was ${fmt(max)}, at step ${fmt(peak[0])}`
+    : `the most was ${fmt(max)}, first reached at step ${fmt(peak[0])}`;
+  const label = `Chart of the 1s on the tape over ${plural(lastStep, 'step')}: ${most}, and ${done}.`;
+  return (
+    <figure className="tag-chart tm-chart" ref={wrapRef}>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={label}>
+        <line className="tag-chart-axis" x1={LEFT} x2={LEFT} y1={PAD} y2={H - BOTTOM} />
+        <line className="tag-chart-axis" x1={LEFT} x2={W - PAD} y1={H - BOTTOM} y2={H - BOTTOM} />
+        <text className="tag-chart-label" x={LEFT - 4} y={PAD + 4} textAnchor="end">{fmt(max)}</text>
+        <text className="tag-chart-label" x={LEFT - 4} y={H - BOTTOM + 4} textAnchor="end">0</text>
+        <text className="tag-chart-label" x={LEFT} y={H - 6} textAnchor="start">step 0</text>
+        <text className="tag-chart-label" x={W - PAD} y={H - 6} textAnchor="end">{fmt(lastStep)}</text>
+        <polyline points={coords.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(' ')} fill="none" stroke="currentColor" strokeWidth="1.5" />
+        {dots && coords.map(([px, py], i) => <circle key={i} cx={px} cy={py} r={3} fill="currentColor" />)}
+      </svg>
+      <figcaption>
+        1s on the tape {every > 1 ? `every ${fmt(every)} steps` : 'at each step'}, over {plural(lastStep, 'step')}: {most}, and {done}.
+      </figcaption>
+    </figure>
+  );
+};
+
+/** One tape as black (1) and white (0) squares, with the state's letter in the head's square. */
+const TapeRow = ({ c, from, to }: { c: Config; from: number; to: number }) => {
   const cells = [];
   for (let p = from; p <= to; p++) {
     const b = readAt(c, p);
-    const classes = ['tag-cell', 'tm-cell'];
-    if (symbols === 'cells') classes.push(b ? 'tm-black' : 'tm-white');
-    if (p === c.pos) classes.push('head', 'tm-head');
-    cells.push(<span key={p} className={classes.join(' ')}>{symbols === 'digits' ? b : ''}</span>);
+    const classes = ['tag-cell', 'tm-cell', b ? 'tm-black' : 'tm-white'];
+    if (p === c.pos) classes.push('tm-head');
+    cells.push(<span key={p} className={classes.join(' ')}>{p === c.pos ? stateName(c.state) : ''}</span>);
   }
   return <span className="tag-cells">{cells}</span>;
 };
-
-/** The symbol in the Reads column, drawn the same way as the tape. */
-const SymbolCell = ({ b, symbols }: { b: Bit; symbols: Symbols }) => (
-  <span className={`tag-cell tm-cell${symbols === 'cells' ? (b ? ' tm-black' : ' tm-white') : ''}`}>
-    {symbols === 'digits' ? b : <span className="visually-hidden">{b}</span>}
-  </span>
-);
 
 type TraceEnd = { kind: 'halt' } | { kind: 'cycle'; start: number; shift: number } | { kind: 'away'; dir: Move } | { kind: 'full' } | null;
 
@@ -139,7 +201,7 @@ const TuringMachines = () => {
   const [codeDraft, setCodeDraft] = useState(() => toCode(machine));
   const [codeError, setCodeError] = useState<string | null>(null);
   const [layout, setLayout] = useState(loadLayout);
-  const { view, symbols } = layout;
+  const { view } = layout;
 
   useEffect(() => {
     try {
@@ -296,7 +358,7 @@ const TuringMachines = () => {
     setPlaying(false);
     setRunOutcome(null);
     setRunPaused(false);
-    setRunner(new Runner(machine, current, t));
+    setRunner(new Runner(machine, current, t, history.map(c => c.ones)));
   };
 
   // Keep the newest row in view.
@@ -329,16 +391,28 @@ const TuringMachines = () => {
   const pictureRows = history.slice(firstRow);
   const [picFrom, picToFull] = span(pictureRows);
   const pictureWidth = Math.min(picToFull - picFrom + 1, PICTURE_COLS);
+  /** Room across the picture, so the squares can be as big as fit. */
+  const [pictureRoom, setPictureRoom] = useState(800);
+  useLayoutEffect(() => {
+    const el = pictureRef.current;
+    if (!el) return;
+    const measure = () => setPictureRoom(el.clientWidth - 22 || 800);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [view]);
+  const cell = Math.max(PICTURE_CELL_MIN, Math.min(PICTURE_CELL_MAX, Math.floor(pictureRoom / pictureWidth)));
 
   useEffect(() => {
     if (view !== 'picture' || !canvasRef.current) return;
     const css = getComputedStyle(canvasRef.current);
-    drawPicture(
-      canvasRef.current, pictureRows, picFrom, pictureWidth,
-      css.getPropertyValue('--tm-one').trim() || '#111111',
-      css.getPropertyValue('--tm-zero').trim() || '#ffffff',
-      css.getPropertyValue('--tm-head-mark').trim() || '#d55e00',
-    );
+    drawPicture(canvasRef.current, pictureRows, picFrom, pictureWidth, cell, {
+      one: css.getPropertyValue('--tm-one').trim() || '#111111',
+      zero: css.getPropertyValue('--tm-zero').trim() || '#ffffff',
+      head: css.getPropertyValue('--tm-head-mark').trim() || '#d55e00',
+    });
   });
 
   /** Skip to the end has gone past the step-by-step trace, so the counts come from it. */
@@ -347,12 +421,12 @@ const TuringMachines = () => {
   // ---- Text -------------------------------------------------------------------------
   const lastRule = current.via !== null ? machine.rules[current.via] : null;
   const lastDid = lastRule && current.via !== null
-    ? `In state ${Math.floor(current.via / 2) + 1} reading ${current.via % 2}, it wrote ${lastRule.write} and moved ${moveWord(lastRule.move)}`
+    ? `In state ${stateName(Math.floor(current.via / 2) + 1)} reading ${current.via % 2}, it wrote ${lastRule.write} and moved ${moveWord(lastRule.move)}`
     : '';
   const status = !valid
     ? 'Fix the problems in the rule table to run this machine.'
     : halted
-      ? `Halted after ${plural(t, 'step')}, with ${ones(current.ones)} on the tape. ${lastDid}, then went to state 0.`
+      ? `Halted after ${plural(t, 'step')}, with ${ones(current.ones)} on the tape. ${lastDid}, then went to Z (halt).`
       : end?.kind === 'cycle'
         ? `Step ${fmt(t)} repeats step ${fmt(end.start)}${end.shift ? `, shifted ${plural(Math.abs(end.shift), 'cell')} ${end.shift > 0 ? 'right' : 'left'}` : ''}, so the machine repeats forever and never halts.`
         : end?.kind === 'away'
@@ -360,7 +434,7 @@ const TuringMachines = () => {
           : end?.kind === 'full'
             ? `Step by step stops at ${fmt(t)} steps. Skip to the end keeps going.`
             : t === 0
-              ? `Start: state 1, on a tape of all 0s. Next: the row for state ${current.state} reading ${readAt(current, current.pos)}.`
+              ? `Start: state A, on a tape of all 0s. Next: the row for state ${stateName(current.state)} reading ${readAt(current, current.pos)}.`
               : `Step ${fmt(t)}: ${lastDid}. Now in ${stateWord(current.state)}, reading ${readAt(current, current.pos)}. ${ones(current.ones)} on the tape.`;
 
   const verdict: { kind: 'halt' | 'never' | 'unknown'; text: string } | null = runOutcome
@@ -388,8 +462,9 @@ const TuringMachines = () => {
   const setRule = (i: number, patch: Partial<Machine['rules'][number]>) =>
     apply({ ...machine, rules: machine.rules.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
 
-  const displaySummary = [view === 'tape' ? 'Tape at each step' : 'Picture', symbols === 'digits' ? '0s and 1s' : 'black and white'].join(' · ');
-  const stateOptions = Array.from({ length: Math.max(machine.states, ...machine.rules.map(r => r.next)) + 1 }, (_, s) => s);
+  const displaySummary = view === 'tape' ? 'Tape at each step' : 'Picture';
+  /** The next-state menu: A, B, ..., then Z (halt). */
+  const stateOptions = [...Array.from({ length: Math.max(machine.states, ...machine.rules.map(r => r.next)) }, (_, s) => s + 1), 0];
 
   return (
     <main id="main" className="lesson-page tag-page tm-page">
@@ -404,8 +479,8 @@ const TuringMachines = () => {
       <p className="tag-scope">
         Here we ask just one question about them, from Tibor <Cite to="rado">Radó</Cite> in 1962:{' '}
         <strong>what is the most 1s a Turing machine with n states can write before it halts?</strong> To keep things
-        small, the tape holds only 0s and 1s and starts as all 0s. The states are numbered 1 to n, the machine starts
-        in state 1, and going to state 0 means halt.
+        small, the tape holds only 0s and 1s (drawn as white and black squares) and starts as all 0s. The states are
+        named with letters, A, B, C and so on, the machine starts in state A, and going to state Z means halt.
       </p>
 
       <section className="tag-explorer" aria-labelledby="explorer-heading">
@@ -444,17 +519,6 @@ const TuringMachines = () => {
                   Picture
                 </label>
               </fieldset>
-              <fieldset className="tag-tool">
-                <legend className="tag-tool-label">Symbols</legend>
-                <label className="tag-inline">
-                  <input type="radio" name="tm-symbols" checked={symbols === 'digits'} onChange={() => setLayoutValue({ symbols: 'digits' })} />
-                  0s and 1s
-                </label>
-                <label className="tag-inline">
-                  <input type="radio" name="tm-symbols" checked={symbols === 'cells'} onChange={() => setLayoutValue({ symbols: 'cells' })} />
-                  Black and white (black is 1)
-                </label>
-              </fieldset>
             </div>
             <button
               type="button"
@@ -480,11 +544,9 @@ const TuringMachines = () => {
                       <span className="visually-hidden">{rowText(i, c, machine, listFrom, listTo)}</span>
                       <span className="tag-step-number" aria-hidden="true">{fmt(i)}</span>
                       <span className="tag-row-body" aria-hidden="true">
-                        <TapeRow c={c} from={listFrom} to={listTo} symbols={symbols} />
+                        <TapeRow c={c} from={listFrom} to={listTo} />
                       </span>
-                      <span className={`tag-note tm-state${c.state === 0 ? ' halt' : ''}`} aria-hidden="true">
-                        {c.state === 0 ? 'halted' : `state ${c.state}`}
-                      </span>
+                      {c.state === 0 && <span className="tag-note tm-state halt" aria-hidden="true">halted</span>}
                       {end?.kind === 'cycle' && i === end.start && <span className="tag-note cycle">repeat starts</span>}
                     </li>
                   );
@@ -494,12 +556,11 @@ const TuringMachines = () => {
               <div className="tag-canvas-wrap" ref={pictureRef} tabIndex={0} role="region" aria-label="Picture">
                 <canvas
                   ref={canvasRef}
-                  className="tag-canvas tm-canvas"
-                  width={pictureWidth}
-                  height={pictureRows.length}
-                  style={{ width: `min(100%, ${pictureWidth * PICTURE_CELL}px)` }}
+                  className="tm-canvas"
+                  width={pictureWidth * cell}
+                  height={pictureRows.length * cell}
                   role="img"
-                  aria-label={`Picture of steps ${fmt(firstRow)} to ${fmt(t)}, one row per step: each 1 on the tape is a black square, each 0 white, and the head's cell is orange. ${ones(current.ones)} on the tape now.`}
+                  aria-label={`Picture of steps ${fmt(firstRow)} to ${fmt(t)}, one row per step: each 1 on the tape is a black square, each 0 white, and the head's square is outlined in orange${cell >= LETTER_CELL ? ' with the state written in it' : ''}. ${ones(current.ones)} on the tape now.`}
                 />
               </div>
             )}
@@ -518,7 +579,7 @@ const TuringMachines = () => {
                 </thead>
                 <tbody>
                   {machine.rules.map((r, i) => {
-                    const s = Math.floor(i / 2) + 1;
+                    const s = stateName(Math.floor(i / 2) + 1);
                     const b = (i % 2) as Bit;
                     const label = `State ${s} reading ${b}`;
                     const active = activeRule === i;
@@ -528,18 +589,28 @@ const TuringMachines = () => {
                           {b === 0 ? s : <span className="visually-hidden">{s}</span>}
                           {active && <span className="visually-hidden">{halted ? ' (this rule halted the machine)' : ' (the rule in use)'}</span>}
                         </th>
-                        <td><SymbolCell b={b} symbols={symbols} /></td>
+                        <td><span className="tag-cell tm-cell">{b}</span></td>
                         <td>
-                          <select aria-label={`${label}: write`} value={r.write} onChange={e => setRule(i, { write: Number(e.target.value) as Bit })}>
-                            <option value={0}>0</option>
-                            <option value={1}>1</option>
-                          </select>
+                          <button
+                            type="button"
+                            className="tm-toggle"
+                            aria-label={`${label}: write ${r.write}`}
+                            title={`Click to write ${1 - r.write} instead`}
+                            onClick={() => setRule(i, { write: (1 - r.write) as Bit })}
+                          >
+                            {r.write}
+                          </button>
                         </td>
                         <td>
-                          <select aria-label={`${label}: move`} value={r.move} onChange={e => setRule(i, { move: e.target.value as Move })}>
-                            <option value="L">L</option>
-                            <option value="R">R</option>
-                          </select>
+                          <button
+                            type="button"
+                            className="tm-toggle"
+                            aria-label={`${label}: move ${moveWord(r.move)}`}
+                            title={`Click to move ${moveWord(r.move === 'L' ? 'R' : 'L')} instead`}
+                            onClick={() => setRule(i, { move: r.move === 'L' ? 'R' : 'L' })}
+                          >
+                            {r.move}
+                          </button>
                         </td>
                         <td>
                           <select
@@ -550,7 +621,7 @@ const TuringMachines = () => {
                             onChange={e => setRule(i, { next: Number(e.target.value) })}
                           >
                             {stateOptions.map(n => (
-                              <option key={n} value={n}>{n === 0 ? '0 halt' : n > machine.states ? `${n} missing` : n}</option>
+                              <option key={n} value={n}>{n === 0 ? 'Z halt' : n > machine.states ? `${stateName(n)} missing` : stateName(n)}</option>
                             ))}
                           </select>
                         </td>
@@ -560,7 +631,7 @@ const TuringMachines = () => {
                 </tbody>
               </table>
               <p className={`tag-stop${halted ? ' active' : ''}`}>
-                {halted ? 'Halted: the last rule went to state 0.' : 'Next state 0 means halt.'}
+                {halted ? 'Halted: the last rule went to Z.' : 'Write and Move switch when clicked. Next state Z means halt.'}
               </p>
             </div>
           </div>
@@ -568,7 +639,7 @@ const TuringMachines = () => {
           <dl className="tm-counts" aria-label={skipped ? 'Counts from Skip to the end' : 'Counts'}>
             <div><dt>Steps</dt><dd>{fmt(skipped ? runner.steps : t)}</dd></div>
             <div><dt>1s on the tape</dt><dd>{fmt(skipped ? runner.ones : current.ones)}</dd></div>
-            <div><dt>State</dt><dd>{(skipped ? runOutcome?.kind === 'halt' : halted) ? '0 (halted)' : skipped ? (runOutcome ? 'still running' : 'running') : current.state}</dd></div>
+            <div><dt>State</dt><dd>{(skipped ? runOutcome?.kind === 'halt' : halted) ? 'Z (halted)' : skipped ? (runOutcome ? 'still running' : 'running') : stateName(current.state)}</dd></div>
             <div>
               <dt>Records for {plural(machine.states, 'state')}</dt>
               <dd>{record ? <>BB({record.n}) = {fmt(record.steps)}, Σ({record.n}) = {fmt(record.ones)}</> : 'unknown'}</dd>
@@ -623,10 +694,19 @@ const TuringMachines = () => {
               <span>{verdict.text}</span>
             </div>
           )}
+          {(skipped || t > 0) && (
+            <OnesChart
+              points={skipped ? runner.points() : history.map((c, i) => [i, c.ones] as [number, number])}
+              every={skipped ? runner.stride : 1}
+              done={(skipped ? runOutcome?.kind === 'halt' : halted)
+                ? `it halted with ${fmt(skipped ? runner.ones : current.ones)}`
+                : `it has ${fmt(skipped ? runner.ones : current.ones)} now`}
+            />
+          )}
           <figcaption>
             {view === 'tape'
-              ? <>Each row is the tape after one more step. The head's cell has a <span className="tag-cell tm-cell head tm-head">thick</span> outline, and the machine's state is written at the end of the row.</>
-              : <>Each row is the tape at one step, with time running down the page: a 1 is black, a 0 is white, and the head's cell is orange.</>}
+              ? <>Each row is the tape after one more step: a 1 is black, a 0 is white, and the head's square has a thick outline with the machine's state written in it.</>
+              : <>Each row is the tape at one step, with time running down the page: a 1 is black, a 0 is white, and the head's square is outlined in orange{cell >= LETTER_CELL ? ', with the state written in it' : ''}.</>}
             {view === 'tape' && firstListed > 0 && ` Only the latest ${fmt(LIST_ROWS)} steps are listed.`}
             {view === 'picture' && firstRow > 0 && ` Only the latest ${fmt(PICTURE_ROWS)} steps are shown.`}
             {view === 'picture' && picToFull - picFrom + 1 > PICTURE_COLS && ` Only the leftmost ${fmt(PICTURE_COLS)} cells are shown.`}
@@ -703,8 +783,8 @@ const TuringMachines = () => {
               </div>
               <p className="tag-hint" id="tm-code-hint">
                 The format used by the <Cite to="bbchallenge">Busy Beaver Challenge</Cite>: one group per state, A
-                for state 1, B for state 2, and so on. Each group gives write, move and next state for reading 0,
-                then for reading 1, and Z means halt (state 0).
+                first. Each group gives write, move and next state for reading 0, then for reading 1, and Z means
+                halt. A code with a mistake leaves the table as it is.
               </p>
               {codeError && <p className="tm-code-error">{codeError}</p>}
             </div>
@@ -718,11 +798,11 @@ const TuringMachines = () => {
           The machine has a head that sits on one cell of the tape, and it is always in one of its states. Each step,
           it looks up the row of the table for its state and the symbol under the head. That row says what to write
           in the cell, which way to move the head (left or right), and which state to go to next. With 2 symbols, an
-          n-state machine has 2n rows. When a row says to go to state 0, the machine still writes and moves, then
+          n-state machine has 2n rows. When a row says to go to state Z, the machine still writes and moves, then
           halts; that last move counts as a step.
         </p>
         <p>
-          A machine whose table never mentions state 0 can never halt, so the page doesn't run one. Having a halting
+          A machine whose table never mentions Z can never halt, so the page doesn't run one. Having a halting
           rule isn't enough, though: the <strong>Never halts</strong> example has one, but it only ever reads 0s, so
           the row that halts is never used.
         </p>
