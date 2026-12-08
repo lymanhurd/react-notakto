@@ -37,6 +37,11 @@ const REFERENCES = {
     cite: 'The bbchallenge Collaboration, "Determination of the fifth Busy Beaver value," arXiv:2509.12337 (2025).',
     url: 'https://arxiv.org/abs/2509.12337',
   },
+  knuth: {
+    id: 'ref-knuth',
+    cite: 'Donald E. Knuth, "Mathematics and Computer Science: Coping with Finiteness," Science 194(4271), 1235–1242 (1976).',
+    url: 'https://doi.org/10.1126/science.194.4271.1235',
+  },
   quanta2024: {
     id: 'ref-quanta-2024',
     cite: 'Ben Brubaker, "With Fifth Busy Beaver, Researchers Approach Computation\'s Limits," Quanta Magazine (July 2, 2024).',

@@ -142,31 +142,31 @@ export interface Preset {
 
 export const PRESETS: Preset[] = [
   {
-    id: 'bb1', name: '1 state', kind: 'record', code: '1RZ1RZ',
+    id: 'bb1', name: '1 state BB', kind: 'record', code: '1RZ1RZ',
     blurb: 'The 1-state champion: write a 1 and halt. 1 step, one 1. (Its rule for reading 1 is never used.)',
   },
   {
-    id: 'bb2', name: '2 states', kind: 'record', code: '1RB1LB_1LA1RZ',
+    id: 'bb2', name: '2 state BB', kind: 'record', code: '1RB1LB_1LA1RZ',
     blurb: 'The 2-state champion holds both records: 6 steps and four 1s.',
   },
   {
-    id: 'bb3-steps', name: '3 states: most steps', kind: 'record', code: '1RB1RZ_1LB0RC_1LC1LA',
+    id: 'bb3-steps', name: '3 state BB (most steps)', kind: 'record', code: '1RB1RZ_1LB0RC_1LC1LA',
     blurb: 'Runs 21 steps, the most for 3 states, but leaves only five 1s.',
   },
   {
-    id: 'bb3-ones', name: '3 states: most 1s', kind: 'record', code: '1RB1RZ_0RC1RB_1LC1LA',
+    id: 'bb3-ones', name: "3 state BB (most 1's)", kind: 'record', code: '1RB1RZ_0RC1RB_1LC1LA',
     blurb: 'Leaves six 1s, the most for 3 states, in only 14 steps. For 3 states the two records belong to different machines.',
   },
   {
-    id: 'bb4', name: '4 states', kind: 'record', code: '1RB1LB_1LA0LC_1RZ1LD_1RD0RA',
+    id: 'bb4', name: '4 state BB', kind: 'record', code: '1RB1LB_1LA0LC_1RZ1LD_1RD0RA',
     blurb: "Brady's 4-state champion holds both records: 107 steps and thirteen 1s.",
   },
   {
-    id: 'bb5', name: '5 states', kind: 'record', code: '1RB1LC_1RC1RB_1RD0LE_1LA1LD_1RZ0LA',
+    id: 'bb5', name: '5 state BB', kind: 'record', code: '1RB1LC_1RC1RB_1RD0LE_1LA1LD_1RZ0LA',
     blurb: 'The 5-state champion found by Marxen and Buntrock: 47,176,870 steps and 4,098 1s. Step by step shows only the start; Skip to the end runs it all.',
   },
   {
-    id: 'forever', name: 'Never halts', kind: 'never', code: '1RA1RZ',
+    id: 'forever', name: '1 state (never halts)', kind: 'never', code: '1RA1RZ',
     blurb: 'Write a 1, move right, stay in state A. The head only ever reads 0s, so the halting rule is never used: it writes 1s forever.',
   },
 ];

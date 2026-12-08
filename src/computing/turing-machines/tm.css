@@ -42,10 +42,49 @@
   font-weight: 700;
 }
 
-.tm-canvas {
-  display: block;
-  max-width: none;
-  border: 1px solid var(--grid);
+/* Without step numbers the rows touch, so the run reads as one picture. */
+.tm-steps.tm-no-numbers li {
+  padding: 0;
+  margin-top: -1px;
+}
+
+/* ---- Machine code beside the examples ---------------------------------------- */
+
+.tm-code-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.tm-page .tm-code-field input.tm-code-input {
+  max-width: 100%;
+  font-family: var(--tag-mono);
+}
+
+.tm-code-help {
+  margin: -4px 0 0;
+}
+
+.tm-code-help summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.tm-code-help p {
+  max-width: 70ch;
+  margin: 6px 0;
+}
+
+@media (max-width: 700px) {
+  .tm-code-field {
+    flex-wrap: wrap;
+  }
+
+  .tm-page .tm-code-field input.tm-code-input {
+    width: 100%;
+  }
 }
 
 /* ---- Rule table --------------------------------------------------------------- */
@@ -67,8 +106,16 @@
 }
 
 /* A line between states. */
-.tm-table tr.tm-first:not(:first-child) > * {
-  border-top: 1px solid var(--border);
+.tm-table table {
+  border-collapse: collapse;
+}
+
+.tm-table tbody tr.tm-first:not(:first-child) > * {
+  border-top: 2px solid var(--grid);
+}
+
+.tm-table thead tr > * {
+  border-bottom: 2px solid var(--grid);
 }
 
 .tm-table td {
