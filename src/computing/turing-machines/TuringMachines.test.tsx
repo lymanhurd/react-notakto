@@ -74,7 +74,7 @@ describe('Turing machines explorer', () => {
 
   it('flags rules that point at a removed state', () => {
     render(<TuringMachines />)
-    fireEvent.change(screen.getByLabelText('Number of states'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('States'), { target: { value: '1' } })
     expect(screen.getByRole('alert')).toHaveTextContent('goes to state B, but there is only state A')
   })
 
@@ -143,6 +143,7 @@ describe('Turing machines explorer', () => {
     fireEvent.click(screen.getByLabelText('Show step numbers'))
     expect(document.querySelectorAll('.tm-steps .tag-step-number').length).toBe(0)
     expect(screen.getByRole('list', { name: 'Tape at each step' })).toHaveClass('tm-no-numbers')
+    expect(screen.queryByRole('button', { name: /Display settings|Machine details/ })).toBeNull()
   })
 
   it('explains the machine code beside the examples', () => {

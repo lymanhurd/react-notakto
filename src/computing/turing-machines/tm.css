@@ -259,16 +259,30 @@
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 
+/* Wide screens: the state letter shows once per state, and the repeated headings are hidden. */
+.tm-table .tm-dup {
+  display: none;
+}
+
+.tm-table .tm-repeat {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 @media (max-width: 700px) {
-  /* The rule table keeps its rows (tag.css lays the tag rules out in a wrapping line), and
-     scrolls inside its own box if it still doesn't fit. */
-  .tm-table {
+  /* The table sits above the tape. Each state's two rules go side by side when they fit, each
+     with its own state letter, and stack when they don't. */
+  .tm-page .tm-table {
     min-width: 0;
     padding: 10px 8px;
     overflow-x: auto;
   }
 
-  .tm-table td {
+  .tm-page .tm-table td {
     padding: 3px 2px;
   }
 
@@ -277,12 +291,89 @@
     font-size: 0.9rem;
   }
 
-  .tm-table table {
-    display: table;
+  .tm-page .tm-table table,
+  .tm-page .tm-table caption {
+    display: block;
   }
 
-  .tm-table tbody {
-    display: table-row-group;
+  .tm-page .tm-table thead,
+  .tm-page .tm-table tbody {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 16px;
+  }
+
+  .tm-page .tm-table tr {
+    display: flex;
+    align-items: center;
+  }
+
+  .tm-page .tm-table tr > * {
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tm-page .tm-table tr > :nth-child(6n + 1) { width: 2.4rem; }
+  .tm-page .tm-table tr > :nth-child(6n + 2) { width: 2.8rem; }
+  .tm-page .tm-table tr > :nth-child(6n + 3) { width: 1.5rem; }
+  .tm-page .tm-table tr > :nth-child(6n + 4) { width: 3rem; }
+  .tm-page .tm-table tr > :nth-child(6n + 5) { width: 3rem; }
+  .tm-page .tm-table tr > :nth-child(6n) { width: 3.8rem; }
+
+  .tm-page .tm-table .tm-dup {
+    display: flex;
+    padding: 2px 6px 6px;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  /* The heading line goes under the whole heading row. */
+  .tm-page .tm-table thead tr > * {
+    border-bottom: 0;
+  }
+
+  .tm-page .tm-table thead tr {
+    border-bottom: 2px solid var(--grid);
+  }
+
+  .tm-page .tm-table .tm-dup:nth-child(7) {
+    margin-left: 16px;
+  }
+
+  .tm-page .tm-table .tm-repeat {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+
+  /* Lines between states go on the rows, since both rules of a state share a line. */
+  .tm-page .tm-table tbody tr > * {
+    border-top: 0 !important;
+  }
+
+  .tm-page .tm-table tbody tr:nth-child(n + 3) {
+    border-top: 2px solid var(--grid);
+  }
+
+  .tm-page .tm-table tbody tr.active {
+    border-top-color: var(--ink);
+  }
+}
+
+/* Too narrow for two rules on a line: one rule per line, with the line only between states. */
+@media (max-width: 560px) {
+  .tm-page .tm-table .tm-dup {
+    display: none;
+  }
+
+  .tm-page .tm-table tbody tr:nth-child(n + 3):not(.tm-first) {
+    border-top: 0;
   }
 }
 
@@ -297,3 +388,9 @@ html.a11y-large .tm-page .tm-toggle {
 
 /* Patterns with colors: the head already carries the state's letter and a thick outline; the rule
    in use is outlined (tag.css). */
+
+/* The one display setting sits in the bar on top of the tape, always shown. */
+.tm-page .tm-display {
+  align-items: center;
+  padding: 10px 14px;
+}

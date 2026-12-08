@@ -5,7 +5,7 @@ import '../tag-systems/tag.css';
 import './tm.css';
 import {
   MAX_RUN, MAX_STATES, PRESETS, RECORDS, START, type Bit, type Config, type Machine, type Move, type Outcome, type PresetKind,
-  Runner, configKey, configRunsAway, parseCode, presetMachine, randomMachine, readAt, recordFor, resize, ruleIndex,
+  Runner, configKey, configRunsAway, parseCode, presetMachine, readAt, recordFor, resize, ruleIndex,
   sameMachine, stateName, step, toCode, validate,
 } from './logic';
 import { Cite, ReferenceList } from './references';
@@ -57,11 +57,9 @@ function writeUrl(m: Machine) {
 /** Display choices, remembered between visits on this device. */
 interface Layout {
   numbers: boolean;
-  display: boolean;
-  rule: boolean;
 }
 const LAYOUT_KEY = 'tm-layout-v2';
-const DEFAULT_LAYOUT: Layout = { numbers: true, display: true, rule: true };
+const DEFAULT_LAYOUT: Layout = { numbers: true };
 
 function loadLayout(): Layout {
   try {
@@ -381,7 +379,6 @@ const TuringMachines = () => {
   const setRule = (i: number, patch: Partial<Machine['rules'][number]>) =>
     apply({ ...machine, rules: machine.rules.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
 
-  const displaySummary = numbers ? 'Step numbers shown' : 'Step numbers hidden';
   /** The next-state menu: A, B, ..., then Z (halt). */
   const stateOptions = [...Array.from({ length: Math.max(machine.states, ...machine.rules.map(r => r.next)) }, (_, s) => s + 1), 0];
 
@@ -444,6 +441,12 @@ const TuringMachines = () => {
               }}
             />
           </span>
+          <span className="tm-code-field">
+            <label htmlFor="tm-states">States</label>
+            <select id="tm-states" value={machine.states} onChange={e => apply(resize(machine, Number(e.target.value)))}>
+              {Array.from({ length: MAX_STATES }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </span>
         </div>
         {codeError && <p className="tm-code-error">{codeError} The table is unchanged.</p>}
         <details className="tm-code-help" id="tm-code-help">
@@ -459,7 +462,8 @@ const TuringMachines = () => {
           </p>
           <p>
             Type or paste a code to load that machine, or edit the table and watch the code change. A code with a
-            mistake leaves the table as it is.
+            mistake leaves the table as it is. The States menu adds or removes states; a new state starts with every
+            rule set to write 1, move right and halt.
           </p>
         </details>
         <p className="tag-blurb">
@@ -469,27 +473,12 @@ const TuringMachines = () => {
         </p>
 
         <figure className="tag-figure">
-          <section className={`tag-display${layout.display ? '' : ' collapsed'}`} aria-label="Display settings">
-            <div id="tm-display-body" className="tag-display-body" hidden={!layout.display}>
-              <div className="tag-tool">
-                <label className="tag-inline">
-                  <input type="checkbox" checked={numbers} onChange={e => setLayoutValue({ numbers: e.target.checked })} />
-                  Show step numbers
-                </label>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="tag-display-toggle"
-              aria-expanded={layout.display}
-              aria-controls="tm-display-body"
-              onClick={() => setLayoutValue({ display: !layout.display })}
-            >
-              <span>Display settings</span>
-              {!layout.display && <span className="tag-panel-summary">{displaySummary}</span>}
-              <span className="tag-chevron" aria-hidden="true" />
-            </button>
-          </section>
+          <div className="tag-display tm-display">
+            <label className="tag-inline">
+              <input type="checkbox" checked={numbers} onChange={e => setLayoutValue({ numbers: e.target.checked })} />
+              Show step numbers
+            </label>
+          </div>
 
           <div className="tag-stage tm-stage">
             <ol className={`tag-steps tm-steps${numbers ? '' : ' tm-no-numbers'}`} ref={listRef} aria-label="Tape at each step" tabIndex={0}>
@@ -521,6 +510,10 @@ const TuringMachines = () => {
                     <th scope="col">Write</th>
                     <th scope="col">Move</th>
                     <th scope="col">Next</th>
+                    {/* On narrow screens a state's two rules sit side by side, so the headings repeat. */}
+                    {['State', 'Reads', '', 'Write', 'Move', 'Next'].map((h, k) => (
+                      <td key={k} className="tm-dup" aria-hidden="true">{h}</td>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -532,7 +525,7 @@ const TuringMachines = () => {
                     return (
                       <tr key={i} className={[active ? 'active' : '', b === 0 ? 'tm-first' : ''].filter(Boolean).join(' ') || undefined}>
                         <th scope="row">
-                          {b === 0 ? s : <span className="visually-hidden">{s}</span>}
+                          {b === 0 ? s : <span className="tm-repeat">{s}</span>}
                           {active && <span className="visually-hidden">{halted ? ' (this rule halted the machine)' : ' (the rule in use)'}</span>}
                         </th>
                         <td><span className="tag-cell tm-cell">{b}</span></td>
@@ -662,43 +655,6 @@ const TuringMachines = () => {
           </div>
         )}
 
-        <section className={`tag-panel${layout.rule ? '' : ' collapsed'}`} aria-label="Machine settings">
-          <div className="tag-panel-head">
-            <span className="tag-panel-title">Machine</span>
-            <span className="tag-panel-summary">{plural(machine.states, 'state')}</span>
-            <button
-              type="button"
-              className="tag-panel-toggle"
-              aria-expanded={layout.rule}
-              aria-controls="tm-rule-body"
-              aria-label="Machine details"
-              onClick={() => setLayoutValue({ rule: !layout.rule })}
-            >
-              <span aria-hidden="true">{layout.rule ? 'Hide' : 'Edit'}</span>
-              <span className="tag-chevron" aria-hidden="true" />
-            </button>
-          </div>
-          <div id="tm-rule-body" className="tag-panel-body" hidden={!layout.rule}>
-            <div className="tag-panel-col">
-              <div className="tag-field">
-                <label htmlFor="tm-states">Number of states</label>
-                <select id="tm-states" value={machine.states} onChange={e => apply(resize(machine, Number(e.target.value)))}>
-                  {Array.from({ length: MAX_STATES }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
-                </select>
-              </div>
-              <p className="tag-hint">
-                Edit the rules in the table above. A new state starts with every rule set to write 1, move right and
-                halt.
-              </p>
-              <div className="tag-inline">
-                <button type="button" className="btn-theme tag-small" onClick={() => apply(randomMachine(machine.states))}>
-                  Random machine
-                </button>
-                <span className="tag-hint">with {plural(machine.states, 'state')} and one halting rule</span>
-              </div>
-            </div>
-          </div>
-        </section>
       </section>
 
       <section className="tag-about" aria-labelledby="how-heading">
