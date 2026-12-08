@@ -271,16 +271,6 @@ const TuringMachines = () => {
     if (!finished) commit(n);
   };
 
-  const back = () => {
-    setPlaying(false);
-    if (history.length < 2) return;
-    const last = history[history.length - 1];
-    const key = configKey(last);
-    if (seen.current.get(key) === history.length - 1) seen.current.delete(key);
-    setHistory(history.slice(0, -1));
-    setEnd(null);
-  };
-
   // Playback.
   useEffect(() => {
     if (!playing) return;
@@ -527,6 +517,7 @@ const TuringMachines = () => {
                   <tr>
                     <th scope="col">State</th>
                     <th scope="col">Reads</th>
+                    <td aria-hidden="true" />
                     <th scope="col">Write</th>
                     <th scope="col">Move</th>
                     <th scope="col">Next</th>
@@ -545,6 +536,7 @@ const TuringMachines = () => {
                           {active && <span className="visually-hidden">{halted ? ' (this rule halted the machine)' : ' (the rule in use)'}</span>}
                         </th>
                         <td><span className="tag-cell tm-cell">{b}</span></td>
+                        <td className="tm-arrow" aria-hidden="true">→</td>
                         <td>
                           <button
                             type="button"
@@ -576,7 +568,7 @@ const TuringMachines = () => {
                             onChange={e => setRule(i, { next: Number(e.target.value) })}
                           >
                             {stateOptions.map(n => (
-                              <option key={n} value={n}>{n === 0 ? 'Z halt' : n > machine.states ? `${stateName(n)} missing` : stateName(n)}</option>
+                              <option key={n} value={n}>{n === 0 ? 'Z' : n > machine.states ? `${stateName(n)} missing` : stateName(n)}</option>
                             ))}
                           </select>
                         </td>
@@ -586,7 +578,7 @@ const TuringMachines = () => {
                 </tbody>
               </table>
               <p className={`tag-stop${halted ? ' active' : ''}`}>
-                {halted ? 'Halted: the last rule went to Z.' : 'Write and Move switch when clicked. Next state Z means halt.'}
+                {halted ? 'Halted: the last rule went to Z.' : 'Write and Move switch when clicked. Next state Z, shown white on black, means halt.'}
               </p>
             </div>
           </div>
@@ -606,7 +598,6 @@ const TuringMachines = () => {
             <button type="button" className="btn-theme" disabled={finished} aria-pressed={playing} onClick={() => { dropRun(); setPlaying(p => !p); }}>
               {playing ? 'Pause' : 'Play'}
             </button>
-            <button type="button" className="btn-theme" disabled={history.length < 2} onClick={back}>Back</button>
             <button type="button" className="btn-theme" disabled={history.length < 2 && !runner} onClick={resetTrace}>Reset</button>
             <label className="tag-speed">
               Speed{' '}
@@ -782,7 +773,7 @@ const TuringMachines = () => {
           verified by computer (<Cite to="quanta2024">Quanta</Cite> tells the story).
         </p>
         <p>
-          Step by step, this page keeps a copy of the tape for every step so that Back works, which is why it stops
+          Step by step, this page keeps a copy of the tape for every step, for the step list, the chart and spotting repeats, which is why it stops
           after {fmt(MAX_HISTORY)} steps: at one step a second, the 5-state champion would take a year and a half.
           Skip to the end keeps only the current tape and runs the whole thing in a second or two. It stops at{' '}
           {fmt(MAX_RUN)} steps, a little past BB(5), and that is enough for any machine with 5 states or fewer: one
