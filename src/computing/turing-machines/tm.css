@@ -151,7 +151,24 @@
 }
 
 .tm-page .tm-table select.tm-halt {
+  background: var(--tm-one);
+  border-color: var(--ink);
+  color: var(--tm-zero);
   font-weight: 700;
+}
+
+/* The open menu keeps the normal colors. */
+.tm-page .tm-table select.tm-halt option {
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 400;
+}
+
+/* Between what a rule reads and what it does. */
+.tm-table td.tm-arrow {
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 1.1rem;
 }
 
 .tm-page select[aria-invalid='true'],
