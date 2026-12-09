@@ -31,10 +31,11 @@ const W = {
   misere: { title: 'Misère Nim & Last-Stone-Loses Logic Puzzles', url: tpt('The-Math-of-Winning-Misere-Nim-Last-Stone-Loses-Logic-Puzzles-Grades-510-18545875') },
   notakto1: { title: 'NoTakTo Part 1: One & Two Boards', url: tpt('The-Math-of-Winning-NoTakTo-Strategy-One-Two-Boards-Misere-Tic-Tac-Toe-18549941') },
   notakto2: { title: 'NoTakTo Part 2: Three or More Boards', url: tpt('The-Math-of-Winning-NoTakTo-Part-2-Three-or-More-Boards-Misere-Tic-Tac-Toe-18556573') },
+  collatz: { title: 'The Collatz 3N+1 Problem: An Unsolved Math Mystery (free)', url: tpt('FREE-Collatz-3N1-Problem-An-Unsolved-Math-Mystery-Computing-in-the-Small-18695764'), free: true },
   mex: { title: 'Mex, Nimbers & Sprague–Grundy', url: tpt('The-Math-of-Winning-Mex-Nimbers-SpragueGrundy-Grundy-Kayles-Chomp-712-18546236') },
 } satisfies Record<string, Worksheet>;
 
-/** The worksheets for each page, keyed like SiteFooter's pageName(): the first part of the path. */
+/** The worksheets for each page, keyed like SiteFooter's worksheetKey(): the first part of the path, or computing/<lesson>. */
 export const WORKSHEETS: Record<string, Worksheet[]> = {
   'race-to-21': [W.race],
   nim: [W.nim],
@@ -47,6 +48,7 @@ export const WORKSHEETS: Record<string, Worksheet[]> = {
   'misere-nim': [W.misere],
   notakto: [W.notakto1, W.notakto2],
   'discussion.html': [W.notakto1, W.notakto2],
+  'computing/collatz': [W.collatz],
 };
 
 /** A store or product link tagged so TpT referral reports show it came from this site. */

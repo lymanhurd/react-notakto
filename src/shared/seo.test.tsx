@@ -69,4 +69,16 @@ describe('worksheet links', () => {
     cleanup()
     window.history.pushState({}, '', '/')
   })
+
+  it('links the Collatz lesson footer to its free packet', () => {
+    window.history.pushState({}, '', '/computing/collatz/')
+    render(<SiteFooter />)
+    expect(document.querySelector('.store-note')!.textContent).toContain('Teaching with this lesson?')
+    const links = [...document.querySelectorAll('a[data-umami-event-location="game-page-packet:computing/collatz"]')]
+    expect(links).toHaveLength(1)
+    expect(links[0].getAttribute('href')).toContain('18695764')
+    expect(links[0].getAttribute('href')).toContain('utm_campaign=computing%2Fcollatz')
+    cleanup()
+    window.history.pushState({}, '', '/')
+  })
 })

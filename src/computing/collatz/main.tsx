@@ -12,7 +12,7 @@ createRoot(rootElement).render(
     <div className="page">
       <LessonTop />
       <Collatz />
-      <SiteFooter showStore={false} />
+      <SiteFooter />
     </div>
   </StrictMode>
 );

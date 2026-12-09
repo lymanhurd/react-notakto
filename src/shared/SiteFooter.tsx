@@ -13,6 +13,12 @@ function pageName(): string {
   return window.location.pathname.split('/').filter(Boolean)[0] ?? 'home';
 }
 
+/** Key into WORKSHEETS: the first part of the path, or "computing/<lesson>" on a lesson page. */
+function worksheetKey(): string {
+  const parts = window.location.pathname.split('/').filter(Boolean);
+  return parts[0] === 'computing' && parts[1] ? `computing/${parts[1]}` : (parts[0] ?? 'home');
+}
+
 /**
  * Footer shared by every page: a note pointing teachers to the worksheet store,
  * the Lyman's Logic Games badge, About/Contact links and build info. The front
@@ -25,21 +31,23 @@ const SiteFooter = ({ showStore = true }: { showStore?: boolean }) => {
   useBadgeBaseline();
   const section = currentSection();
   const page = pageName();
-  const worksheets = WORKSHEETS[page] ?? [];
+  const sheetKey = worksheetKey();
+  const worksheets = WORKSHEETS[sheetKey] ?? [];
+  const noun = page === 'computing' ? 'lesson' : 'game';
   return (
   <>
     {showStore && (
       <aside className="store-note" aria-label="Classroom worksheets">
         {worksheets.length ? (
           <p>
-            <strong>Teaching with this game?</strong>{' '}
+            <strong>Teaching with this {noun}?</strong>{' '}
             {worksheets.length > 1 ? 'It has two classroom packets with answer keys' : 'It has a classroom packet with an answer key'}
             {' '}on <em>Teachers Pay Teachers</em>:{' '}
             {worksheets.map((w, i) => (
               <span key={w.url}>
                 {i > 0 && ' and '}
-                <a href={withUtm(w.url, page)} target="_blank" rel="noopener"
-                  {...storeClickAttrs(`game-page-packet:${page}`)}>
+                <a href={withUtm(w.url, sheetKey)} target="_blank" rel="noopener"
+                  {...storeClickAttrs(`game-page-packet:${sheetKey}`)}>
                   {w.title}<span className="visually-hidden"> (opens Teachers Pay Teachers in a new tab)</span>
                 </a>
               </span>
