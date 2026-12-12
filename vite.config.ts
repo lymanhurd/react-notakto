@@ -99,13 +99,14 @@ const pages: Record<string, string> = {
     symmetryLetters: resolve(__dirname, 'symmetry/letters/index.html'),
     symmetryFriezes: resolve(__dirname, 'symmetry/friezes/index.html'),
     symmetryGlides: resolve(__dirname, 'symmetry/glides/index.html'),
+    symmetryRestriction: resolve(__dirname, 'symmetry/restriction/index.html'),
 }
 
 /**
  * Pages kept out of sitemap.xml: progress shows only what this browser has saved, and
  * the Symmetry pages are unreleased (take them out of this list when it is linked from the site).
  */
-export const SITEMAP_EXCLUDE = new Set(['progress', 'symmetry', 'symmetryLetters', 'symmetryFriezes', 'symmetryGlides'])
+export const SITEMAP_EXCLUDE = new Set(['progress', 'symmetry', 'symmetryLetters', 'symmetryFriezes', 'symmetryGlides', 'symmetryRestriction'])
 
 /** The public URL of a page entry: foo/index.html → /foo/, discussion.html → /discussion.html. */
 function pageUrl(file: string): string {

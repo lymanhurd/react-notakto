@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from 'react';
+import { FOLDS, allowed, fmt, fmtAngle, foldOf, gap, isWhole, points, verdict } from './restriction';
+
+/** One step t is this many SVG units; y is flipped so up is up. */
+const T = 100;
+const X = (x: number) => x * T;
+const Y = (y: number) => -y * T;
+/** How long a turn takes to play, and how long it holds still first. */
+const PLAY_MS = 1600;
+const HOLD = 0.25;
+
+const calm = () =>
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-calm');
+
+const Dot = ({ x, y, label, dx = 0, className = '' }: { x: number; y: number; label: string; dx?: number; className?: string }) => {
+  const above = className.includes('turned');
+  return (
+  <g className={`restriction-point ${className}`}>
+    <circle cx={X(x)} cy={Y(y)} r={9} />
+    <text x={X(x) + dx} y={Y(y) + (above ? (y < 0.4 ? -48 : -20) : 34)} textAnchor="middle">{label}</text>
+  </g>
+  );
+};
+
+/** The picture: A B C D, the two turned segments, and where the lattice needs its points on the new row. */
+function Picture({ deg }: { deg: number }) {
+  const p = points(deg);
+  const g = gap(deg);
+  const whole = isWhole(g);
+  const h = p.A2.y;
+  // Lattice points the row through A′ must have: A′ plus whole steps.
+  const ticks = [];
+  for (let k = -3; k <= 5; k++) ticks.push(p.A2.x + k);
+  const r = (deg * Math.PI) / 180;
+  const arc = (cx: number, from: number, sweep: 0 | 1) => {
+    const s = 0.32;
+    const ex = cx + s * Math.cos(from);
+    const ey = s * Math.sin(from);
+    return `M${X(cx + s * (sweep ? -1 : 1))} ${Y(0)} A${s * T} ${s * T} 0 0 ${sweep} ${X(ex)} ${Y(ey)}`;
+  };
+  return (
+    <>
+      <line className="restriction-row" x1={X(-1.6)} y1={Y(0)} x2={X(4.6)} y2={Y(0)} />
+      {deg > 0 && h > 0.01 && (
+        <g className="restriction-new-row">
+          <line x1={X(-1.6)} y1={Y(h)} x2={X(4.6)} y2={Y(h)} />
+          {ticks.filter(x => x > -1.6 && x < 4.6).map(x => <circle key={x} cx={X(x)} cy={Y(h)} r={14} />)}
+        </g>
+      )}
+      <line className="restriction-old" x1={X(0)} y1={Y(0)} x2={X(1)} y2={Y(0)} />
+      <line className="restriction-old" x1={X(2)} y1={Y(0)} x2={X(3)} y2={Y(0)} />
+      {deg > 0 && (
+        <>
+          <path className="restriction-arc" d={arc(1, Math.PI - r, 1)} />
+          <path className="restriction-arc" d={arc(2, r, 0)} />
+        </>
+      )}
+      <line className="restriction-turned" x1={X(1)} y1={Y(0)} x2={X(p.A2.x)} y2={Y(p.A2.y)} />
+      <line className="restriction-turned" x1={X(2)} y1={Y(0)} x2={X(p.D2.x)} y2={Y(p.D2.y)} />
+      {deg > 0 && h > 0.01 && Math.abs(g) > 0.01 && (
+        <g className={`restriction-gap ${whole ? 'fits' : 'misses'}`}>
+          <line x1={X(p.A2.x)} y1={Y(h) - 56} x2={X(p.D2.x)} y2={Y(h) - 56} />
+          <line x1={X(p.A2.x)} y1={Y(h) - 64} x2={X(p.A2.x)} y2={Y(h) - 48} />
+          <line x1={X(p.D2.x)} y1={Y(h) - 64} x2={X(p.D2.x)} y2={Y(h) - 48} />
+          <text x={X((p.A2.x + p.D2.x) / 2)} y={Y(h) - 66} textAnchor="middle">{fmt(Math.abs(g))} {whole ? '✓' : '✗'}</text>
+        </g>
+      )}
+      <Dot {...p.A} label="A" />
+      <Dot {...p.B} label="B" />
+      <Dot {...p.C} label="C" />
+      <Dot {...p.D} label="D" />
+      {deg > 0 && <Dot {...p.A2} label="A′" dx={g < 0.05 && g > -0.05 ? -22 : 0} className="turned" />}
+      {deg > 0 && <Dot {...p.D2} label="D′" dx={g < 0.05 && g > -0.05 ? 22 : 0} className={`turned ${whole ? 'fits' : 'misses'}`} />}
+    </>
+  );
+}
+
+/** Pick a turn; watch the outer segments swing towards each other; see whether A′D′ is a whole number of steps. */
+const RestrictionDemo = () => {
+  const [deg, setDeg] = useState(72);
+  const [shown, setShown] = useState(72);
+  const [playing, setPlaying] = useState(false);
+  const frame = useRef(0);
+
+  const play = (target: number) => {
+    cancelAnimationFrame(frame.current);
+    setDeg(target);
+    if (calm()) { setShown(target); setPlaying(false); return; }
+    setPlaying(true);
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / PLAY_MS);
+      const u = t < HOLD ? 0 : (t - HOLD) / (1 - HOLD);
+      const ease = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+      setShown(target * ease);
+      if (t < 1) frame.current = requestAnimationFrame(step);
+      else setPlaying(false);
+    };
+    frame.current = requestAnimationFrame(step);
+  };
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  const slide = (v: number) => {
+    cancelAnimationFrame(frame.current);
+    setPlaying(false);
+    setDeg(v);
+    setShown(v);
+  };
+
+  const fold = foldOf(deg);
+  const text = verdict(deg);
+
+  return (
+    <div className="restriction-demo">
+      <div className="restriction-folds" role="group" aria-label="Turns to try">
+        {FOLDS.map(n => {
+          const a = 360 / n;
+          return (
+            <button key={n} type="button" className="btn-theme" aria-pressed={fold === n} onClick={() => play(a)}>
+              {n}-fold <span className="restriction-fold-angle">{fmtAngle(Number(a.toFixed(2)))}</span>
+              {fold === n && !playing && <span aria-hidden="true">{allowed(a) ? ' ✓' : ' ✗'}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <svg className="restriction-picture" viewBox="-170 -200 640 250" role="img"
+        aria-label={playing ? `The outer segments turning by ${fmtAngle(deg)}.` : `Points A, B, C and D in a row, one step apart. A turned about B and D turned about C, the other way. ${text}`}>
+        <Picture deg={shown} />
+      </svg>
+
+      <div className="restriction-slider">
+        <label htmlFor="restriction-angle">Angle of turn</label>
+        <input id="restriction-angle" type="range" min={0} max={180} step={1} value={Math.round(deg)}
+          aria-valuetext={fmtAngle(Number(deg.toFixed(2)))} onChange={e => slide(Number(e.target.value))} />
+        <span className="restriction-angle" aria-hidden="true">{fmtAngle(Number(deg.toFixed(2)))}</span>
+        <button type="button" className="btn-theme" onClick={() => play(deg)}>Replay</button>
+      </div>
+
+      <p className={`letter-feedback ${playing ? '' : allowed(deg) ? 'right' : 'wrong'}`} role="status" aria-live={playing ? 'off' : 'polite'}>
+        {playing ? `Turning by ${fmtAngle(Number(deg.toFixed(2)))}…` : text}
+      </p>
+    </div>
+  );
+};
+
+export default RestrictionDemo;

@@ -1,0 +1,126 @@
+/* The crystallographic restriction demo. Shares feedback and table styles with the other symmetry demos. */
+
+.restriction-demo {
+  margin: 16px 0;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.restriction-folds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.restriction-folds .btn-theme[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.restriction-fold-angle {
+  font-weight: 400;
+  font-size: 0.85em;
+}
+
+.restriction-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 16px 0 8px;
+  background: var(--bg);
+  border: 1px dashed var(--muted);
+  border-radius: 8px;
+}
+
+.restriction-row,
+.restriction-old {
+  stroke: var(--muted);
+  stroke-width: 3;
+}
+
+.restriction-old {
+  stroke-dasharray: 8 8;
+}
+
+.restriction-new-row line {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 2 8;
+}
+
+/* Where the lattice needs its points on the new row: open rings, one step apart from A′. */
+.restriction-new-row circle {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.restriction-turned {
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.restriction-arc {
+  fill: none;
+  stroke: var(--last);
+  stroke-width: 3;
+}
+
+.restriction-point circle {
+  fill: var(--ink);
+}
+
+.restriction-point.turned circle {
+  fill: var(--accent);
+}
+
+.restriction-point.misses circle {
+  fill: var(--last);
+}
+
+.restriction-point text,
+.restriction-gap text {
+  fill: var(--ink);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.restriction-gap line {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.restriction-gap.misses line {
+  stroke: var(--last);
+  stroke-dasharray: 6 4;
+}
+
+.restriction-slider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+}
+
+.restriction-slider input {
+  flex: 1 1 200px;
+  max-width: 420px;
+  accent-color: var(--accent);
+}
+
+.restriction-slider .restriction-angle {
+  min-width: 4.5em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.restriction-table tr.restriction-ok th,
+.restriction-table tr.restriction-ok td {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  font-weight: 600;
+}

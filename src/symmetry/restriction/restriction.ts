@@ -1,0 +1,55 @@
+// The crystallographic restriction, measured with four lattice points in a row.
+//
+// A, B, C, D sit one shortest step t apart. Turning A about B by θ (clockwise) and D about C by
+// θ the other way lifts both to the same height, so A′D′ is horizontal. Its signed length, in
+// units of t, is 1 + 2 cos θ, and it must be a whole number of t for a lattice to allow the turn.
+
+/** The signed length of A′D′ in units of t: positive when D′ is still to the right of A′. */
+export const gap = (deg: number) => 1 + 2 * Math.cos((deg * Math.PI) / 180);
+
+/** Whether a number is whole, allowing for rounding in the cosine. */
+export const isWhole = (x: number) => Math.abs(x - Math.round(x)) < 1e-9;
+
+/** Whether a lattice can have a turn by this angle. */
+export const allowed = (deg: number) => isWhole(gap(deg));
+
+/** Where the four points and the two turned ones are, with t = 1 and y pointing up. */
+export function points(deg: number) {
+  const r = (deg * Math.PI) / 180;
+  return {
+    A: { x: 0, y: 0 }, B: { x: 1, y: 0 }, C: { x: 2, y: 0 }, D: { x: 3, y: 0 },
+    A2: { x: 1 - Math.cos(r), y: Math.sin(r) },
+    D2: { x: 2 + Math.cos(r), y: Math.sin(r) },
+  };
+}
+
+/** n-fold turns to try, from 2-fold up. */
+export const FOLDS = [2, 3, 4, 5, 6, 7, 8, 10, 12];
+
+/** An angle written for reading: 72°, or 51.43° for a 7-fold turn. */
+export const fmtAngle = (deg: number) => `${Number.isInteger(deg) ? deg : deg.toFixed(2)}°`;
+
+/** A number written to three places, without a stray minus zero. */
+export const fmt = (x: number) => {
+  const s = isWhole(x) ? String(Math.round(x) || 0) : x.toFixed(3);
+  return s.replace('-', '−');
+};
+
+/** The fold of a turn, when the angle is 360/n for a whole n. */
+export const foldOf = (deg: number) => (deg > 0 && isWhole(360 / deg) ? Math.round(360 / deg) : null);
+
+/** What the picture shows, in words, for the status line and the picture's description. */
+export function verdict(deg: number): string {
+  const g = gap(deg);
+  const n = foldOf(deg);
+  const turn = `Turning by ${fmtAngle(deg)}${n ? ` (a ${n}-fold turn)` : ''}`;
+  const len = `A′D′ = 1 + 2 cos ${fmtAngle(deg)} = ${fmt(g)} ${fmt(g) === '1' || fmt(g) === '−1' ? 'step' : 'steps'}`;
+  if (deg === 0) return `${turn} moves nothing: ${len}.`;
+  if (!isWhole(g)) {
+    return `${turn}: ${len}. That is not a whole number of steps, so no lattice has this turn.`;
+  }
+  const k = Math.round(g);
+  const where = k === 0 ? ' A′ and D′ land on the same point.'
+    : k < 0 ? ' D′ ends up one step to the left of A′.' : '';
+  return `${turn}: ${len}, a whole number of steps, so a lattice can have this turn.${where}`;
+}
