@@ -1,8 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { LETTER_PATHS } from '../letters/letters';
 import {
-  CENTER, FRIEZES, GROUPS, MOVES, QUESTIONS, type Frieze, type FriezeGroup, type MoveId, type Orientation, type Question,
-  groupHint, groupOf, isSymmetry, moveInfo, moveResult, motifAt,
+  FRIEZES, GROUPS, MOVE_KINDS, QUESTIONS, type Frieze, type FriezeGroup, type Move, type MoveKind, type Orientation,
+  type Question, findingFor, groupHint, groupOf, moveKey, moveResult, motifAt, stillPossible,
 } from './friezes';
 
 /** Each cell is 100 units wide; the view shows cells 0 to 8, with the centre cell in the middle. */
@@ -11,8 +11,11 @@ const VIEW_CELLS = 9;
 /** Cells drawn beyond the view on each side, so a moved copy still fills it. */
 const EXTRA = 9;
 const MID_Y = 50;
-const ON_X = CENTER * CELL + CELL / 2;
-const BETWEEN_X = (CENTER + 1) * CELL;
+/** The middle cell of the view, where the slide and glide arrows start. */
+const MIDDLE = 4;
+const MIDDLE_X = MIDDLE * CELL + CELL / 2;
+/** The x coordinate of a place on the strip (see Move in friezes.ts). */
+const xOf = (at: number) => at * CELL + CELL / 2;
 
 const ORIENT: Record<Orientation, string> = {
   0: '',
@@ -22,15 +25,13 @@ const ORIENT: Record<Orientation, string> = {
 };
 
 /** The CSS transform (and its origin, in SVG units) that carries the strip through a move. */
-function moveTransform(f: Frieze, id: MoveId): CSSProperties {
+function moveTransform(f: Frieze, m: Move): CSSProperties {
   const p = f.motifs.length;
-  switch (id) {
+  switch (m.kind) {
     case 'slide': return { transform: `translateX(${p * CELL}px)` };
-    case 'vOn': return { transformOrigin: `${ON_X}px ${MID_Y}px`, transform: 'scaleX(-1)' };
-    case 'vBetween': return { transformOrigin: `${BETWEEN_X}px ${MID_Y}px`, transform: 'scaleX(-1)' };
+    case 'v': return { transformOrigin: `${xOf(m.at)}px ${MID_Y}px`, transform: 'scaleX(-1)' };
     case 'h': return { transformOrigin: `0px ${MID_Y}px`, transform: 'scaleY(-1)' };
-    case 'rOn': return { transformOrigin: `${ON_X}px ${MID_Y}px`, transform: 'rotate(180deg)' };
-    case 'rBetween': return { transformOrigin: `${BETWEEN_X}px ${MID_Y}px`, transform: 'rotate(180deg)' };
+    case 'r': return { transformOrigin: `${xOf(m.at)}px ${MID_Y}px`, transform: 'rotate(180deg)' };
     case 'glide': return { transformOrigin: `0px ${MID_Y}px`, transform: `translateX(${(p * CELL) / 2}px) scaleY(-1)` };
   }
 }
@@ -56,22 +57,58 @@ const Arrow = ({ from, to, y }: { from: number; to: number; y: number }) => (
 );
 
 /** The mark for a move: mirror line, half-turn lens, glide axis with its slide, or the slide itself. */
-function MoveMark({ f, id }: { f: Frieze; id: MoveId }) {
+function MoveMark({ f, m }: { f: Frieze; m: Move }) {
   const p = f.motifs.length;
-  switch (id) {
-    case 'slide': return <Arrow from={ON_X} to={ON_X + p * CELL} y={-6} />;
-    case 'vOn': return <line className="symmetry-mark" x1={ON_X} y1={-12} x2={ON_X} y2={112} />;
-    case 'vBetween': return <line className="symmetry-mark" x1={BETWEEN_X} y1={-12} x2={BETWEEN_X} y2={112} />;
+  switch (m.kind) {
+    case 'slide': return <Arrow from={MIDDLE_X} to={MIDDLE_X + p * CELL} y={-6} />;
+    case 'v': return <line className="symmetry-mark" x1={xOf(m.at)} y1={-12} x2={xOf(m.at)} y2={112} />;
     case 'h': return <line className="symmetry-mark" x1={0} y1={MID_Y} x2={VIEW_CELLS * CELL} y2={MID_Y} />;
-    case 'rOn': return <Lens x={ON_X} />;
-    case 'rBetween': return <Lens x={BETWEEN_X} />;
+    case 'r': return <Lens x={xOf(m.at)} />;
     case 'glide': return (
       <>
         <line className="symmetry-mark glide" x1={0} y1={MID_Y} x2={VIEW_CELLS * CELL} y2={MID_Y} />
-        <Arrow from={ON_X} to={ON_X + (p * CELL) / 2} y={-6} />
+        <Arrow from={MIDDLE_X} to={MIDDLE_X + (p * CELL) / 2} y={-6} />
       </>
     );
   }
+}
+
+/** Where a place is, counting letters from the left edge of the view, for screen readers. */
+function placeName(at: number, first: number): string {
+  const n = Math.floor(at) - first + 1;
+  return Number.isInteger(at) ? `through letter ${n}` : `between letters ${n} and ${n + 1}`;
+}
+
+/** The mirrors or centres to choose from, as buttons drawn on the strip. */
+function Candidates({ kind, first, last, onPick }: { kind: 'v' | 'r'; first: number; last: number; onPick: (at: number) => void }) {
+  const places: number[] = [];
+  for (let at = first; at <= last; at += 0.5) places.push(at);
+  return (
+    <>
+      {places.map(at => {
+        const x = xOf(at);
+        const name = kind === 'v' ? `Mirror ${placeName(at, first)}` : `Half-turn centre ${placeName(at, first).replace('through', 'on')}`;
+        return (
+          <g key={at} className="frieze-candidate" role="button" tabIndex={0} aria-label={name}
+            onClick={() => onPick(at)}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(at); } }}>
+            <title>{name}</title>
+            {kind === 'v' ? (
+              <>
+                <rect className="frieze-hit" x={x - 18} y={-20} width={36} height={140} />
+                <line className="symmetry-mark choice" x1={x} y1={-12} x2={x} y2={112} />
+              </>
+            ) : (
+              <>
+                <circle className="frieze-hit" cx={x} cy={MID_Y} r={22} />
+                <Lens x={x} />
+              </>
+            )}
+          </g>
+        );
+      })}
+    </>
+  );
 }
 
 /** On a narrow screen the strip shows only the five middle cells, so the letters stay a readable size. */
@@ -90,37 +127,52 @@ function useNarrow(): boolean {
 }
 
 type Feedback = { kind: 'right' | 'wrong' | 'info'; text: string };
-type Finding = 'yes' | 'no' | 'unknown';
 
 /** Lyman's frieze demo: try the moves on a strip of letters, then name its frieze group. */
 const FriezeDemo = () => {
   const [index, setIndex] = useState(0);
-  const [move, setMove] = useState<{ id: MoveId; play: number } | null>(null);
-  const [tried, setTried] = useState<Set<MoveId>>(new Set());
+  const [move, setMove] = useState<{ m: Move; play: number } | null>(null);
+  const [choosing, setChoosing] = useState<'v' | 'r' | null>(null);
+  const [tried, setTried] = useState<Set<string>>(new Set());
   const [solved, setSolved] = useState<Set<string>>(new Set());
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const f = FRIEZES[index];
   const narrow = useNarrow();
-  const viewBox = narrow ? `${(CENTER - 2) * CELL} -20 ${5 * CELL} 140` : `0 -20 ${VIEW_CELLS * CELL} 140`;
+  const first = narrow ? MIDDLE - 2 : 1;
+  const last = narrow ? MIDDLE + 2 : VIEW_CELLS - 2;
+  const viewBox = narrow ? `${(MIDDLE - 2) * CELL} -20 ${5 * CELL} 140` : `0 -20 ${VIEW_CELLS * CELL} 140`;
 
   const choose = (i: number) => {
     setIndex(i);
     setMove(null);
+    setChoosing(null);
     setTried(new Set());
     setFeedback(null);
   };
 
-  const play = (id: MoveId) => {
-    setMove(m => ({ id, play: (m?.play ?? 0) + 1 }));
-    setTried(t => new Set(t).add(id));
-    setFeedback({ kind: 'info', text: moveResult(f, id) });
+  const play = (m: Move) => {
+    setChoosing(null);
+    setMove(prev => ({ m, play: (prev?.play ?? 0) + 1 }));
+    setTried(t => new Set(t).add(moveKey(f, m)));
+    setFeedback({ kind: 'info', text: moveResult(f, m) });
   };
 
-  const finding = (q: Question): Finding => {
-    const moves = MOVES.filter(m => m.question === q);
-    if (moves.some(m => tried.has(m.id) && isSymmetry(f, m.id))) return 'yes';
-    return moves.every(m => tried.has(m.id)) ? 'no' : 'unknown';
+  const press = (kind: MoveKind) => {
+    if (kind === 'v' || kind === 'r') {
+      setMove(null);
+      setChoosing(kind);
+      setFeedback({
+        kind: 'info',
+        text: kind === 'v'
+          ? 'Where should the mirror go? Click one of the dashed lines, through a letter or between two (or Tab to one and press Enter).'
+          : 'Where should the centre of the half turn go? Click one of the lenses, on a letter or between two (or Tab to one and press Enter).',
+      });
+      return;
+    }
+    play({ kind } as Move);
   };
+
+  const findings = Object.fromEntries(QUESTIONS.map(({ q }) => [q, findingFor(f, q, tried)])) as Record<Question, ReturnType<typeof findingFor>>;
 
   const pick = (g: FriezeGroup) => {
     if (groupOf(f).id !== g.id) {
@@ -131,8 +183,14 @@ const FriezeDemo = () => {
     setFeedback({ kind: 'right', text: `Yes: ${f.spoken} is a ${g.conway.toLowerCase()} (${g.iuc}, ${g.orbifold}).` });
   };
 
-  const active = move ? moveInfo(move.id) : null;
-  const label = `A frieze of ${f.spoken}.` + (move ? ` ${moveResult(f, move.id)}` : '');
+  const label = `A frieze of ${f.spoken}.` + (move ? ` ${moveResult(f, move.m)}` : '');
+  /** ✓ or ✗ on a button once that kind of move has been tried. */
+  const mark = (kind: MoveKind) => {
+    const q = MOVE_KINDS.find(k => k.kind === kind)!.question;
+    const result = q ? findings[q] : tried.has('slide') ? 'yes' : 'unknown';
+    if (result === 'unknown') return null;
+    return <span className="frieze-tried">{result === 'yes' ? ' ✓' : ' ✗'}<span className="visually-hidden">{result === 'yes' ? ', found' : ', ruled out'}</span></span>;
+  };
 
   return (
     <div className="frieze-demo">
@@ -144,25 +202,29 @@ const FriezeDemo = () => {
         ))}
       </div>
 
-      <svg className={`frieze-strip${move ? ' frieze-moving' : ''}`} viewBox={viewBox} role="img" aria-label={label}>
+      <svg className={`frieze-strip${move ? ' frieze-moving' : ''}`} viewBox={viewBox}
+        role={choosing ? 'group' : 'img'} aria-label={choosing ? `A frieze of ${f.spoken}. Choose a ${choosing === 'v' ? 'mirror' : 'centre'}.` : label}>
         <g className="frieze-original"><Cells f={f} /></g>
         {move && (
-          <g key={`${f.id}-${move.play}`} className="frieze-copy" style={moveTransform(f, move.id)}>
+          <g key={`${f.id}-${move.play}`} className="frieze-copy" style={moveTransform(f, move.m)}>
             <Cells f={f} />
           </g>
         )}
-        {move && <MoveMark f={f} id={move.id} />}
+        {move && <MoveMark f={f} m={move.m} />}
+        {choosing && <Candidates kind={choosing} first={first} last={last} onPick={at => play({ kind: choosing, at })} />}
       </svg>
       <p className="frieze-legend">
-        {active
-          ? <>The pattern turns grey and the moved copy is drawn over it in teal{active.question || active.id === 'slide' ? ', and the move is marked in orange' : ''}.</>
-          : 'Pick a move below to see a copy of the strip carried through it.'}
+        {choosing
+          ? `Pick a ${choosing === 'v' ? 'mirror line' : 'centre'} on the strip.`
+          : move
+            ? 'The pattern turns grey and the moved copy is drawn over it in teal; the move is marked in orange.'
+            : 'Pick a move below to see a copy of the strip carried through it.'}
       </p>
 
       <div className="frieze-moves" role="group" aria-label="Moves to try">
-        {MOVES.map(m => (
-          <button key={m.id} type="button" className="btn-theme" onClick={() => play(m.id)}>
-            {m.label}{tried.has(m.id) && <span className="frieze-tried">{isSymmetry(f, m.id) ? ' ✓' : ' ✗'}<span className="visually-hidden">{isSymmetry(f, m.id) ? ' (looks the same)' : ' (looks different)'}</span></span>}
+        {MOVE_KINDS.map(k => (
+          <button key={k.kind} type="button" className="btn-theme" aria-pressed={k.placed ? choosing === k.kind : undefined} onClick={() => press(k.kind)}>
+            {k.label}{k.placed && <span aria-hidden="true">…</span>}{mark(k.kind)}
           </button>
         ))}
       </div>
@@ -187,21 +249,26 @@ const FriezeDemo = () => {
             <tr className="frieze-findings">
               <th scope="row">Your findings</th>
               {QUESTIONS.map(q => {
-                const v = finding(q.q);
-                return <td key={q.q}>{v === 'yes' ? 'Yes' : v === 'no' ? 'No' : 'Not tried'}</td>;
+                const v = findings[q.q];
+                return <td key={q.q}>{v === 'yes' ? 'Yes' : v === 'no' ? 'No' : 'Not known yet'}</td>;
               })}
               <td colSpan={2}></td>
             </tr>
-            {GROUPS.map(g => (
-              <tr key={g.id}>
+            {GROUPS.map(g => {
+              const possible = stillPossible(g, findings);
+              return (
+              <tr key={g.id} className={possible ? undefined : 'ruled-out'}>
                 <th scope="row">
-                  <button type="button" className="frieze-pick" onClick={() => pick(g)}>{g.conway}</button>
+                  <button type="button" className="frieze-pick" disabled={!possible} onClick={() => pick(g)}>
+                    {g.conway}{!possible && <span className="visually-hidden">{', ruled out'}</span>}
+                  </button>
                 </th>
                 {QUESTIONS.map(q => <td key={q.q}>{g.answers[q.q] ? 'Yes' : 'No'}</td>)}
                 <td><code>{g.iuc}</code></td>
                 <td>{g.orbifold}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

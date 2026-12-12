@@ -28,50 +28,69 @@ export const FRIEZES: Frieze[] = [
   { id: 'B', name: 'B B B B', spoken: 'B repeated', motifs: [up('B')] },
   { id: 'H', name: 'H H H H', spoken: 'H repeated', motifs: [up('H')] },
   { id: 'N', name: 'N N N N', spoken: 'N repeated', motifs: [up('N')] },
-  { id: 'Gg', name: 'G and upside-down G', spoken: 'G alternating with G flipped upside down', motifs: [up('G'), flipped('G')] },
+  { id: 'Ff', name: 'F and upside-down F', spoken: 'F alternating with F flipped upside down', motifs: [up('F'), flipped('F')] },
   { id: 'Aa', name: 'A and upside-down A', spoken: 'A alternating with A upside down', motifs: [up('A'), flipped('A')] },
 ];
 
-/** The cell the mirrors and half turns are placed on or next to (the middle of the view). */
-export const CENTER = 4;
+/**
+ * A move. Vertical mirrors and half turns also have a place along the strip, `at`, measured in
+ * cells: a whole number is the middle of a letter, and a number ending in .5 is the gap between
+ * two letters.
+ */
+export type Move =
+  | { kind: 'slide' }
+  | { kind: 'v'; at: number }
+  | { kind: 'h' }
+  | { kind: 'r'; at: number }
+  | { kind: 'glide' };
 
-export type MoveId = 'slide' | 'vOn' | 'vBetween' | 'h' | 'rOn' | 'rBetween' | 'glide';
+export type MoveKind = Move['kind'];
 
 /** The four questions a student answers about a frieze. */
 export type Question = 'h' | 'v' | 'r' | 'g';
 
-export interface Move {
-  id: MoveId;
-  label: string;
-  /** What the move does, as a phrase after the pattern's name. */
-  describe: string;
-  question: Question | null;
-}
-
-export const MOVES: Move[] = [
-  { id: 'slide', label: 'Slide one repeat', describe: 'slid along by one repeat', question: null },
-  { id: 'vOn', label: 'Vertical mirror through a letter', describe: 'flipped in a vertical mirror through a letter', question: 'v' },
-  { id: 'vBetween', label: 'Vertical mirror between letters', describe: 'flipped in a vertical mirror between two letters', question: 'v' },
-  { id: 'h', label: 'Horizontal mirror', describe: 'flipped in the horizontal mirror along the middle of the strip', question: 'h' },
-  { id: 'rOn', label: 'Half turn on a letter', describe: 'given a half turn about the middle of a letter', question: 'r' },
-  { id: 'rBetween', label: 'Half turn between letters', describe: 'given a half turn about a point between two letters', question: 'r' },
-  { id: 'glide', label: 'Glide reflection', describe: 'slid along by half a repeat and flipped top to bottom', question: 'g' },
+/** The buttons, in order. Vertical mirror and half turn then ask where on the strip. */
+export const MOVE_KINDS: { kind: MoveKind; label: string; question: Question | null; placed: boolean }[] = [
+  { kind: 'slide', label: 'Slide one repeat', question: null, placed: false },
+  { kind: 'v', label: 'Vertical mirror', question: 'v', placed: true },
+  { kind: 'h', label: 'Horizontal mirror', question: 'h', placed: false },
+  { kind: 'r', label: 'Half turn', question: 'r', placed: true },
+  { kind: 'glide', label: 'Glide reflection', question: 'g', placed: false },
 ];
 
-export const moveInfo = (id: MoveId) => MOVES.find(m => m.id === id)!;
+/** "the middle of a letter" or "the gap between two letters", for a place on the strip. */
+export const placeWords = (at: number) => (Number.isInteger(at) ? 'through the middle of a letter' : 'between two letters');
+
+/** What a move does, as a phrase after "The pattern". */
+export function describeMove(m: Move): string {
+  switch (m.kind) {
+    case 'slide': return 'slid along by one repeat';
+    case 'v': return `flipped in a vertical mirror ${placeWords(m.at)}`;
+    case 'h': return 'flipped in the horizontal mirror along the middle of the strip';
+    case 'r': return `given a half turn about a point ${Number.isInteger(m.at) ? 'in the middle of a letter' : 'between two letters'}`;
+    case 'glide': return 'slid along by half a repeat and flipped top to bottom';
+  }
+}
 
 /** Where a move sends cell k, and how it changes the orientation there. */
-export function mapCell(f: Frieze, id: MoveId, k: number): { to: number; d: Orientation } {
+export function mapCell(f: Frieze, m: Move, k: number): { to: number; d: Orientation } {
   const p = f.motifs.length;
-  switch (id) {
+  switch (m.kind) {
     case 'slide': return { to: k + p, d: 0 };
-    case 'vOn': return { to: 2 * CENTER - k, d: 1 };
-    case 'vBetween': return { to: 2 * CENTER + 1 - k, d: 1 };
+    case 'v': return { to: 2 * m.at - k, d: 1 };
     case 'h': return { to: k, d: 2 };
-    case 'rOn': return { to: 2 * CENTER - k, d: 3 };
-    case 'rBetween': return { to: 2 * CENTER + 1 - k, d: 3 };
+    case 'r': return { to: 2 * m.at - k, d: 3 };
     case 'glide': return { to: k + p / 2, d: 2 };
   }
+}
+
+/**
+ * The different kinds of place for a mirror or centre: places a whole repeat apart act the same,
+ * so a frieze with period p has 2p of them (p letter middles and p gaps).
+ */
+export function placeClass(f: Frieze, at: number): number {
+  const p = f.motifs.length;
+  return mod(Math.round(at * 2), 2 * p);
 }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -84,10 +103,10 @@ function stabilizer(letter: string): Orientation[] {
 }
 
 /** Whether a move leaves the whole frieze looking the same. */
-export function isSymmetry(f: Frieze, id: MoveId): boolean {
+export function isSymmetry(f: Frieze, m: Move): boolean {
   // Two repeats' worth of cells is enough: the move and the pattern both repeat.
   for (let k = 0; k < 2 * f.motifs.length; k++) {
-    const { to, d } = mapCell(f, id, k);
+    const { to, d } = mapCell(f, m, k);
     if (!Number.isInteger(to)) return false;
     const from = motifAt(f, k);
     const there = motifAt(f, to);
@@ -97,12 +116,40 @@ export function isSymmetry(f: Frieze, id: MoveId): boolean {
   return true;
 }
 
+/** Every different move of each kind: one of each simple move, and a mirror or centre at each kind of place. */
+export function allMoves(f: Frieze): Move[] {
+  const places = Array.from({ length: 2 * f.motifs.length }, (_, i) => i / 2);
+  return [
+    { kind: 'slide' },
+    ...places.map(at => ({ kind: 'v', at }) as Move),
+    { kind: 'h' },
+    ...places.map(at => ({ kind: 'r', at }) as Move),
+    { kind: 'glide' },
+  ];
+}
+
+const questionOf = (m: Move): Question | null => MOVE_KINDS.find(k => k.kind === m.kind)!.question;
+
 export type Answers = Record<Question, boolean>;
 
 /** The answers to the four questions: does the frieze have each kind of symmetry? */
 export function answersFor(f: Frieze): Answers {
-  const has = (q: Question) => MOVES.some(m => m.question === q && isSymmetry(f, m.id));
+  const has = (q: Question) => allMoves(f).some(m => questionOf(m) === q && isSymmetry(f, m));
   return { h: has('h'), v: has('v'), r: has('r'), g: has('g') };
+}
+
+/** A key for a move that is the same for moves that act the same, for remembering what was tried. */
+export function moveKey(f: Frieze, m: Move): string {
+  return m.kind === 'v' || m.kind === 'r' ? `${m.kind}${placeClass(f, m.at)}` : m.kind;
+}
+
+export type Finding = 'yes' | 'no' | 'unknown';
+
+/** What the moves tried so far show about one question. */
+export function findingFor(f: Frieze, q: Question, tried: Set<string>): Finding {
+  const moves = allMoves(f).filter(m => questionOf(m) === q);
+  if (moves.some(m => tried.has(moveKey(f, m)) && isSymmetry(f, m))) return 'yes';
+  return moves.every(m => tried.has(moveKey(f, m))) ? 'no' : 'unknown';
 }
 
 export const QUESTIONS: { q: Question; label: string; short: string }[] = [
@@ -148,9 +195,13 @@ export function groupHint(f: Frieze, pick: FriezeGroup): string {
 }
 
 /** The sentence said after a move: the move, and whether the strip lands on itself. */
-export function moveResult(f: Frieze, id: MoveId): string {
-  const m = moveInfo(id);
-  return isSymmetry(f, id)
-    ? `The pattern ${m.describe}: every letter lands exactly on a matching letter, so it looks the same.`
-    : `The pattern ${m.describe}: the letters don't land on matching letters, so it looks different.`;
+export function moveResult(f: Frieze, m: Move): string {
+  return isSymmetry(f, m)
+    ? `The pattern ${describeMove(m)}: every letter lands exactly on a matching letter, so it looks the same.`
+    : `The pattern ${describeMove(m)}: the letters don't land on matching letters, so it looks different.`;
+}
+
+/** Whether a group is still possible given what has been found so far. */
+export function stillPossible(g: FriezeGroup, findings: Record<Question, Finding>): boolean {
+  return QUESTIONS.every(({ q }) => findings[q] === 'unknown' || (findings[q] === 'yes') === g.answers[q]);
 }

@@ -16,7 +16,8 @@
   justify-content: center;
 }
 
-.frieze-picker .btn-theme[aria-pressed='true'] {
+.frieze-picker .btn-theme[aria-pressed='true'],
+.frieze-moves .btn-theme[aria-pressed='true'] {
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -136,4 +137,47 @@
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: middle;
+}
+
+/* Choosing where a mirror or half-turn centre goes. */
+.frieze-candidate {
+  cursor: pointer;
+  outline: none;
+}
+
+.frieze-hit {
+  fill: transparent;
+}
+
+.symmetry-mark.choice {
+  stroke-width: 3;
+  opacity: 1;
+}
+
+.frieze-candidate:hover .frieze-hit,
+.frieze-candidate:focus-visible .frieze-hit {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.frieze-candidate:hover .symmetry-mark,
+.frieze-candidate:focus-visible .symmetry-mark {
+  stroke-width: 6;
+}
+
+/* Groups the findings have ruled out. */
+.frieze-table tr.ruled-out th,
+.frieze-table tr.ruled-out td {
+  color: var(--muted);
+}
+
+.frieze-table tr.ruled-out td {
+  text-decoration: line-through;
+}
+
+.frieze-pick:disabled {
+  cursor: default;
+  color: var(--muted);
+  border-style: dashed;
 }
