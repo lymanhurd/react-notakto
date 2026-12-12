@@ -1,0 +1,22 @@
+// The demos of the Symmetry course, shown as cards on the /symmetry/ landing page.
+// To add one: add an entry here, plus a `symmetry/<name>/index.html` entry point registered in
+// vite.config.ts, and a noindex entry in PAGES in src/shared/seo.ts until the course is released.
+
+export interface DemoEntry {
+  title: string;
+  href: string;
+  description: string;
+  tags?: string[];
+  isNew?: boolean;
+}
+
+export const demos: DemoEntry[] = [
+  {
+    title: 'Letter Symmetries',
+    href: '/symmetry/letters/',
+    description:
+      'Flip a capital letter in a mirror or give it a half turn. Does it still look the same? Sort the alphabet into the five groups of symmetries a letter can have.',
+    tags: ['Interactive demo'],
+    isNew: true,
+  },
+];

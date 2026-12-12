@@ -155,6 +155,7 @@ export const PAGES: Record<string, PageSeo> = {
     about: ['Turing machine', 'Busy beaver', 'Halting problem', 'Models of computation'],
   },
   '/symmetry/': { kind: 'page', image: og('site'), tagline: 'Turn it, flip it, slide it: the mathematics of patterns.', noindex: true },
+  '/symmetry/letters/': { kind: 'page', image: og('site'), tagline: 'Which capital letters look the same in a mirror or upside down?', noindex: true },
   '/about/': { kind: 'about', image: og('site'), tagline: 'Lyman Hurd and the Mathematics of Games class' },
   '/contact/': { kind: 'contact', image: og('site'), tagline: 'Questions, ideas and classroom stories welcome' },
   '/accessibility/': { kind: 'page', image: og('site'), tagline: 'Keyboard play, screen readers, and settings for every game' },

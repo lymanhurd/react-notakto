@@ -24,6 +24,7 @@ import CellularAutomata from './computing/cellular-automata/CellularAutomata'
 import TagSystems from './computing/tag-systems/TagSystems'
 import TuringMachines from './computing/turing-machines/TuringMachines'
 import Symmetry from './symmetry/Symmetry'
+import LetterSymmetries from './symmetry/letters/LetterSymmetries'
 
 afterEach(() => {
   cleanup()
@@ -67,6 +68,7 @@ const pages: [string, () => ReactElement][] = [
   ['Tag Systems', () => <TagSystems />],
   ['Turing Machines', () => <TuringMachines />],
   ['Symmetry', () => <Symmetry />],
+  ['Letter Symmetries', () => <LetterSymmetries />],
 ]
 
 describe('accessibility (axe-core)', () => {

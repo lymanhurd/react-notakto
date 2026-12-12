@@ -1,97 +1,87 @@
 import '../shared/theme.css';
-import '../computing/lesson.css';
+import '../landing/landing.css';
 import './symmetry.css';
-import { FRIEZES, WEEKS } from './weeks';
-import LetterSort from './LetterSort';
+import { demos } from './demos';
+import SiteFooter from '../shared/SiteFooter';
 
 /**
- * The Symmetry course page, in progress. It is not linked from any menu or landing page and
- * asks search engines not to index it (see `noindex` in src/shared/seo.ts) until it is ready.
+ * Landing page for the Symmetry course, laid out like the Games and Computing pages. It is not
+ * linked from any menu or landing page and asks search engines not to index it (see `noindex`
+ * in src/shared/seo.ts) until it is ready.
  */
 const Symmetry = () => (
-  <main id="main" className="lesson-page symmetry-page">
-    <p className="eyebrow">A new course</p>
-    <h1>Symmetry</h1>
-    <p className="lesson-lead">
-      What can you do to a pattern that leaves it looking exactly the same? Turn it, flip it, slide it, or
-      some mix of the three. This course follows that one question from the letters of the alphabet to
-      wallpaper, and on to tilings that never repeat at all.
-    </p>
-    <p>
-      It grew out of a six-week class that Lyman and Glenn Hurd taught for MIT's Educational Studies
-      Program (Cascade, 2026).
-    </p>
-
-    <aside className="wip-note" aria-label="Course news">
-      <p><strong>Work in progress.</strong> Interactive lessons will appear here week by week.</p>
-    </aside>
-
-    <section aria-labelledby="letters-heading" className="symmetry-demo">
-      <p className="eyebrow">Week 1 demo</p>
-      <h2 id="letters-heading">Sorting the alphabet by its symmetries</h2>
-      <p>
-        There are four things you can do to a capital letter that might leave it looking the same:
-        do nothing (<strong>e</strong>), flip it in a vertical mirror (<strong>v</strong>, left to right), flip it in a
-        horizontal mirror (<strong>h</strong>, top to bottom), or give it a half turn (<strong>r</strong>, 180°). Together these
-        four make a group called the Klein four-group, or D₂. The symmetries a letter does have always form
-        one of its five subgroups, so every letter lands in one of five groups.
-      </p>
-      <p>
-        Try each move on the letter, then put the letter in its group. The letters here are drawn plainly on
-        purpose: in many fonts small details, such as a B whose top is smaller than its bottom, spoil a symmetry.
-      </p>
-      <LetterSort />
-    </section>
-
-    <section aria-labelledby="weeks-heading">
-      <h2 id="weeks-heading">The six weeks</h2>
-      <ol className="symmetry-weeks">
-        {WEEKS.map((week, i) => (
-          <li key={week.title} className="symmetry-week">
-            <h3><span className="symmetry-week-number">Week {i + 1}<span className="visually-hidden">:</span></span> {week.title}</h3>
-            <p>{week.summary}</p>
-            <ul>
-              {week.topics.map(topic => <li key={topic}>{topic}</li>)}
-            </ul>
-          </li>
-        ))}
-      </ol>
-    </section>
-
-    <section aria-labelledby="friezes-heading">
-      <h2 id="friezes-heading">A preview: the seven frieze patterns</h2>
-      <p>
-        A frieze is a pattern that repeats forever along a strip. However it is drawn, it has one of just
-        seven sets of symmetries. John Conway named each one after the footprints it would leave, and
-        each also has a crystallographers' (IUC) symbol and an orbifold signature.
-      </p>
-      <div className="symmetry-table-wrap" tabIndex={0} role="region" aria-labelledby="friezes-caption">
-        <table className="symmetry-table">
-          <caption id="friezes-caption">The seven frieze groups</caption>
-          <thead>
-            <tr>
-              <th scope="col">Conway's name</th>
-              <th scope="col">Example</th>
-              <th scope="col">IUC symbol</th>
-              <th scope="col">Orbifold signature</th>
-              <th scope="col">Symmetries besides sliding along the strip</th>
-            </tr>
-          </thead>
-          <tbody>
-            {FRIEZES.map(f => (
-              <tr key={f.iuc}>
-                <th scope="row">{f.conway}</th>
-                <td><span className="symmetry-letters" aria-hidden="true">{f.letters} …</span><span className="visually-hidden">{f.spoken}</span></td>
-                <td><code>{f.iuc}</code></td>
-                <td>{f.orbifold}</td>
-                <td>{f.symmetries}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+  <>
+    <header className="brand-band">
+      <div className="brand-inner">
+        <nav className="brand-nav" aria-label="Site">
+          <a href="/">Games</a>
+          <a href="/computing/">Computing</a>
+          <a href="/about/">About</a>
+          <a href="/contact/">Contact</a>
+        </nav>
+        <div className="brand-hero">
+          <img className="brand-badge" src="/images/logo-badge.webp" alt="" width="240" height="238" />
+          <div className="brand-text">
+            <h1>Symmetry</h1>
+            <p className="brand-sub">Turn It, Flip It, Slide It</p>
+            <p className="brand-tagline">Interactive explorations of the mathematics of patterns.</p>
+          </div>
+        </div>
       </div>
-    </section>
-  </main>
+    </header>
+
+    <div className="page landing">
+      <main id="main">
+        <aside className="wip-note" aria-label="Course news">
+          <p>
+            <strong>This course is brand new.</strong> The first demo, on the symmetries of the capital letters,
+            is ready to explore, with more to follow.
+          </p>
+        </aside>
+
+        <section id="demos" aria-labelledby="demos-heading">
+          <p className="eyebrow">Explore free, right in your browser</p>
+          <h2 id="demos-heading" className="section-heading">The demos</h2>
+          <ul className="game-list">
+            {demos.map(demo => (
+              <li key={demo.href}>
+                <a className={`game-card${demo.isNew ? ' is-new' : ''}`} href={demo.href}>
+                  {demo.isNew && <span className="new-ribbon">New</span>}
+                  <h3>{demo.title}</h3>
+                  <p>{demo.description}</p>
+                  {demo.tags && demo.tags.length > 0 && (
+                    <ul className="tags">
+                      {demo.tags.map(tag => <li key={tag}>{tag}</li>)}
+                    </ul>
+                  )}
+                  <span className="play">Explore <span aria-hidden="true">→</span></span>
+                </a>
+              </li>
+            ))}
+            <li>
+              <div className="game-card coming-soon">
+                <h3>More coming soon</h3>
+                <p>New demos will appear here as they're added.</p>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section className="about-teaser" aria-labelledby="about-heading">
+          <p className="eyebrow">About</p>
+          <h2 id="about-heading" className="section-heading">The class behind the demos</h2>
+          <p>
+            <strong>Symmetry</strong> asks one question: what can you do to a pattern that leaves it looking
+            exactly the same? It follows that question from the letters of the alphabet to friezes, wallpaper,
+            and tilings that never repeat. It grew out of a class Lyman and Glenn Hurd taught for students in
+            the MIT Educational Studies Program (Cascade, 2026).
+          </p>
+        </section>
+      </main>
+
+      <SiteFooter showStore={false} />
+    </div>
+  </>
 );
 
 export default Symmetry;
