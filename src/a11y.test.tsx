@@ -25,6 +25,7 @@ import TagSystems from './computing/tag-systems/TagSystems'
 import TuringMachines from './computing/turing-machines/TuringMachines'
 import Symmetry from './symmetry/Symmetry'
 import LetterSymmetries from './symmetry/letters/LetterSymmetries'
+import FriezeSymmetries from './symmetry/friezes/FriezeSymmetries'
 
 afterEach(() => {
   cleanup()
@@ -69,6 +70,7 @@ const pages: [string, () => ReactElement][] = [
   ['Turing Machines', () => <TuringMachines />],
   ['Symmetry', () => <Symmetry />],
   ['Letter Symmetries', () => <LetterSymmetries />],
+  ['Frieze Patterns', () => <FriezeSymmetries />],
 ]
 
 describe('accessibility (axe-core)', () => {

@@ -97,13 +97,14 @@ const pages: Record<string, string> = {
     // Not linked anywhere yet, and noindex (see PAGES in src/shared/seo.ts) until it is ready.
     symmetry: resolve(__dirname, 'symmetry/index.html'),
     symmetryLetters: resolve(__dirname, 'symmetry/letters/index.html'),
+    symmetryFriezes: resolve(__dirname, 'symmetry/friezes/index.html'),
 }
 
 /**
  * Pages kept out of sitemap.xml: progress shows only what this browser has saved, and
  * the Symmetry pages are unreleased (take them out of this list when it is linked from the site).
  */
-export const SITEMAP_EXCLUDE = new Set(['progress', 'symmetry', 'symmetryLetters'])
+export const SITEMAP_EXCLUDE = new Set(['progress', 'symmetry', 'symmetryLetters', 'symmetryFriezes'])
 
 /** The public URL of a page entry: foo/index.html → /foo/, discussion.html → /discussion.html. */
 function pageUrl(file: string): string {

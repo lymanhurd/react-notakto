@@ -1,0 +1,183 @@
+/* The frieze patterns demo. Shares the mark, feedback and table styles of the letter demo. */
+
+.frieze-demo {
+  margin-top: 16px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.frieze-picker,
+.frieze-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.frieze-picker .btn-theme[aria-pressed='true'],
+.frieze-moves .btn-theme[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.frieze-strip {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 16px 0 4px;
+  background: var(--bg);
+  border: 1px dashed var(--muted);
+  border-radius: 8px;
+}
+
+.frieze-stroke {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.frieze-copy .frieze-stroke {
+  stroke: var(--accent);
+  stroke-width: 6;
+}
+
+.frieze-moving .frieze-original .frieze-stroke {
+  stroke: var(--muted);
+}
+
+/* The copy appears on top of the strip, holds still for a moment, then moves. */
+.frieze-copy {
+  animation: letter-move 1.6s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frieze-copy {
+    animation: none;
+  }
+}
+
+.frieze-arrow line {
+  stroke: var(--last);
+  stroke-width: 4;
+}
+
+.frieze-arrow path {
+  fill: var(--last);
+}
+
+.symmetry-mark.glide {
+  stroke-dasharray: 2 6;
+}
+
+.lesson-page .frieze-legend {
+  margin: 0 0 16px;
+  max-width: none;
+  font-size: 0.95rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.frieze-tried {
+  font-weight: 700;
+}
+
+.frieze-table-heading {
+  margin: 16px 0 8px;
+  font-size: 1.05rem;
+}
+
+.frieze-table td {
+  white-space: nowrap;
+}
+
+.frieze-findings th,
+.frieze-findings td {
+  font-weight: 700;
+  background: var(--bg);
+}
+
+.frieze-pick {
+  padding: 4px 10px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid var(--muted);
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.frieze-pick:hover {
+  border-color: var(--ink);
+}
+
+/* Table styles (as on the first Symmetry page). */
+.symmetry-table-wrap {
+  overflow-x: auto;
+}
+
+.symmetry-table-wrap:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.symmetry-table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.symmetry-table th,
+.symmetry-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* Choosing where a mirror or half-turn centre goes. */
+.frieze-candidate {
+  cursor: pointer;
+  outline: none;
+}
+
+.frieze-hit {
+  fill: transparent;
+}
+
+.symmetry-mark.choice {
+  stroke-width: 3;
+  opacity: 1;
+}
+
+.frieze-candidate:hover .frieze-hit,
+.frieze-candidate:focus-visible .frieze-hit {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.frieze-candidate:hover .symmetry-mark,
+.frieze-candidate:focus-visible .symmetry-mark {
+  stroke-width: 6;
+}
+
+/* Groups the findings have ruled out. */
+.frieze-table tr.ruled-out th,
+.frieze-table tr.ruled-out td {
+  color: var(--muted);
+}
+
+.frieze-table tr.ruled-out td {
+  text-decoration: line-through;
+}
+
+.frieze-pick:disabled {
+  cursor: default;
+  color: var(--muted);
+  border-style: dashed;
+}

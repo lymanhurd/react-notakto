@@ -34,8 +34,8 @@ const Symmetry = () => (
       <main id="main">
         <aside className="wip-note" aria-label="Course news">
           <p>
-            <strong>This course is brand new.</strong> The first demo, on the symmetries of the capital letters,
-            is ready to explore, with more to follow.
+            <strong>This course is brand new.</strong> Demos on the symmetries of the capital letters and of
+            frieze patterns are ready to explore, with more to follow.
           </p>
         </aside>
 
