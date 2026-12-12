@@ -1,5 +1,5 @@
-import '../../shared/howtoplay.css';
-import AccessibilityOptions from '../../shared/AccessibilityOptions';
+import '../shared/howtoplay.css';
+import AccessibilityOptions from '../shared/AccessibilityOptions';
 
 /** The top of a Symmetry demo: the link back to the demos and the Accessibility settings (no computer pace). */
 const SymmetryTop = () => (

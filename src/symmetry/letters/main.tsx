@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import LetterSymmetries from './LetterSymmetries';
-import SymmetryTop from './SymmetryTop';
+import SymmetryTop from '../SymmetryTop';
 import SiteFooter from '../../shared/SiteFooter';
 
 const rootElement = document.getElementById('root');

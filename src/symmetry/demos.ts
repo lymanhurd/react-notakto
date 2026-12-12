@@ -19,4 +19,12 @@ export const demos: DemoEntry[] = [
     tags: ['Interactive demo'],
     isNew: true,
   },
+  {
+    title: 'Frieze Patterns',
+    href: '/symmetry/friezes/',
+    description:
+      'Slide, flip and turn a strip of letters that repeats forever. Find which moves leave it looking the same, then name its group: one of just seven.',
+    tags: ['Interactive demo'],
+    isNew: true,
+  },
 ];
