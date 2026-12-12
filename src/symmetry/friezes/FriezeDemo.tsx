@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { LETTER_PATHS } from '../letters/letters';
 import {
-  FRIEZES, GROUPS, MOVE_KINDS, QUESTIONS, type Frieze, type FriezeGroup, type Move, type MoveKind, type Orientation,
+  PART_ONE, type Frieze, type FriezeGroup, type FriezeLevel, type Move, type MoveKind, type Orientation,
   type Question, findingFor, groupHint, groupOf, isSymmetry, moveKey, moveResult, motifAt, placeClass, placesTried, stillPossible,
 } from './friezes';
 
@@ -32,7 +32,11 @@ function moveTransform(f: Frieze, m: Move): CSSProperties {
     case 'v': return { transformOrigin: `${xOf(m.at)}px ${MID_Y}px`, transform: 'scaleX(-1)' };
     case 'h': return { transformOrigin: `0px ${MID_Y}px`, transform: 'scaleY(-1)' };
     case 'r': return { transformOrigin: `${xOf(m.at)}px ${MID_Y}px`, transform: 'rotate(180deg)' };
-    case 'glide': return { transformOrigin: `0px ${MID_Y}px`, transform: `translateX(${(p * CELL) / 2}px) scaleY(-1)` };
+    case 'glide': return {
+      transformOrigin: `0px ${MID_Y}px`,
+      transform: `translateX(${(p * CELL) / 2}px) scaleY(-1)`,
+      ['--glide-shift' as string]: `${(p * CELL) / 2}px`,
+    };
   }
 }
 
@@ -139,7 +143,8 @@ function useNarrow(): boolean {
 type Feedback = { kind: 'right' | 'wrong' | 'info'; text: string };
 
 /** Lyman's frieze demo: try the moves on a strip of letters, then name its frieze group. */
-const FriezeDemo = () => {
+const FriezeDemo = ({ level = PART_ONE }: { level?: FriezeLevel }) => {
+  const { friezes: FRIEZES, moves: MOVE_KINDS, questions: QUESTIONS, groups: GROUPS } = level;
   const [index, setIndex] = useState(0);
   const [move, setMove] = useState<{ m: Move; play: number } | null>(null);
   const [choosing, setChoosing] = useState<'v' | 'r' | null>(null);
@@ -184,11 +189,11 @@ const FriezeDemo = () => {
 
   const findingsList = QUESTIONS.map(({ q }) => findingFor(f, q, tried));
   const narrowed = findingsList.some(v => v !== 'unknown');
-  const findings = Object.fromEntries(QUESTIONS.map(({ q }) => [q, findingFor(f, q, tried)])) as Record<Question, ReturnType<typeof findingFor>>;
+  const findings = Object.fromEntries(QUESTIONS.map(({ q }) => [q, findingFor(f, q, tried)])) as Partial<Record<Question, ReturnType<typeof findingFor>>>;
 
   const pick = (g: FriezeGroup) => {
     if (groupOf(f).id !== g.id) {
-      setFeedback({ kind: 'wrong', text: groupHint(f, g) });
+      setFeedback({ kind: 'wrong', text: groupHint(f, g, QUESTIONS) });
       return;
     }
     setSolved(s => new Set(s).add(f.id));
@@ -198,7 +203,7 @@ const FriezeDemo = () => {
   const label = `A frieze of ${f.spoken}.` + (move ? ` ${moveResult(f, move.m)}` : '');
   /** ✓ or ✗ on a button once that kind of move has been tried. */
   const mark = (kind: MoveKind) => {
-    const q = MOVE_KINDS.find(k => k.kind === kind)!.question;
+    const q = MOVE_KINDS.find(k => k.kind === kind)?.question ?? null;
     const result = q ? findings[q] : tried.has('slide') ? 'yes' : 'unknown';
     if (result === 'unknown') return null;
     return <span className="frieze-tried">{result === 'yes' ? ' ✓' : ' ✗'}<span className="visually-hidden">{result === 'yes' ? ', found' : ', ruled out'}</span></span>;
@@ -218,7 +223,7 @@ const FriezeDemo = () => {
         role={choosing ? 'group' : 'img'} aria-label={choosing ? `A frieze of ${f.spoken}. Choose a ${choosing === 'v' ? 'mirror' : 'centre'}.` : label}>
         <g className="frieze-original"><Cells f={f} /></g>
         {move && (
-          <g key={`${f.id}-${move.play}`} className="frieze-copy" style={moveTransform(f, move.m)}>
+          <g key={`${f.id}-${move.play}`} className={`frieze-copy${move.m.kind === 'glide' ? ' glide' : ''}`} style={moveTransform(f, move.m)}>
             <Cells f={f} />
           </g>
         )}
@@ -248,7 +253,7 @@ const FriezeDemo = () => {
       <h2 className="frieze-table-heading" id="frieze-groups-heading">Which frieze group is it?</h2>
       <div className="symmetry-table-wrap" tabIndex={0} role="region" aria-labelledby="frieze-groups-heading">
         <table className="symmetry-table frieze-table">
-          <caption className="visually-hidden">Your findings so far, and the answers that pick out each of the seven frieze groups</caption>
+          <caption className="visually-hidden">{`Your findings so far, and the answers that pick out each of the ${GROUPS.length} frieze groups`}</caption>
           <thead>
             <tr>
               <th scope="col">Group</th>
@@ -271,7 +276,7 @@ const FriezeDemo = () => {
               <td colSpan={2}></td>
             </tr>
             {GROUPS.map(g => {
-              const possible = stillPossible(g, findings);
+              const possible = stillPossible(g, findings, QUESTIONS);
               return (
               <tr key={g.id} className={possible ? (narrowed ? 'still-possible' : undefined) : 'ruled-out'}>
                 <th scope="row">

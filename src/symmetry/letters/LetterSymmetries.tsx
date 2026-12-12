@@ -18,7 +18,7 @@ const LetterSymmetries = () => (
       have always form one of its five subgroups, so every letter lands in one of five groups.
     </p>
     <p>
-      Try each move on the letter, then put the letter in its group. The letters here are drawn plainly on
+      Try each move on the letter, then put the letter in its group. The Sort menu also offers the whole Greek alphabet, each letter with its name, and a set of symbols. The letters here are drawn plainly on
       purpose: in many fonts small details, such as a B whose top is smaller than its bottom, spoil a symmetry. With a screen reader, each box describes the moved letter, including whether it
       looks the same as the original.
     </p>

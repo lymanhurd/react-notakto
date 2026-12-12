@@ -2,13 +2,14 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FriezeDemo from './FriezeDemo'
+import { PART_TWO } from './friezes'
 
 afterEach(cleanup)
 
 describe('the frieze demo', () => {
   it('picks a mirror on the strip, records findings, rules out groups, and checks the group', async () => {
     const user = userEvent.setup()
-    render(<FriezeDemo />)
+    render(<FriezeDemo level={PART_TWO} />)
     await user.click(screen.getByRole('button', { name: 'A A A A' }))
 
     // Two steps: the button shows the places, then a place is chosen.
@@ -62,5 +63,27 @@ describe('partial findings', () => {
     expect(screen.getByRole('button', { name: /^Mirror through letter 2, kind 1 of 2, tried: looks different/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^Mirror between letters 4 and 5,/ }))
     expect(screen.getByRole('button', { name: 'Sidle, ruled out' })).toBeDisabled()
+  })
+})
+
+describe('the two parts', () => {
+  it('leaves glide reflections out of part 1', () => {
+    render(<FriezeDemo />)
+    expect(screen.queryByRole('button', { name: /^Glide reflection/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Step/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^F and upside-down F/ })).toBeNull()
+    expect(screen.getAllByRole('row')).toHaveLength(1 + 1 + 5)
+  })
+
+  it('finds a glide in part 2 that works although the flip alone does not', async () => {
+    const user = userEvent.setup()
+    render(<FriezeDemo level={PART_TWO} />)
+    await user.click(screen.getByRole('button', { name: /^F and upside-down F/ }))
+    await user.click(screen.getByRole('button', { name: /^Horizontal mirror/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('looks different')
+    await user.click(screen.getByRole('button', { name: /^Glide reflection/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('flipped top to bottom and then slid along by half a repeat')
+    expect(screen.getByRole('status')).toHaveTextContent('the flip on its own does not work here, so this glide is a new symmetry'.replace(/^t/, 'T'))
+    expect(screen.getAllByRole('row')).toHaveLength(1 + 1 + 7)
   })
 })

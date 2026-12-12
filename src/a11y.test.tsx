@@ -26,6 +26,7 @@ import TuringMachines from './computing/turing-machines/TuringMachines'
 import Symmetry from './symmetry/Symmetry'
 import LetterSymmetries from './symmetry/letters/LetterSymmetries'
 import FriezeSymmetries from './symmetry/friezes/FriezeSymmetries'
+import GlideSymmetries from './symmetry/glides/GlideSymmetries'
 
 afterEach(() => {
   cleanup()
@@ -71,6 +72,7 @@ const pages: [string, () => ReactElement][] = [
   ['Symmetry', () => <Symmetry />],
   ['Letter Symmetries', () => <LetterSymmetries />],
   ['Frieze Patterns', () => <FriezeSymmetries />],
+  ['Glide Reflections', () => <GlideSymmetries />],
 ]
 
 describe('accessibility (axe-core)', () => {
