@@ -53,7 +53,7 @@ export const LETTER_PATHS: Record<string, string> = {
   Z: 'M25 10 L75 10 L25 90 L75 90',
 };
 
-/** Which category each letter belongs to, as drawn above. */
+/** Which category each letter belongs to, as drawn above (Greek letters and symbols are added below). */
 export const LETTER_CATEGORY: Record<string, string> = {
   F: 'e', G: 'e', J: 'e', L: 'e', P: 'e', Q: 'e', R: 'e',
   A: 'ev', M: 'ev', T: 'ev', U: 'ev', V: 'ev', W: 'ev', Y: 'ev',
@@ -62,7 +62,68 @@ export const LETTER_CATEGORY: Record<string, string> = {
   H: 'all', I: 'all', O: 'all', X: 'all',
 };
 
+/** The Latin capitals, A to Z. */
 export const LETTERS = Object.keys(LETTER_PATHS);
+
+const O_PATH = 'M50 10 A30 40 0 1 1 50 90 A30 40 0 1 1 50 10 Z';
+const S_PATH = LETTER_PATHS.S;
+
+/** The Greek capitals that look different from every Latin capital, drawn the same way. */
+const GREEK: Record<string, { path: string; category: string; name: string }> = {
+  'Γ': { path: 'M75 10 L25 10 L25 90', category: 'e', name: 'capital gamma' },
+  'Δ': { path: 'M50 10 L20 90 L80 90 Z', category: 'ev', name: 'capital delta' },
+  'Θ': { path: `${O_PATH} M35 50 L65 50`, category: 'all', name: 'capital theta' },
+  'Λ': { path: 'M20 90 L50 10 L80 90', category: 'ev', name: 'capital lambda' },
+  'Ξ': { path: 'M25 10 L75 10 M33 50 L67 50 M25 90 L75 90', category: 'all', name: 'capital xi' },
+  'Π': { path: 'M25 90 L25 10 L75 10 L75 90', category: 'ev', name: 'capital pi' },
+  'Σ': { path: 'M75 10 L25 10 L55 50 L25 90 L75 90', category: 'eh', name: 'capital sigma' },
+  'Φ': { path: 'M50 10 L50 90 M50 25 A28 25 0 0 0 50 75 A28 25 0 0 0 50 25 Z', category: 'all', name: 'capital phi' },
+  'Ψ': { path: 'M50 10 L50 90 M20 15 L20 35 A30 30 0 0 0 80 35 L80 15', category: 'ev', name: 'capital psi' },
+  'Ω': { path: 'M20 90 L38 90 A30 34 0 1 1 62 90 L80 90', category: 'ev', name: 'capital omega' },
+};
+
+/** Symbols, chosen so every one of the five groups has some. */
+const SYMBOLS: Record<string, { path: string; category: string; name: string }> = {
+  '+': { path: 'M50 20 L50 80 M20 50 L80 50', category: 'all', name: 'plus sign' },
+  '×': { path: 'M25 25 L75 75 M75 25 L25 75', category: 'all', name: 'times sign' },
+  '=': { path: 'M20 35 L80 35 M20 65 L80 65', category: 'all', name: 'equals sign' },
+  '÷': { path: 'M20 50 L80 50 M50 24 L50 25 M50 75 L50 76', category: 'all', name: 'division sign' },
+  '∞': { path: 'M50 50 C35 30 10 30 10 50 C10 70 35 70 50 50 C65 30 90 30 90 50 C90 70 65 70 50 50 Z', category: 'all', name: 'infinity sign' },
+  '^': { path: 'M25 60 L50 30 L75 60', category: 'ev', name: 'caret' },
+  '↑': { path: 'M50 90 L50 12 M28 34 L50 12 L72 34', category: 'ev', name: 'up arrow' },
+  '♥': { path: 'M50 85 L20 50 A16 16 0 0 1 50 30 A16 16 0 0 1 80 50 Z', category: 'ev', name: 'heart' },
+  '☆': { path: 'M50.00 16.00 L59.99 42.25 L88.04 43.64 L66.17 61.25 L73.51 88.36 L50.00 73.00 L26.49 88.36 L33.83 61.25 L11.96 43.64 L40.01 42.25 Z', category: 'ev', name: 'five-pointed star' },
+  '<': { path: 'M75 20 L25 50 L75 80', category: 'eh', name: 'less-than sign' },
+  '>': { path: 'M25 20 L75 50 L25 80', category: 'eh', name: 'greater-than sign' },
+  '→': { path: 'M10 50 L88 50 M66 28 L88 50 L66 72', category: 'eh', name: 'right arrow' },
+  '%': { path: 'M75 20 L25 80 M21 28 A9 9 0 1 0 39 28 A9 9 0 1 0 21 28 M61 72 A9 9 0 1 0 79 72 A9 9 0 1 0 61 72', category: 'er', name: 'percent sign' },
+  '~': { path: 'M15 55 C30 30 40 30 50 50 C60 70 70 70 85 45', category: 'er', name: 'tilde' },
+  '$': { path: `${S_PATH} M50 4 L50 96`, category: 'er', name: 'dollar sign' },
+  '#': { path: 'M40 15 L30 85 M70 15 L60 85 M18 35 L85 35 M15 65 L82 65', category: 'er', name: 'slanted number sign' },
+  '?': { path: 'M30 30 A20 20 0 1 1 50 52 L50 65 M50 85 L50 86', category: 'e', name: 'question mark' },
+  '✓': { path: 'M20 55 L42 78 L82 22', category: 'e', name: 'check mark' },
+};
+
+for (const [ch, { path, category }] of Object.entries({ ...GREEK, ...SYMBOLS })) {
+  LETTER_PATHS[ch] = path;
+  LETTER_CATEGORY[ch] = category;
+}
+
+const SPOKEN: Record<string, string> = Object.fromEntries(
+  Object.entries({ ...GREEK, ...SYMBOLS }).map(([ch, { name }]) => [ch, name]),
+);
+
+/** How a screen reader should say a character: Latin letters as themselves, the rest by name. */
+export const spoken = (ch: string) => SPOKEN[ch] ?? ch;
+
+/** The sets of characters the demo can sort. */
+export interface Alphabet { id: string; label: string; noun: string; chars: string[] }
+
+export const ALPHABETS: Alphabet[] = [
+  { id: 'latin', label: 'Latin capitals', noun: 'letter', chars: LETTERS },
+  { id: 'greek', label: 'Greek capitals (the ones unlike Latin)', noun: 'letter', chars: Object.keys(GREEK) },
+  { id: 'symbols', label: 'Symbols', noun: 'symbol', chars: Object.keys(SYMBOLS) },
+];
 
 export const opInfo = (op: Op) => OPS.find(o => o.op === op)!;
 export const categoryOf = (letter: string) => CATEGORIES.find(c => c.id === LETTER_CATEGORY[letter])!;

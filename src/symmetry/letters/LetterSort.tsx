@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  CATEGORIES, LETTERS, LETTER_PATHS, OPS, type Category, type Op, categoryOf, listOps, moveResult, opInfo, wrongHint,
+  ALPHABETS, CATEGORIES, LETTER_PATHS, OPS, type Category, type Op, categoryOf, listOps, moveResult, opInfo, spoken, wrongHint,
 } from './letters';
 
 /** The mark for a symmetry, drawn on top of the letter: a mirror line, or a lens at a half-turn centre. */
@@ -38,6 +38,9 @@ type Feedback = { kind: 'right' | 'wrong' | 'info'; text: string };
  * Klein four-group (do nothing, vertical mirror, horizontal mirror, half turn) leave them the same.
  */
 const LetterSort = () => {
+  const [alphabetId, setAlphabetId] = useState(ALPHABETS[0].id);
+  const alphabet = ALPHABETS.find(a => a.id === alphabetId)!;
+  const { noun } = alphabet;
   const [sorted, setSorted] = useState<Record<string, string[]>>({});
   const [index, setIndex] = useState(0);
   /** How many times each move's button has been pressed for this letter (0: its box is empty). */
@@ -45,7 +48,7 @@ const LetterSort = () => {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const done = new Set(Object.values(sorted).flat());
-  const remaining = LETTERS.filter(l => !done.has(l));
+  const remaining = alphabet.chars.filter(l => !done.has(l));
   const letter = remaining.length ? remaining[index % remaining.length] : null;
 
   const play = (o: Op) => {
@@ -66,7 +69,7 @@ const LetterSort = () => {
       kind: 'right',
       text: next.length
         ? `Yes: ${letter} keeps its look under ${listOps(cat.ops)}. ${next.length} to go.`
-        : `Yes: ${letter} keeps its look under ${listOps(cat.ops)}. That's every letter sorted!`,
+        : `Yes: ${letter} keeps its look under ${listOps(cat.ops)}. That's every ${noun} sorted!`,
     });
     setPlays({});
     setIndex(i => (next.length ? i % next.length : 0));
@@ -79,6 +82,14 @@ const LetterSort = () => {
     setIndex(i => (i + 1) % remaining.length);
   };
 
+  const changeAlphabet = (id: string) => {
+    setAlphabetId(id);
+    setSorted({});
+    setFeedback(null);
+    setPlays({});
+    setIndex(0);
+  };
+
   const reset = () => {
     setSorted({});
     setFeedback(null);
@@ -88,15 +99,21 @@ const LetterSort = () => {
 
   return (
     <div className="letter-sort">
+      <div className="letter-alphabet">
+        <label htmlFor="letter-alphabet">Sort</label>
+        <select id="letter-alphabet" value={alphabetId} onChange={e => changeAlphabet(e.target.value)}>
+          {ALPHABETS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+        </select>
+      </div>
       {letter ? (
-        <ul className="letter-stage" aria-label={`The letter ${letter} and its three moves`}>
+        <ul className="letter-stage" aria-label={`The ${noun} ${spoken(letter)} and its three moves`}>
           {OPS.map(o => {
             const count = plays[o.op] ?? 0;
             return (
               <li key={o.op} className="letter-frame">
                 <LetterPicture letter={letter} op={o.op} play={count}
-                  label={o.op === 'e' ? `The letter ${letter}`
-                    : count ? moveResult(letter, o.op) : `Empty box with the ${o.label.toLowerCase()} marked. Press ${o.label} to see ${letter} moved`} />
+                  label={o.op === 'e' ? `The ${noun} ${spoken(letter)}`
+                    : count ? moveResult(letter, o.op) : `Empty box with the ${o.label.toLowerCase()} marked. Press ${o.label} to see the ${noun} moved`} />
                 {o.op === 'e' ? (
                   <p className="letter-frame-caption">Original</p>
                 ) : (
@@ -109,7 +126,7 @@ const LetterSort = () => {
           })}
         </ul>
       ) : (
-        <p className="letter-done">All 26 letters are sorted.</p>
+        <p className="letter-done">All {alphabet.chars.length} {noun}s are sorted.</p>
       )}
 
       <p className={`letter-feedback ${feedback?.kind ?? ''}`} role="status">
@@ -133,9 +150,9 @@ const LetterSort = () => {
       </ul>
 
       <div className="letter-actions">
-        <button type="button" className="btn-theme" onClick={skip} disabled={remaining.length < 2}>Skip this letter</button>
+        <button type="button" className="btn-theme" onClick={skip} disabled={remaining.length < 2}>Skip this {noun}</button>
         <button type="button" className="btn-theme" onClick={reset} disabled={done.size === 0}>Start over</button>
-        <span className="letter-count">{done.size} of 26 sorted</span>
+        <span className="letter-count">{done.size} of {alphabet.chars.length} sorted</span>
       </div>
     </div>
   );

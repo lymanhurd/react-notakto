@@ -2,14 +2,14 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import LetterSort from './LetterSort'
-import { CATEGORIES, LETTERS, LETTER_CATEGORY, categoryOf, moveResult, wrongHint } from './letters'
+import { ALPHABETS, CATEGORIES, LETTERS, LETTER_CATEGORY, LETTER_PATHS, categoryOf, moveResult, wrongHint } from './letters'
 
 afterEach(cleanup)
 
 describe('letter categories', () => {
   it('puts all 26 letters in exactly one of the five groups', () => {
     expect(LETTERS).toHaveLength(26)
-    expect(Object.keys(LETTER_CATEGORY).sort()).toEqual([...LETTERS].sort())
+    expect(LETTERS.join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ')
     for (const l of LETTERS) expect(CATEGORIES.map(c => c.id)).toContain(LETTER_CATEGORY[l])
   })
 
@@ -23,6 +23,26 @@ describe('letter categories', () => {
     expect(wrongHint('A', all)).toContain('horizontal mirror')
     const none = CATEGORIES.find(c => c.id === 'e')!
     expect(wrongHint('N', none)).toContain('half turn')
+  })
+})
+
+describe('Greek letters and symbols', () => {
+  it('gives every character a drawing and a group', () => {
+    for (const a of ALPHABETS) for (const ch of a.chars) {
+      expect(LETTER_PATHS[ch], ch).toBeTruthy()
+      expect(CATEGORIES.map(c => c.id), ch).toContain(LETTER_CATEGORY[ch])
+    }
+  })
+
+  it('leaves out the Greek capitals that look like Latin ones', () => {
+    const greek = ALPHABETS.find(a => a.id === 'greek')!.chars
+    for (const ch of 'ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ') expect(greek).not.toContain(ch)
+    expect(greek).toEqual(['Γ', 'Δ', 'Θ', 'Λ', 'Ξ', 'Π', 'Σ', 'Φ', 'Ψ', 'Ω'])
+  })
+
+  it('has symbols in all five groups', () => {
+    const symbols = ALPHABETS.find(a => a.id === 'symbols')!.chars
+    expect(new Set(symbols.map(ch => LETTER_CATEGORY[ch])).size).toBe(5)
   })
 })
 
@@ -70,5 +90,18 @@ describe('the sorting demo', () => {
     expect(screen.getByText('Sorted: H I O X')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Start over' }))
     expect(screen.getByText('0 of 26 sorted')).toBeInTheDocument()
+  })
+
+  it('switches to the Greek capitals and sorts them', async () => {
+    const user = userEvent.setup()
+    render(<LetterSort />)
+    await user.selectOptions(screen.getByLabelText('Sort'), 'greek')
+    expect(screen.getByRole('img', { name: 'The letter capital gamma' })).toBeInTheDocument()
+    expect(screen.getByText('0 of 10 sorted')).toBeInTheDocument()
+    for (const ch of ALPHABETS.find(a => a.id === 'greek')!.chars) {
+      const name = CATEGORIES.find(c => c.id === LETTER_CATEGORY[ch])!.name
+      await user.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }))
+    }
+    expect(screen.getByText('All 10 letters are sorted.')).toBeInTheDocument()
   })
 })
