@@ -81,3 +81,22 @@ export function wrongHint(letter: string, guess: Category): string {
   if (extra) return `Not quite: try the ${opInfo(extra).label.toLowerCase()} on ${letter}. Does it still look the same?`;
   return `Not quite: ${letter} has another symmetry. Try the ${opInfo(missing!).label.toLowerCase()}.`;
 }
+
+/** How a letter that a move changes looks afterwards, in words. */
+const CHANGED: Record<Op, string> = {
+  e: '',
+  v: 'It now faces the other way.',
+  h: 'Its top and bottom have swapped.',
+  r: 'It is upside down and faces the other way.',
+};
+
+/**
+ * What a sighted student sees after a move, in words, for the box's text alternative and the
+ * status line: the move, and whether the letter looks the same as before.
+ */
+export function moveResult(letter: string, op: Op): string {
+  const info = opInfo(op);
+  return categoryOf(letter).ops.includes(op)
+    ? `${letter} ${info.describe}: it looks exactly the same as the original.`
+    : `${letter} ${info.describe}: it looks different from the original. ${CHANGED[op]}`;
+}

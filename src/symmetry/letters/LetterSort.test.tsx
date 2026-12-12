@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import LetterSort from './LetterSort'
-import { CATEGORIES, LETTERS, LETTER_CATEGORY, categoryOf, wrongHint } from './letters'
+import { CATEGORIES, LETTERS, LETTER_CATEGORY, categoryOf, moveResult, wrongHint } from './letters'
 
 afterEach(cleanup)
 
@@ -26,6 +26,14 @@ describe('letter categories', () => {
   })
 })
 
+describe('move results in words', () => {
+  it('says whether the letter looks the same', () => {
+    expect(moveResult('A', 'v')).toBe('A flipped across a vertical line, left to right: it looks exactly the same as the original.')
+    expect(moveResult('A', 'r')).toContain('looks different from the original. It is upside down')
+    expect(moveResult('N', 'r')).toContain('looks exactly the same')
+  })
+})
+
 describe('the sorting demo', () => {
   it('shows A first, explains a wrong group, and files A in the right one', async () => {
     const user = userEvent.setup()
@@ -34,7 +42,12 @@ describe('the sorting demo', () => {
 
     expect(screen.getByRole('img', { name: /Empty box with the horizontal mirror marked/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Horizontal mirror$/ }))
-    expect(screen.getByRole('img', { name: /The letter A, flipped across a horizontal line/ })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /^A flipped across a horizontal line.*looks different/ })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Its top and bottom have swapped.')
+
+    // A second press replays the move rather than clearing the box.
+    await user.click(screen.getByRole('button', { name: /Horizontal mirror$/ }))
+    expect(screen.getByRole('img', { name: /^A flipped across a horizontal line/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^All four/ }))
     expect(screen.getByRole('status')).toHaveTextContent('Not quite')
