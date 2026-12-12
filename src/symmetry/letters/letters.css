@@ -12,6 +12,27 @@
   border-radius: var(--radius);
 }
 
+.letter-alphabet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.letter-alphabet select {
+  font: inherit;
+  font-weight: 400;
+  padding: 6px 10px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid var(--muted);
+  border-radius: 8px;
+  max-width: 100%;
+}
+
 .letter-stage {
   list-style: none;
   padding: 0;
