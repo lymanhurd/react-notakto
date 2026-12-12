@@ -69,18 +69,40 @@ const O_PATH = 'M50 10 A30 40 0 1 1 50 90 A30 40 0 1 1 50 10 Z';
 const S_PATH = LETTER_PATHS.S;
 
 /** The Greek capitals that look different from every Latin capital, drawn the same way. */
-const GREEK: Record<string, { path: string; category: string; name: string }> = {
-  'Γ': { path: 'M75 10 L25 10 L25 90', category: 'e', name: 'capital gamma' },
-  'Δ': { path: 'M50 10 L20 90 L80 90 Z', category: 'ev', name: 'capital delta' },
-  'Θ': { path: `${O_PATH} M35 50 L65 50`, category: 'all', name: 'capital theta' },
-  'Λ': { path: 'M20 90 L50 10 L80 90', category: 'ev', name: 'capital lambda' },
-  'Ξ': { path: 'M25 10 L75 10 M33 50 L67 50 M25 90 L75 90', category: 'all', name: 'capital xi' },
-  'Π': { path: 'M25 90 L25 10 L75 10 L75 90', category: 'ev', name: 'capital pi' },
-  'Σ': { path: 'M75 10 L25 10 L55 50 L25 90 L75 90', category: 'eh', name: 'capital sigma' },
-  'Φ': { path: 'M50 10 L50 90 M50 25 A28 25 0 0 0 50 75 A28 25 0 0 0 50 25 Z', category: 'all', name: 'capital phi' },
-  'Ψ': { path: 'M50 10 L50 90 M20 15 L20 35 A30 30 0 0 0 80 35 L80 15', category: 'ev', name: 'capital psi' },
-  'Ω': { path: 'M20 90 L38 90 A30 34 0 1 1 62 90 L80 90', category: 'ev', name: 'capital omega' },
+const GREEK_OWN: Record<string, { path: string; category: string }> = {
+  'Γ': { path: 'M75 10 L25 10 L25 90', category: 'e' },
+  'Δ': { path: 'M50 10 L20 90 L80 90 Z', category: 'ev' },
+  'Θ': { path: `${O_PATH} M35 50 L65 50`, category: 'all' },
+  'Λ': { path: 'M20 90 L50 10 L80 90', category: 'ev' },
+  'Ξ': { path: 'M25 10 L75 10 M33 50 L67 50 M25 90 L75 90', category: 'all' },
+  'Π': { path: 'M25 90 L25 10 L75 10 L75 90', category: 'ev' },
+  'Σ': { path: 'M75 10 L25 10 L55 50 L25 90 L75 90', category: 'eh' },
+  'Φ': { path: 'M50 10 L50 90 M50 25 A28 25 0 0 0 50 75 A28 25 0 0 0 50 25 Z', category: 'all' },
+  'Ψ': { path: 'M50 10 L50 90 M20 15 L20 35 A30 30 0 0 0 80 35 L80 15', category: 'ev' },
+  'Ω': { path: 'M20 90 L38 90 A30 34 0 1 1 62 90 L80 90', category: 'ev' },
 };
+
+/**
+ * The whole Greek alphabet in order, with each letter's name. A capital that looks like a Latin one
+ * (alpha looks like A) is drawn with that Latin letter's strokes, so it has the same symmetries.
+ */
+const GREEK_ALPHABET: [string, string, string?][] = [
+  ['Α', 'alpha', 'A'], ['Β', 'beta', 'B'], ['Γ', 'gamma'], ['Δ', 'delta'], ['Ε', 'epsilon', 'E'],
+  ['Ζ', 'zeta', 'Z'], ['Η', 'eta', 'H'], ['Θ', 'theta'], ['Ι', 'iota', 'I'], ['Κ', 'kappa', 'K'],
+  ['Λ', 'lambda'], ['Μ', 'mu', 'M'], ['Ν', 'nu', 'N'], ['Ξ', 'xi'], ['Ο', 'omicron', 'O'], ['Π', 'pi'],
+  ['Ρ', 'rho', 'P'], ['Σ', 'sigma'], ['Τ', 'tau', 'T'], ['Υ', 'upsilon', 'Y'], ['Φ', 'phi'],
+  ['Χ', 'chi', 'X'], ['Ψ', 'psi'], ['Ω', 'omega'],
+];
+
+/** The name of each Greek capital, such as gamma for Γ. */
+export const GREEK_NAMES: Record<string, string> = Object.fromEntries(GREEK_ALPHABET.map(([ch, name]) => [ch, name]));
+
+const GREEK: Record<string, { path: string; category: string; name: string }> = Object.fromEntries(
+  GREEK_ALPHABET.map(([ch, name, latin]) => [ch, {
+    ...(latin ? { path: LETTER_PATHS[latin], category: LETTER_CATEGORY[latin] } : GREEK_OWN[ch]),
+    name: `capital ${name}`,
+  }]),
+);
 
 /** Symbols, chosen so every one of the five groups has some. */
 const SYMBOLS: Record<string, { path: string; category: string; name: string }> = {
@@ -116,12 +138,15 @@ const SPOKEN: Record<string, string> = Object.fromEntries(
 /** How a screen reader should say a character: Latin letters as themselves, the rest by name. */
 export const spoken = (ch: string) => SPOKEN[ch] ?? ch;
 
+/** A character as written in messages: a Greek letter with its name, as in "Γ (gamma)", so students learn the names. */
+export const named = (ch: string) => (GREEK_NAMES[ch] ? `${ch} (${GREEK_NAMES[ch]})` : ch);
+
 /** The sets of characters the demo can sort. */
 export interface Alphabet { id: string; label: string; noun: string; chars: string[] }
 
 export const ALPHABETS: Alphabet[] = [
   { id: 'latin', label: 'Latin capitals', noun: 'letter', chars: LETTERS },
-  { id: 'greek', label: 'Greek capitals (the ones unlike Latin)', noun: 'letter', chars: Object.keys(GREEK) },
+  { id: 'greek', label: 'Greek capitals', noun: 'letter', chars: Object.keys(GREEK) },
   { id: 'symbols', label: 'Symbols', noun: 'symbol', chars: Object.keys(SYMBOLS) },
 ];
 
@@ -139,8 +164,8 @@ export function wrongHint(letter: string, guess: Category): string {
   const truth = categoryOf(letter).ops;
   const extra = guess.ops.find(op => !truth.includes(op));
   const missing = truth.find(op => !guess.ops.includes(op));
-  if (extra) return `Not quite: try the ${opInfo(extra).label.toLowerCase()} on ${letter}. Does it still look the same?`;
-  return `Not quite: ${letter} has another symmetry. Try the ${opInfo(missing!).label.toLowerCase()}.`;
+  if (extra) return `Not quite: try the ${opInfo(extra).label.toLowerCase()} on ${named(letter)}. Does it still look the same?`;
+  return `Not quite: ${named(letter)} has another symmetry. Try the ${opInfo(missing!).label.toLowerCase()}.`;
 }
 
 /** How a letter that a move changes looks afterwards, in words. */
@@ -158,6 +183,6 @@ const CHANGED: Record<Op, string> = {
 export function moveResult(letter: string, op: Op): string {
   const info = opInfo(op);
   return categoryOf(letter).ops.includes(op)
-    ? `${letter} ${info.describe}: it looks exactly the same as the original.`
-    : `${letter} ${info.describe}: it looks different from the original. ${CHANGED[op]}`;
+    ? `${named(letter)} ${info.describe}: it looks exactly the same as the original.`
+    : `${named(letter)} ${info.describe}: it looks different from the original. ${CHANGED[op]}`;
 }

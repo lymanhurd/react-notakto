@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  ALPHABETS, CATEGORIES, LETTER_PATHS, OPS, type Category, type Op, categoryOf, listOps, moveResult, opInfo, spoken, wrongHint,
+  ALPHABETS, CATEGORIES, GREEK_NAMES, LETTER_PATHS, OPS, type Category, type Op, categoryOf, listOps, moveResult, named, opInfo, spoken, wrongHint,
 } from './letters';
 
 /** The mark for a symmetry, drawn on top of the letter: a mirror line, or a lens at a half-turn centre. */
@@ -68,8 +68,8 @@ const LetterSort = () => {
     setFeedback({
       kind: 'right',
       text: next.length
-        ? `Yes: ${letter} keeps its look under ${listOps(cat.ops)}. ${next.length} to go.`
-        : `Yes: ${letter} keeps its look under ${listOps(cat.ops)}. That's every ${noun} sorted!`,
+        ? `Yes: ${named(letter)} keeps its look under ${listOps(cat.ops)}. ${next.length} to go.`
+        : `Yes: ${named(letter)} keeps its look under ${listOps(cat.ops)}. That's every ${noun} sorted!`,
     });
     setPlays({});
     setIndex(i => (next.length ? i % next.length : 0));
@@ -115,7 +115,7 @@ const LetterSort = () => {
                   label={o.op === 'e' ? `The ${noun} ${spoken(letter)}`
                     : count ? moveResult(letter, o.op) : `Empty box with the ${o.label.toLowerCase()} marked. Press ${o.label} to see the ${noun} moved`} />
                 {o.op === 'e' ? (
-                  <p className="letter-frame-caption">Original</p>
+                  <p className="letter-frame-caption">Original{GREEK_NAMES[letter] && <>: <span className="letter-name">{GREEK_NAMES[letter]}</span></>}</p>
                 ) : (
                   <button type="button" className="btn-theme" onClick={() => play(o.op)}>
                     <span aria-hidden="true" className="op-icon">{ICONS[o.op]}</span> {o.label}
@@ -130,10 +130,10 @@ const LetterSort = () => {
       )}
 
       <p className={`letter-feedback ${feedback?.kind ?? ''}`} role="status">
-        {feedback?.text ?? (letter ? `Which symmetries leave ${letter} looking the same? Try them, then pick its group below.` : '')}
+        {feedback?.text ?? (letter ? `Which symmetries leave ${named(letter)} looking the same? Try them, then pick its group below.` : '')}
       </p>
 
-      <h2 className="letter-bins-heading">{letter ? `Put ${letter} in the group of symmetries it has` : 'The five groups'}</h2>
+      <h2 className="letter-bins-heading">{letter ? `Put ${named(letter)} in the group of symmetries it has` : 'The five groups'}</h2>
       <ul className="letter-bins">
         {CATEGORIES.map(cat => (
           <li key={cat.id}>
@@ -143,7 +143,7 @@ const LetterSort = () => {
               <span className="letter-bin-ops">{'{'}{cat.ops.join(', ')}{'}'}</span>
             </button>
             <p className="letter-bin-letters" id={`bin-${cat.id}-letters`}>
-              {(sorted[cat.id] ?? []).length ? `Sorted: ${sorted[cat.id].join(' ')}` : 'None yet'}
+              {(sorted[cat.id] ?? []).length ? `Sorted: ${sorted[cat.id].map(named).join(alphabetId === 'greek' ? ', ' : ' ')}` : 'None yet'}
             </p>
           </li>
         ))}

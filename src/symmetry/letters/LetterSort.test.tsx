@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import LetterSort from './LetterSort'
-import { ALPHABETS, CATEGORIES, LETTERS, LETTER_CATEGORY, LETTER_PATHS, categoryOf, moveResult, wrongHint } from './letters'
+import { ALPHABETS, CATEGORIES, LETTERS, LETTER_CATEGORY, LETTER_PATHS, categoryOf, moveResult, named, wrongHint } from './letters'
 
 afterEach(cleanup)
 
@@ -34,10 +34,20 @@ describe('Greek letters and symbols', () => {
     }
   })
 
-  it('leaves out the Greek capitals that look like Latin ones', () => {
+  it('has the whole Greek alphabet in order, with names', () => {
     const greek = ALPHABETS.find(a => a.id === 'greek')!.chars
-    for (const ch of 'ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ') expect(greek).not.toContain(ch)
-    expect(greek).toEqual(['Γ', 'Δ', 'Θ', 'Λ', 'Ξ', 'Π', 'Σ', 'Φ', 'Ψ', 'Ω'])
+    expect(greek.join('')).toBe('ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ')
+    expect(named('Γ')).toBe('Γ (gamma)')
+    expect(named('Ο')).toBe('Ο (omicron)')
+    expect(named('G')).toBe('G')
+  })
+
+  it('gives a Greek look-alike the same group as its Latin twin', () => {
+    const pairs: [string, string][] = [['Α', 'A'], ['Β', 'B'], ['Ε', 'E'], ['Ζ', 'Z'], ['Η', 'H'], ['Ι', 'I'], ['Κ', 'K'],
+      ['Μ', 'M'], ['Ν', 'N'], ['Ο', 'O'], ['Ρ', 'P'], ['Τ', 'T'], ['Υ', 'Y'], ['Χ', 'X']]
+    for (const [g, l] of pairs) expect(LETTER_CATEGORY[g], g).toBe(LETTER_CATEGORY[l])
+    const greek = ALPHABETS.find(a => a.id === 'greek')!.chars
+    expect(new Set(greek.map(ch => LETTER_CATEGORY[ch])).size).toBe(5)
   })
 
   it('has symbols in all five groups', () => {
@@ -96,12 +106,14 @@ describe('the sorting demo', () => {
     const user = userEvent.setup()
     render(<LetterSort />)
     await user.selectOptions(screen.getByLabelText('Sort'), 'greek')
-    expect(screen.getByRole('img', { name: 'The letter capital gamma' })).toBeInTheDocument()
-    expect(screen.getByText('0 of 10 sorted')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'The letter capital alpha' })).toBeInTheDocument()
+    expect(screen.getByText('Original:', { exact: false })).toHaveTextContent('Original: alpha')
+    expect(screen.getByRole('status')).toHaveTextContent('Which symmetries leave Α (alpha) looking the same?')
+    expect(screen.getByText('0 of 24 sorted')).toBeInTheDocument()
     for (const ch of ALPHABETS.find(a => a.id === 'greek')!.chars) {
       const name = CATEGORIES.find(c => c.id === LETTER_CATEGORY[ch])!.name
       await user.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }))
     }
-    expect(screen.getByText('All 10 letters are sorted.')).toBeInTheDocument()
+    expect(screen.getByText('All 24 letters are sorted.')).toBeInTheDocument()
   })
 })

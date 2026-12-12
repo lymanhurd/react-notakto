@@ -23,7 +23,15 @@ export const demos: DemoEntry[] = [
     title: 'Frieze Patterns',
     href: '/symmetry/friezes/',
     description:
-      'Slide, flip and turn a strip of letters that repeats forever. Find which moves leave it looking the same, then name its group: one of just seven.',
+      'Slide, flip and turn a strip of one letter repeated forever. Find which moves leave it looking the same, then name its group.',
+    tags: ['Interactive demo'],
+    isNew: true,
+  },
+  {
+    title: 'Frieze Patterns II: Glide Reflections',
+    href: '/symmetry/glides/',
+    description:
+      'Flip a strip top to bottom, then slide it half a repeat. When the flip alone fails but the glide works, it is a new symmetry. Name all seven frieze groups.',
     tags: ['Interactive demo'],
     isNew: true,
   },

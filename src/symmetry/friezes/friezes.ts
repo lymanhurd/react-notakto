@@ -68,7 +68,7 @@ export function describeMove(m: Move): string {
     case 'v': return `flipped in a vertical mirror ${placeWords(m.at)}`;
     case 'h': return 'flipped in the horizontal mirror along the middle of the strip';
     case 'r': return `given a half turn about a point ${Number.isInteger(m.at) ? 'in the middle of a letter' : 'between two letters'}`;
-    case 'glide': return 'slid along by half a repeat and flipped top to bottom';
+    case 'glide': return 'flipped top to bottom and then slid along by half a repeat';
   }
 }
 
@@ -162,7 +162,7 @@ export const QUESTIONS: { q: Question; label: string; short: string }[] = [
   { q: 'h', label: 'A horizontal mirror?', short: 'Horizontal mirror' },
   { q: 'v', label: 'Vertical mirrors?', short: 'Vertical mirrors' },
   { q: 'r', label: 'Half turns?', short: 'Half turns' },
-  { q: 'g', label: 'A glide reflection (half a repeat)?', short: 'Glide reflection' },
+  { q: 'g', label: 'A glide reflection (flip, then slide half a repeat)?', short: 'Glide reflection' },
 ];
 
 /** The seven frieze groups and the answers that pick each one out. */
@@ -191,9 +191,9 @@ export function groupOf(f: Frieze): FriezeGroup {
 }
 
 /** What to tell a student who picked the wrong group: the first question their pick gets wrong. */
-export function groupHint(f: Frieze, pick: FriezeGroup): string {
+export function groupHint(f: Frieze, pick: FriezeGroup, questions = QUESTIONS): string {
   const truth = answersFor(f);
-  const q = QUESTIONS.find(({ q }) => truth[q] !== pick.answers[q])!;
+  const q = questions.find(({ q }) => truth[q] !== pick.answers[q])!;
   const name = q.short.toLowerCase();
   return pick.answers[q.q]
     ? `Not quite: the ${pick.conway.toLowerCase()} needs a ${name.replace(/s$/, '')}. Try it on this pattern.`
@@ -202,12 +202,45 @@ export function groupHint(f: Frieze, pick: FriezeGroup): string {
 
 /** The sentence said after a move: the move, and whether the strip lands on itself. */
 export function moveResult(f: Frieze, m: Move): string {
-  return isSymmetry(f, m)
+  const said = isSymmetry(f, m)
     ? `The pattern ${describeMove(m)}: every letter lands exactly on a matching letter, so it looks the same.`
     : `The pattern ${describeMove(m)}: the letters don't land on matching letters, so it looks different.`;
+  if (m.kind === 'glide' && isSymmetry(f, m) && !isSymmetry(f, { kind: 'h' })) {
+    return `${said} The flip on its own does not work here, so this glide is a new symmetry.`;
+  }
+  return said;
 }
 
 /** Whether a group is still possible given what has been found so far. */
-export function stillPossible(g: FriezeGroup, findings: Record<Question, Finding>): boolean {
-  return QUESTIONS.every(({ q }) => findings[q] === 'unknown' || (findings[q] === 'yes') === g.answers[q]);
+export function stillPossible(g: FriezeGroup, findings: Partial<Record<Question, Finding>>, questions = QUESTIONS): boolean {
+  return questions.every(({ q }) => findings[q] === 'unknown' || (findings[q] === 'yes') === g.answers[q]);
 }
+
+/**
+ * One frieze module: its strips, the moves offered, the questions asked and the groups to pick from.
+ * Part 1 leaves out glide reflections, so every strip is one letter repeated and has exactly that
+ * letter's own symmetries; part 2 adds glides and the two strips that need them.
+ */
+export interface FriezeLevel {
+  friezes: Frieze[];
+  moves: typeof MOVE_KINDS;
+  questions: typeof QUESTIONS;
+  groups: FriezeGroup[];
+}
+
+const pickFriezes = (ids: string[]) => ids.map(id => FRIEZES.find(f => f.id === id)!);
+const pickGroups = (ids: string[]) => ids.map(id => GROUPS.find(g => g.id === id)!);
+
+export const PART_ONE: FriezeLevel = {
+  friezes: pickFriezes(['G', 'A', 'B', 'N', 'H']),
+  moves: MOVE_KINDS.filter(m => m.kind !== 'glide'),
+  questions: QUESTIONS.filter(q => q.q !== 'g'),
+  groups: pickGroups(['hop', 'sidle', 'jump', 'spinning-hop', 'spinning-jump']),
+};
+
+export const PART_TWO: FriezeLevel = {
+  friezes: pickFriezes(['Ff', 'Aa', 'G', 'A', 'B', 'N', 'H']),
+  moves: MOVE_KINDS,
+  questions: QUESTIONS,
+  groups: GROUPS,
+};

@@ -54,8 +54,25 @@
   animation: letter-move 1.6s ease-in-out;
 }
 
+/* A glide happens in two visible steps: first the flip, then the slide. */
+.frieze-copy.glide {
+  animation: frieze-glide 2.4s ease-in-out;
+}
+
+@keyframes frieze-glide {
+  0%,
+  25% {
+    transform: none;
+  }
+  55%,
+  65% {
+    transform: scaleY(-1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .frieze-copy {
+  .frieze-copy,
+  .frieze-copy.glide {
     animation: none;
   }
 }
