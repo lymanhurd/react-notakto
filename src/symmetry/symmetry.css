@@ -1,0 +1,255 @@
+/* The Symmetry course page. Shared lesson styles are in src/computing/lesson.css. */
+
+.symmetry-weeks {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 32px;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+
+.symmetry-week {
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.symmetry-week h3 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.symmetry-week-number {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--last-text);
+}
+
+.symmetry-week p {
+  margin: 0 0 8px;
+}
+
+.symmetry-week ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.symmetry-table-wrap {
+  overflow-x: auto;
+  margin: 16px 0 32px;
+}
+
+.symmetry-table-wrap:focus-visible {
+  outline: 3px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
+
+.symmetry-table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.symmetry-table caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 8px;
+  color: inherit;
+}
+
+.symmetry-table th,
+.symmetry-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+html.a11y-large .symmetry-page {
+  font-size: 1.15rem;
+}
+
+.symmetry-letters {
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+}
+
+/* ---- Week 1 demo: sorting the letters ---- */
+
+.symmetry-demo {
+  margin: 32px 0;
+}
+
+.letter-sort {
+  margin-top: 16px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.letter-stage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 24px;
+}
+
+.letter-frame {
+  margin: 0;
+  text-align: center;
+}
+
+.letter-frame figcaption {
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.letter-picture {
+  display: block;
+  width: clamp(96px, 30vw, 180px);
+  height: clamp(96px, 30vw, 180px);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.letter-picture path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.letter-moving {
+  transform-origin: 50px 50px;
+  transition: transform 0.6s ease;
+}
+
+.letter-moved path {
+  stroke: var(--accent);
+}
+
+@media (max-width: 480px) {
+  .letter-sort {
+    padding: 16px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter-moving {
+    transition: none;
+  }
+}
+
+.letter-done {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.letter-ops,
+.letter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.letter-ops .btn-theme[aria-pressed='true'] {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.op-icon {
+  display: inline-block;
+  min-width: 1em;
+}
+
+.letter-feedback {
+  min-height: 3em;
+  margin: 16px auto 0;
+  text-align: center;
+}
+
+.lesson-page .letter-feedback {
+  max-width: none;
+}
+
+.letter-feedback.right::before {
+  content: '✓ ';
+  font-weight: 700;
+}
+
+.letter-feedback.wrong::before {
+  content: '✗ ';
+  font-weight: 700;
+}
+
+.letter-bins-heading {
+  margin: 16px 0 8px;
+  font-size: 1.05rem;
+}
+
+.letter-bins {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+}
+
+.letter-bin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid var(--muted);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.letter-bin:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.letter-bin:disabled {
+  cursor: default;
+}
+
+.letter-bin-name {
+  font-weight: 700;
+}
+
+.letter-bin-ops {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.lesson-page .letter-bin-letters {
+  margin: 4px 2px 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+}
+
+.letter-count {
+  margin-left: 8px;
+}
+
+html.a11y-large .letter-picture {
+  width: clamp(150px, 40vw, 240px);
+  height: clamp(150px, 40vw, 240px);
+}

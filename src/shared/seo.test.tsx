@@ -34,7 +34,8 @@ describe('search and sharing tags', () => {
 
   it.each(entries)('%s gets a canonical link, preview tags and valid structured data', (path, file) => {
     const tags = headTags(path, readPage(file))
-    expect(tags).toContain(`<link rel="canonical" href="https://lymanslogicgames.com${path}" />`)
+    if (PAGES[path].noindex) expect(tags).toContain('<meta name="robots" content="noindex, nofollow" />')
+    else expect(tags).toContain(`<link rel="canonical" href="https://lymanslogicgames.com${path}" />`)
     expect(tags).toContain('<meta property="og:image" content="https://lymanslogicgames.com/images/og/')
     expect(tags).toContain('<meta name="twitter:card" content="summary_large_image" />')
     const json = /<script type="application\/ld\+json">(.*)<\/script>/.exec(tags)![1]
@@ -68,5 +69,29 @@ describe('worksheet links', () => {
     expect(links.every(a => a.getAttribute('href')!.includes('utm_campaign=wythoff'))).toBe(true)
     cleanup()
     window.history.pushState({}, '', '/')
+  })
+})
+
+/** Source files that could link to a page: every .ts and .tsx under src except tests. */
+const sources = import.meta.glob<string>(['/src/**/*.{ts,tsx}', '!/src/**/*.test.{ts,tsx}'], {
+  query: '?raw', import: 'default', eager: true,
+})
+
+describe('unreleased pages', () => {
+  const hidden = Object.entries(PAGES).filter(([, p]) => p.noindex).map(([path]) => path)
+
+  it.each(hidden)('%s is left out of the sitemap', path => {
+    const name = /^\s*(\w+): resolve\(__dirname, '([^']+)'\)/gm
+    const entry = [...config.matchAll(name)].find(m => m[2] === path.slice(1) + 'index.html')
+    expect(entry, `add ${path} to pages in vite.config.ts`).toBeDefined()
+    expect(config).toMatch(new RegExp(`SITEMAP_EXCLUDE = new Set\\([^)]*'${entry![1]}'`))
+  })
+
+  it.each(hidden)('%s is not linked from any other page', path => {
+    const dir = '/src/' + path.split('/').filter(Boolean)[0] + '/'
+    const linking = Object.keys(sources)
+      .filter(f => !f.startsWith(dir) && f !== '/src/shared/seo.ts')
+      .filter(f => sources[f].includes(`'${path}'`) || sources[f].includes(`"${path}"`))
+    expect(linking).toEqual([])
   })
 })

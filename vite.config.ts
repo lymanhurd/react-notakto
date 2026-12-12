@@ -94,10 +94,15 @@ const pages: Record<string, string> = {
     cellularAutomata: resolve(__dirname, 'computing/cellular-automata/index.html'),
     tagSystems: resolve(__dirname, 'computing/tag-systems/index.html'),
     turingMachines: resolve(__dirname, 'computing/turing-machines/index.html'),
+    // Not linked anywhere yet, and noindex (see PAGES in src/shared/seo.ts) until it is ready.
+    symmetry: resolve(__dirname, 'symmetry/index.html'),
 }
 
-/** Pages kept out of sitemap.xml: they show only what this browser has saved. */
-const SITEMAP_EXCLUDE = new Set(['progress'])
+/**
+ * Pages kept out of sitemap.xml: progress shows only what this browser has saved, and
+ * symmetry is unreleased (take it out of this list when it is linked from the site).
+ */
+export const SITEMAP_EXCLUDE = new Set(['progress', 'symmetry'])
 
 /** The public URL of a page entry: foo/index.html → /foo/, discussion.html → /discussion.html. */
 function pageUrl(file: string): string {
