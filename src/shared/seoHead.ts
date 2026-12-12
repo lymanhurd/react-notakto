@@ -101,7 +101,7 @@ export function headTags(path: string, html: string): string {
   // "<" is escaped so no text in the data can close the script element.
   const json = JSON.stringify(graph).replace(/</g, '\\u003c');
   return [
-    `<link rel="canonical" href="${url}" />`,
+    seo?.noindex ? '<meta name="robots" content="noindex, nofollow" />' : `<link rel="canonical" href="${url}" />`,
     meta('property', 'og:type', 'website'),
     meta('property', 'og:site_name', SITE_NAME),
     meta('property', 'og:title', title),

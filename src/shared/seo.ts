@@ -66,6 +66,11 @@ export interface PageSeo {
   teaches?: string;
   /** Topics for structured data. */
   about?: string[];
+  /**
+   * An unreleased page: reachable by its URL but not linked from the site, and asking search
+   * engines not to index it. Also list it in SITEMAP_EXCLUDE in vite.config.ts.
+   */
+  noindex?: boolean;
 }
 
 const og = (name: string) => `/images/og/${name}.jpg`;
@@ -149,6 +154,7 @@ export const PAGES: Record<string, PageSeo> = {
     teaches: "How a Turing machine follows its rule table, and Radó's busy beaver game: the record holders for 1 to 5 states, and why BB(n) can't be computed.",
     about: ['Turing machine', 'Busy beaver', 'Halting problem', 'Models of computation'],
   },
+  '/symmetry/': { kind: 'page', image: og('site'), tagline: 'Turn it, flip it, slide it: the mathematics of patterns.', noindex: true },
   '/about/': { kind: 'about', image: og('site'), tagline: 'Lyman Hurd and the Mathematics of Games class' },
   '/contact/': { kind: 'contact', image: og('site'), tagline: 'Questions, ideas and classroom stories welcome' },
   '/accessibility/': { kind: 'page', image: og('site'), tagline: 'Keyboard play, screen readers, and settings for every game' },
