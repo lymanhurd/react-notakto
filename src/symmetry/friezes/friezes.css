@@ -181,3 +181,59 @@
   color: var(--muted);
   border-style: dashed;
 }
+
+/* Kinds of place for a mirror or half-turn centre: places a whole repeat apart act the same and
+   share a colour and a dash pattern (so colour is never the only difference). */
+.frieze-strip {
+  --place-0: #c2410c;
+  --place-1: #1d4ed8;
+  --place-2: #7e22ce;
+  --place-3: #047857;
+}
+
+@media (prefers-color-scheme: dark) {
+  .frieze-strip {
+    --place-0: #fb923c;
+    --place-1: #60a5fa;
+    --place-2: #c084fc;
+    --place-3: #34d399;
+  }
+}
+
+.frieze-strip .place-0 { --place: var(--place-0); --dash: 8 5; }
+.frieze-strip .place-1 { --place: var(--place-1); --dash: 2 5; }
+.frieze-strip .place-2 { --place: var(--place-2); --dash: 14 5; }
+.frieze-strip .place-3 { --place: var(--place-3); --dash: 8 4 2 4; }
+
+.frieze-strip .symmetry-mark {
+  stroke: var(--place, var(--last));
+  stroke-dasharray: var(--dash, 8 5);
+}
+
+.frieze-strip .symmetry-mark.center {
+  fill: var(--place, var(--last));
+  stroke: var(--surface);
+  stroke-dasharray: none;
+}
+
+.frieze-place-result {
+  fill: var(--place, var(--ink));
+  font-size: 20px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+/* Ruled-out groups: shaded, dimmed and struck through; the rest get a bar on the left. */
+.frieze-table tr.ruled-out th,
+.frieze-table tr.ruled-out td {
+  background: color-mix(in srgb, var(--muted) 12%, var(--surface));
+}
+
+.frieze-table tr.still-possible th {
+  box-shadow: inset 5px 0 0 var(--accent);
+}
+
+.frieze-table td.frieze-unknown {
+  font-weight: 400;
+  font-style: italic;
+}

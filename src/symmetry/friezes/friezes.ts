@@ -145,6 +145,12 @@ export function moveKey(f: Frieze, m: Move): string {
 
 export type Finding = 'yes' | 'no' | 'unknown';
 
+/** For a question about a mirror or centre: how many of its kinds of place have been tried so far. */
+export function placesTried(f: Frieze, q: Question, tried: Set<string>): { tried: number; total: number } {
+  const moves = allMoves(f).filter(m => questionOf(m) === q);
+  return { tried: moves.filter(m => tried.has(moveKey(f, m))).length, total: moves.length };
+}
+
 /** What the moves tried so far show about one question. */
 export function findingFor(f: Frieze, q: Question, tried: Set<string>): Finding {
   const moves = allMoves(f).filter(m => questionOf(m) === q);

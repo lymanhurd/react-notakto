@@ -14,10 +14,10 @@ describe('the frieze demo', () => {
     // Two steps: the button shows the places, then a place is chosen.
     await user.click(screen.getByRole('button', { name: /^Vertical mirror/ }))
     expect(screen.getByRole('status')).toHaveTextContent('Where should the mirror go?')
-    await user.click(screen.getByRole('button', { name: 'Mirror through letter 4' }))
+    await user.click(screen.getByRole('button', { name: /^Mirror through letter 4,/ }))
     expect(screen.getByRole('status')).toHaveTextContent('looks the same')
     expect(screen.getByRole('img', { name: /A repeated.*vertical mirror through the middle of a letter/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Mirror through letter 4' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Mirror through letter 4,/ })).toBeNull()
 
     // Knowing there are vertical mirrors rules out hop, step, jump and spinning hop.
     for (const name of ['Hop', 'Step', 'Jump', 'Spinning hop']) {
@@ -42,8 +42,25 @@ describe('the frieze demo', () => {
     render(<FriezeDemo />)
     await user.click(screen.getByRole('button', { name: 'N N N N' }))
     await user.click(screen.getByRole('button', { name: /^Half turn/ }))
-    screen.getByRole('button', { name: 'Half-turn centre between letters 3 and 4' }).focus()
+    screen.getByRole('button', { name: /^Half-turn centre between letters 3 and 4,/ }).focus()
     await user.keyboard('{Enter}')
     expect(screen.getByRole('status')).toHaveTextContent('half turn about a point between two letters: every letter lands exactly')
+  })
+})
+
+describe('partial findings', () => {
+  it('shows how many kinds of place have been tried, and marks tried places', async () => {
+    const user = userEvent.setup()
+    render(<FriezeDemo />)
+    // G G G: a mirror through a letter fails, but one between letters hasn't been tried yet.
+    await user.click(screen.getByRole('button', { name: /^Vertical mirror/ }))
+    await user.click(screen.getByRole('button', { name: /^Mirror through letter 4,/ }))
+    expect(screen.getByRole('row', { name: /Your findings/ })).toHaveTextContent('Not yet: 1 of 2 kinds of place tried')
+    expect(screen.getByRole('button', { name: 'Sidle' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: /^Vertical mirror/ }))
+    expect(screen.getByRole('button', { name: /^Mirror through letter 2, kind 1 of 2, tried: looks different/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Mirror between letters 4 and 5,/ }))
+    expect(screen.getByRole('button', { name: 'Sidle, ruled out' })).toBeDisabled()
   })
 })

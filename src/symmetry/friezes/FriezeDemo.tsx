@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { LETTER_PATHS } from '../letters/letters';
 import {
   FRIEZES, GROUPS, MOVE_KINDS, QUESTIONS, type Frieze, type FriezeGroup, type Move, type MoveKind, type Orientation,
-  type Question, findingFor, groupHint, groupOf, moveKey, moveResult, motifAt, stillPossible,
+  type Question, findingFor, groupHint, groupOf, isSymmetry, moveKey, moveResult, motifAt, placeClass, placesTried, stillPossible,
 } from './friezes';
 
 /** Each cell is 100 units wide; the view shows cells 0 to 8, with the centre cell in the middle. */
@@ -61,9 +61,9 @@ function MoveMark({ f, m }: { f: Frieze; m: Move }) {
   const p = f.motifs.length;
   switch (m.kind) {
     case 'slide': return <Arrow from={MIDDLE_X} to={MIDDLE_X + p * CELL} y={-6} />;
-    case 'v': return <line className="symmetry-mark" x1={xOf(m.at)} y1={-12} x2={xOf(m.at)} y2={112} />;
+    case 'v': return <g className={`place-${placeClass(f, m.at)}`}><line className="symmetry-mark" x1={xOf(m.at)} y1={-12} x2={xOf(m.at)} y2={112} /></g>;
     case 'h': return <line className="symmetry-mark" x1={0} y1={MID_Y} x2={VIEW_CELLS * CELL} y2={MID_Y} />;
-    case 'r': return <Lens x={xOf(m.at)} />;
+    case 'r': return <g className={`place-${placeClass(f, m.at)}`}><Lens x={xOf(m.at)} /></g>;
     case 'glide': return (
       <>
         <line className="symmetry-mark glide" x1={0} y1={MID_Y} x2={VIEW_CELLS * CELL} y2={MID_Y} />
@@ -79,17 +79,26 @@ function placeName(at: number, first: number): string {
   return Number.isInteger(at) ? `through letter ${n}` : `between letters ${n} and ${n + 1}`;
 }
 
-/** The mirrors or centres to choose from, as buttons drawn on the strip. */
-function Candidates({ kind, first, last, onPick }: { kind: 'v' | 'r'; first: number; last: number; onPick: (at: number) => void }) {
+/**
+ * The mirrors or centres to choose from, as buttons drawn on the strip. Places that act the same
+ * (a whole repeat apart) share a colour and dash pattern; a kind of place already tried shows ✓ or ✗.
+ */
+function Candidates({ f, kind, first, last, tried, onPick }: {
+  f: Frieze; kind: 'v' | 'r'; first: number; last: number; tried: Set<string>; onPick: (at: number) => void;
+}) {
   const places: number[] = [];
   for (let at = first; at <= last; at += 0.5) places.push(at);
   return (
     <>
       {places.map(at => {
         const x = xOf(at);
-        const name = kind === 'v' ? `Mirror ${placeName(at, first)}` : `Half-turn centre ${placeName(at, first).replace('through', 'on')}`;
+        const m: Move = { kind, at };
+        const done = tried.has(moveKey(f, m));
+        const works = done && isSymmetry(f, m);
+        const name = (kind === 'v' ? `Mirror ${placeName(at, first)}` : `Half-turn centre ${placeName(at, first).replace('through', 'on')}`)
+          + `, kind ${placeClass(f, at) + 1} of ${2 * f.motifs.length}` + (done ? (works ? ', tried: looks the same' : ', tried: looks different') : '');
         return (
-          <g key={at} className="frieze-candidate" role="button" tabIndex={0} aria-label={name}
+          <g key={at} className={`frieze-candidate place-${placeClass(f, at)}`} role="button" tabIndex={0} aria-label={name}
             onClick={() => onPick(at)}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(at); } }}>
             <title>{name}</title>
@@ -104,6 +113,7 @@ function Candidates({ kind, first, last, onPick }: { kind: 'v' | 'r'; first: num
                 <Lens x={x} />
               </>
             )}
+            {done && <text className="frieze-place-result" x={x} y={-6} aria-hidden="true">{works ? '✓' : '✗'}</text>}
           </g>
         );
       })}
@@ -172,6 +182,8 @@ const FriezeDemo = () => {
     play({ kind } as Move);
   };
 
+  const findingsList = QUESTIONS.map(({ q }) => findingFor(f, q, tried));
+  const narrowed = findingsList.some(v => v !== 'unknown');
   const findings = Object.fromEntries(QUESTIONS.map(({ q }) => [q, findingFor(f, q, tried)])) as Record<Question, ReturnType<typeof findingFor>>;
 
   const pick = (g: FriezeGroup) => {
@@ -211,11 +223,11 @@ const FriezeDemo = () => {
           </g>
         )}
         {move && <MoveMark f={f} m={move.m} />}
-        {choosing && <Candidates kind={choosing} first={first} last={last} onPick={at => play({ kind: choosing, at })} />}
+        {choosing && <Candidates f={f} kind={choosing} first={first} last={last} tried={tried} onPick={at => play({ kind: choosing, at })} />}
       </svg>
       <p className="frieze-legend">
         {choosing
-          ? `Pick a ${choosing === 'v' ? 'mirror line' : 'centre'} on the strip.`
+          ? `Pick a ${choosing === 'v' ? 'mirror line' : 'centre'} on the strip. Places with the same colour act the same, so try one of each colour.`
           : move
             ? 'The pattern turns grey and the moved copy is drawn over it in teal; the move is marked in orange.'
             : 'Pick a move below to see a copy of the strip carried through it.'}
@@ -250,14 +262,18 @@ const FriezeDemo = () => {
               <th scope="row">Your findings</th>
               {QUESTIONS.map(q => {
                 const v = findings[q.q];
-                return <td key={q.q}>{v === 'yes' ? 'Yes' : v === 'no' ? 'No' : 'Not known yet'}</td>;
+                const placed = q.q === 'v' || q.q === 'r';
+                const { tried: n, total } = placesTried(f, q.q, tried);
+                const text = v === 'yes' ? 'Yes' : v === 'no' ? 'No'
+                  : placed && n > 0 ? `Not yet: ${n} of ${total} kinds of place tried` : 'Not known yet';
+                return <td key={q.q} className={v === 'unknown' ? 'frieze-unknown' : undefined}>{text}</td>;
               })}
               <td colSpan={2}></td>
             </tr>
             {GROUPS.map(g => {
               const possible = stillPossible(g, findings);
               return (
-              <tr key={g.id} className={possible ? undefined : 'ruled-out'}>
+              <tr key={g.id} className={possible ? (narrowed ? 'still-possible' : undefined) : 'ruled-out'}>
                 <th scope="row">
                   <button type="button" className="frieze-pick" disabled={!possible} onClick={() => pick(g)}>
                     {g.conway}{!possible && <span className="visually-hidden">{', ruled out'}</span>}
