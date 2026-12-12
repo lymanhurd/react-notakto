@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  CATEGORIES, LETTERS, LETTER_PATHS, OPS, type Category, type Op, categoryOf, listOps, opInfo, wrongHint,
+  CATEGORIES, LETTERS, LETTER_PATHS, OPS, type Category, type Op, categoryOf, listOps, moveResult, opInfo, wrongHint,
 } from './letters';
 
 /** The mark for a symmetry, drawn on top of the letter: a mirror line, or a lens at a half-turn centre. */
@@ -13,14 +13,16 @@ function SymmetryMark({ op }: { op: Op }) {
 
 /**
  * One letter drawn in its 100 × 100 box with the mark for its move. A move's box stays empty (just
- * the mark) until its button is pressed; then the letter appears and swings into place.
+ * the mark) until its button is pressed; then the letter appears as the original, pauses, and
+ * swings into place. A new `play` number replays the animation.
  */
-export function LetterPicture({ letter, op = 'e', applied = false, label }: { letter: string; op?: Op; applied?: boolean; label: string }) {
+export function LetterPicture({ letter, op = 'e', play = 0, label }: { letter: string; op?: Op; play?: number; label: string }) {
+  const applied = play > 0;
   const show = op === 'e' || applied;
   return (
     <svg className={`letter-picture${applied ? ' letter-moved' : ''}`} viewBox="0 0 100 100" role="img" aria-label={label}>
       {show && (
-        <g className="letter-moving" style={{ transform: opInfo(op).transform }}>
+        <g key={play} className="letter-moving" style={{ transform: opInfo(op).transform }}>
           <path className="letter-stroke" d={LETTER_PATHS[letter]} />
         </g>
       )}
@@ -38,18 +40,18 @@ type Feedback = { kind: 'right' | 'wrong' | 'info'; text: string };
 const LetterSort = () => {
   const [sorted, setSorted] = useState<Record<string, string[]>>({});
   const [index, setIndex] = useState(0);
-  const [applied, setApplied] = useState<Op[]>([]);
+  /** How many times each move's button has been pressed for this letter (0: its box is empty). */
+  const [plays, setPlays] = useState<Partial<Record<Op, number>>>({});
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const done = new Set(Object.values(sorted).flat());
   const remaining = LETTERS.filter(l => !done.has(l));
   const letter = remaining.length ? remaining[index % remaining.length] : null;
 
-  const toggle = (o: Op) => {
+  const play = (o: Op) => {
     if (!letter) return;
-    const on = !applied.includes(o);
-    setApplied(on ? [...applied, o] : applied.filter(x => x !== o));
-    setFeedback({ kind: 'info', text: on ? `${letter} ${opInfo(o).describe}. Compare it with the original.` : `${letter} put back as it was.` });
+    setPlays(p => ({ ...p, [o]: (p[o] ?? 0) + 1 }));
+    setFeedback({ kind: 'info', text: moveResult(letter, o) });
   };
 
   const place = (cat: Category) => {
@@ -66,13 +68,13 @@ const LetterSort = () => {
         ? `Yes: ${letter} keeps its look under ${listOps(cat.ops)}. ${next.length} to go.`
         : `Yes: ${letter} keeps its look under ${listOps(cat.ops)}. That's every letter sorted!`,
     });
-    setApplied([]);
+    setPlays({});
     setIndex(i => (next.length ? i % next.length : 0));
   };
 
   const skip = () => {
     if (remaining.length < 2) return;
-    setApplied([]);
+    setPlays({});
     setFeedback(null);
     setIndex(i => (i + 1) % remaining.length);
   };
@@ -80,7 +82,7 @@ const LetterSort = () => {
   const reset = () => {
     setSorted({});
     setFeedback(null);
-    setApplied([]);
+    setPlays({});
     setIndex(0);
   };
 
@@ -89,16 +91,16 @@ const LetterSort = () => {
       {letter ? (
         <ul className="letter-stage" aria-label={`The letter ${letter} and its three moves`}>
           {OPS.map(o => {
-            const on = applied.includes(o.op);
+            const count = plays[o.op] ?? 0;
             return (
               <li key={o.op} className="letter-frame">
-                <LetterPicture letter={letter} op={o.op} applied={on}
+                <LetterPicture letter={letter} op={o.op} play={count}
                   label={o.op === 'e' ? `The letter ${letter}`
-                    : on ? `The letter ${letter}, ${o.describe}` : `Empty box with the ${o.label.toLowerCase()} marked. Press ${o.label} to see ${letter} moved`} />
+                    : count ? moveResult(letter, o.op) : `Empty box with the ${o.label.toLowerCase()} marked. Press ${o.label} to see ${letter} moved`} />
                 {o.op === 'e' ? (
                   <p className="letter-frame-caption">Original</p>
                 ) : (
-                  <button type="button" className="btn-theme" aria-pressed={on} onClick={() => toggle(o.op)}>
+                  <button type="button" className="btn-theme" onClick={() => play(o.op)}>
                     <span aria-hidden="true" className="op-icon">{ICONS[o.op]}</span> {o.label}
                   </button>
                 )}

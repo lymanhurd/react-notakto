@@ -64,12 +64,14 @@
 }
 
 /* A moved letter starts as the original and swings to the result. */
+/* A moved letter appears as the original, holds still for a moment, then swings to the result. */
 .letter-moved .letter-moving {
-  animation: letter-move 0.6s ease;
+  animation: letter-move 1.4s ease-in-out;
 }
 
 @keyframes letter-move {
-  from {
+  0%,
+  40% {
     transform: none;
   }
 }
@@ -102,11 +104,6 @@
   align-items: center;
   gap: 8px;
   margin-top: 16px;
-}
-
-.letter-frame .btn-theme[aria-pressed='true'] {
-  outline: 3px solid var(--ink);
-  outline-offset: 1px;
 }
 
 .op-icon {

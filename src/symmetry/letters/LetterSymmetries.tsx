@@ -19,7 +19,8 @@ const LetterSymmetries = () => (
     </p>
     <p>
       Try each move on the letter, then put the letter in its group. The letters here are drawn plainly on
-      purpose: in many fonts small details, such as a B whose top is smaller than its bottom, spoil a symmetry.
+      purpose: in many fonts small details, such as a B whose top is smaller than its bottom, spoil a symmetry. With a screen reader, each box describes the moved letter, including whether it
+      looks the same as the original.
     </p>
     <LetterSort />
   </main>
