@@ -2,6 +2,7 @@ import '../shared/theme.css';
 import '../computing/lesson.css';
 import './symmetry.css';
 import { FRIEZES, WEEKS } from './weeks';
+import LetterSort from './LetterSort';
 
 /**
  * The Symmetry course page, in progress. It is not linked from any menu or landing page and
@@ -24,6 +25,23 @@ const Symmetry = () => (
     <aside className="wip-note" aria-label="Course news">
       <p><strong>Work in progress.</strong> Interactive lessons will appear here week by week.</p>
     </aside>
+
+    <section aria-labelledby="letters-heading" className="symmetry-demo">
+      <p className="eyebrow">Week 1 demo</p>
+      <h2 id="letters-heading">Sorting the alphabet by its symmetries</h2>
+      <p>
+        There are four things you can do to a capital letter that might leave it looking the same:
+        do nothing (<strong>e</strong>), flip it in a vertical mirror (<strong>v</strong>, left to right), flip it in a
+        horizontal mirror (<strong>h</strong>, top to bottom), or give it a half turn (<strong>r</strong>, 180°). Together these
+        four make a group called the Klein four-group, or D₂. The symmetries a letter does have always form
+        one of its five subgroups, so every letter lands in one of five groups.
+      </p>
+      <p>
+        Try each move on the letter, then put the letter in its group. The letters here are drawn plainly on
+        purpose: in many fonts small details, such as a B whose top is smaller than its bottom, spoil a symmetry.
+      </p>
+      <LetterSort />
+    </section>
 
     <section aria-labelledby="weeks-heading">
       <h2 id="weeks-heading">The six weeks</h2>
