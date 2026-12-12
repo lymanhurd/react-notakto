@@ -11,13 +11,19 @@ function SymmetryMark({ op }: { op: Op }) {
   return null;
 }
 
-/** One letter drawn in its 100 × 100 box, moved by one of the four symmetries when `applied`. */
+/**
+ * One letter drawn in its 100 × 100 box with the mark for its move. A move's box stays empty (just
+ * the mark) until its button is pressed; then the letter appears and swings into place.
+ */
 export function LetterPicture({ letter, op = 'e', applied = false, label }: { letter: string; op?: Op; applied?: boolean; label: string }) {
+  const show = op === 'e' || applied;
   return (
     <svg className={`letter-picture${applied ? ' letter-moved' : ''}`} viewBox="0 0 100 100" role="img" aria-label={label}>
-      <g className="letter-moving" style={{ transform: applied ? opInfo(op).transform : 'none' }}>
-        <path className="letter-stroke" d={LETTER_PATHS[letter]} />
-      </g>
+      {show && (
+        <g className="letter-moving" style={{ transform: opInfo(op).transform }}>
+          <path className="letter-stroke" d={LETTER_PATHS[letter]} />
+        </g>
+      )}
       <SymmetryMark op={op} />
     </svg>
   );
@@ -88,7 +94,7 @@ const LetterSort = () => {
               <li key={o.op} className="letter-frame">
                 <LetterPicture letter={letter} op={o.op} applied={on}
                   label={o.op === 'e' ? `The letter ${letter}`
-                    : on ? `The letter ${letter}, ${o.describe}` : `The letter ${letter}, with the ${o.label.toLowerCase()} marked`} />
+                    : on ? `The letter ${letter}, ${o.describe}` : `Empty box with the ${o.label.toLowerCase()} marked. Press ${o.label} to see ${letter} moved`} />
                 {o.op === 'e' ? (
                   <p className="letter-frame-caption">Original</p>
                 ) : (

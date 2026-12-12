@@ -61,7 +61,17 @@
 
 .letter-moving {
   transform-origin: 50px 50px;
-  transition: transform 0.6s ease;
+}
+
+/* A moved letter starts as the original and swings to the result. */
+.letter-moved .letter-moving {
+  animation: letter-move 0.6s ease;
+}
+
+@keyframes letter-move {
+  from {
+    transform: none;
+  }
 }
 
 .letter-moved .letter-stroke {
@@ -75,8 +85,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .letter-moving {
-    transition: none;
+  .letter-moved .letter-moving {
+    animation: none;
   }
 }
 

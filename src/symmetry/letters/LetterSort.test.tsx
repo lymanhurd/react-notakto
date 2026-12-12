@@ -32,6 +32,7 @@ describe('the sorting demo', () => {
     render(<LetterSort />)
     expect(screen.getByRole('img', { name: 'The letter A' })).toBeInTheDocument()
 
+    expect(screen.getByRole('img', { name: /Empty box with the horizontal mirror marked/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Horizontal mirror$/ }))
     expect(screen.getByRole('img', { name: /The letter A, flipped across a horizontal line/ })).toBeInTheDocument()
 
