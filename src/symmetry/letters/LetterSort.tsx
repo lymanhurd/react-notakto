@@ -3,14 +3,22 @@ import {
   CATEGORIES, LETTERS, LETTER_PATHS, OPS, type Category, type Op, categoryOf, listOps, opInfo, wrongHint,
 } from './letters';
 
-/** One letter drawn in its 100 × 100 box, optionally moved by one of the four symmetries. */
-export function LetterPicture({ letter, op = 'e', label, className = '' }: { letter: string; op?: Op; label?: string; className?: string }) {
+/** The mark for a symmetry, drawn on top of the letter: a mirror line, or a lens at a half-turn centre. */
+function SymmetryMark({ op }: { op: Op }) {
+  if (op === 'v') return <line className="symmetry-mark" x1={50} y1={2} x2={50} y2={98} />;
+  if (op === 'h') return <line className="symmetry-mark" x1={2} y1={50} x2={98} y2={50} />;
+  if (op === 'r') return <path className="symmetry-mark center" d="M39 50 Q50 37 61 50 Q50 63 39 50 Z" />;
+  return null;
+}
+
+/** One letter drawn in its 100 × 100 box, moved by one of the four symmetries when `applied`. */
+export function LetterPicture({ letter, op = 'e', applied = false, label }: { letter: string; op?: Op; applied?: boolean; label: string }) {
   return (
-    <svg className={`letter-picture ${className}`} viewBox="0 0 100 100"
-      role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <g className="letter-moving" style={{ transform: opInfo(op).transform }}>
-        <path d={LETTER_PATHS[letter]} />
+    <svg className={`letter-picture${applied ? ' letter-moved' : ''}`} viewBox="0 0 100 100" role="img" aria-label={label}>
+      <g className="letter-moving" style={{ transform: applied ? opInfo(op).transform : 'none' }}>
+        <path className="letter-stroke" d={LETTER_PATHS[letter]} />
       </g>
+      <SymmetryMark op={op} />
     </svg>
   );
 }
@@ -24,17 +32,18 @@ type Feedback = { kind: 'right' | 'wrong' | 'info'; text: string };
 const LetterSort = () => {
   const [sorted, setSorted] = useState<Record<string, string[]>>({});
   const [index, setIndex] = useState(0);
-  const [op, setOp] = useState<Op>('e');
+  const [applied, setApplied] = useState<Op[]>([]);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const done = new Set(Object.values(sorted).flat());
   const remaining = LETTERS.filter(l => !done.has(l));
   const letter = remaining.length ? remaining[index % remaining.length] : null;
 
-  const tryOp = (o: Op) => {
+  const toggle = (o: Op) => {
     if (!letter) return;
-    setOp(o);
-    setFeedback({ kind: 'info', text: o === 'e' ? `${letter} as it started.` : `${letter} ${opInfo(o).describe}. Compare it with the original.` });
+    const on = !applied.includes(o);
+    setApplied(on ? [...applied, o] : applied.filter(x => x !== o));
+    setFeedback({ kind: 'info', text: on ? `${letter} ${opInfo(o).describe}. Compare it with the original.` : `${letter} put back as it was.` });
   };
 
   const place = (cat: Category) => {
@@ -51,13 +60,13 @@ const LetterSort = () => {
         ? `Yes: ${letter} keeps its look under ${listOps(cat.ops)}. ${next.length} to go.`
         : `Yes: ${letter} keeps its look under ${listOps(cat.ops)}. That's every letter sorted!`,
     });
-    setOp('e');
+    setApplied([]);
     setIndex(i => (next.length ? i % next.length : 0));
   };
 
   const skip = () => {
     if (remaining.length < 2) return;
-    setOp('e');
+    setApplied([]);
     setFeedback(null);
     setIndex(i => (i + 1) % remaining.length);
   };
@@ -65,45 +74,41 @@ const LetterSort = () => {
   const reset = () => {
     setSorted({});
     setFeedback(null);
-    setOp('e');
+    setApplied([]);
     setIndex(0);
   };
 
   return (
     <div className="letter-sort">
-      <div className="letter-stage">
-        {letter ? (
-          <>
-            <figure className="letter-frame">
-              <LetterPicture letter={letter} label={`The letter ${letter}`} />
-              <figcaption>Original</figcaption>
-            </figure>
-            <figure className="letter-frame">
-              <LetterPicture letter={letter} op={op} className="letter-moved"
-                label={`The letter ${letter}, ${opInfo(op).describe}`} />
-              <figcaption>{opInfo(op).label}</figcaption>
-            </figure>
-          </>
-        ) : (
-          <p className="letter-done">All 26 letters are sorted.</p>
-        )}
-      </div>
-
-      {letter && (
-        <div className="letter-ops" role="group" aria-label={`Try a symmetry on ${letter}`}>
-          {OPS.map(o => (
-            <button key={o.op} type="button" className="btn-theme" aria-pressed={op === o.op} onClick={() => tryOp(o.op)}>
-              <span aria-hidden="true" className="op-icon">{ICONS[o.op]}</span> {o.label}
-            </button>
-          ))}
-        </div>
+      {letter ? (
+        <ul className="letter-stage" aria-label={`The letter ${letter} and its three moves`}>
+          {OPS.map(o => {
+            const on = applied.includes(o.op);
+            return (
+              <li key={o.op} className="letter-frame">
+                <LetterPicture letter={letter} op={o.op} applied={on}
+                  label={o.op === 'e' ? `The letter ${letter}`
+                    : on ? `The letter ${letter}, ${o.describe}` : `The letter ${letter}, with the ${o.label.toLowerCase()} marked`} />
+                {o.op === 'e' ? (
+                  <p className="letter-frame-caption">Original</p>
+                ) : (
+                  <button type="button" className="btn-theme" aria-pressed={on} onClick={() => toggle(o.op)}>
+                    <span aria-hidden="true" className="op-icon">{ICONS[o.op]}</span> {o.label}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="letter-done">All 26 letters are sorted.</p>
       )}
 
       <p className={`letter-feedback ${feedback?.kind ?? ''}`} role="status">
         {feedback?.text ?? (letter ? `Which symmetries leave ${letter} looking the same? Try them, then pick its group below.` : '')}
       </p>
 
-      <h3 className="letter-bins-heading">{letter ? `Put ${letter} in the group of symmetries it has` : 'The five groups'}</h3>
+      <h2 className="letter-bins-heading">{letter ? `Put ${letter} in the group of symmetries it has` : 'The five groups'}</h2>
       <ul className="letter-bins">
         {CATEGORIES.map(cat => (
           <li key={cat.id}>

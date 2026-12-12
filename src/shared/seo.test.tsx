@@ -8,7 +8,7 @@ import SiteFooter from './SiteFooter'
 import config from '../../vite.config.ts?raw'
 
 /** The HTML pages and preview images in the repository, by path from its root. */
-const htmlFiles = import.meta.glob<string>(['/index.html', '/*/index.html', '/computing/*/index.html', '/discussion.html'], {
+const htmlFiles = import.meta.glob<string>(['/index.html', '/*/index.html', '/computing/*/index.html', '/symmetry/*/index.html', '/discussion.html'], {
   query: '?raw', import: 'default', eager: true,
 })
 const images = new Set(Object.keys(import.meta.glob('/public/images/og/*.jpg', { query: '?url' })))
