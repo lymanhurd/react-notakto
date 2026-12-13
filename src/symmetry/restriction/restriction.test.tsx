@@ -16,7 +16,7 @@ describe('the crystallographic restriction', () => {
     expect(ok).toEqual([0, 60, 90, 120, 180])
   })
 
-  it('puts A′ and D′ at the same height, 1 + 2 cos θ apart', () => {
+  it('puts P₀′ and P₃′ at the same height, 1 + 2 cos θ apart', () => {
     for (const d of [30, 72, 90, 135]) {
       const p = points(d)
       expect(p.A2.y).toBeCloseTo(p.D2.y)
@@ -25,7 +25,7 @@ describe('the crystallographic restriction', () => {
     }
   })
 
-  it('puts A′ and D′ on the square or triangular lattice for 4-, 3- and 6-fold turns', () => {
+  it('puts P₀′ and P₃′ on the square or triangular lattice for 4-, 3- and 6-fold turns', () => {
     for (const d of [60, 90, 120]) {
       const kind = latticeFor(d)!
       const pts = latticePoints(kind, -2, 5, 2)
@@ -39,7 +39,7 @@ describe('the crystallographic restriction', () => {
 
   it('says why in words', () => {
     expect(verdict(72)).toContain('not a whole number of steps, so no lattice has this turn')
-    expect(verdict(120)).toContain('A′ and D′ land on the same point')
+    expect(verdict(120)).toContain('P₀′ and P₃′ land on the same point')
     expect(verdict(60)).toContain('a 6-fold turn')
   })
 })
@@ -51,6 +51,6 @@ describe('the demo', () => {
     await user.click(screen.getByRole('button', { name: /^5-fold/ }))
     expect(await screen.findByText(/no lattice has this turn/, {}, { timeout: 3000 })).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Angle of turn'), { target: { value: '90' } })
-    expect(screen.getByRole('status')).toHaveTextContent('Turning by 90° (a 4-fold turn): A′D′ = 1 + 2 cos 90° = 1 step, a whole number')
+    expect(screen.getByRole('status')).toHaveTextContent('Turning by 90° (a 4-fold turn): P₀′P₃′ = 1 + 2 cos 90° = 1 step, a whole number')
   })
 })

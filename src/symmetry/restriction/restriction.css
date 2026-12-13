@@ -59,14 +59,14 @@
 }
 
 .restriction-turned {
-  stroke: var(--accent);
+  stroke: var(--ink);
   stroke-width: 6;
   stroke-linecap: round;
 }
 
 .restriction-arc {
   fill: none;
-  stroke: var(--last);
+  stroke: var(--muted);
   stroke-width: 3;
 }
 
@@ -74,12 +74,39 @@
   fill: var(--ink);
 }
 
-.restriction-point.turned circle {
-  fill: var(--accent);
+/* The Week 5 deck's colours for centres: purple 6, teal 4, green 3, gold 2; sienna for a miss. */
+.restriction-picture {
+  --fold-6: #7b3fa0;
+  --fold-4: #00897b;
+  --fold-3: #2e8b3a;
+  --fold-2: #b8860b;
+  --miss: #a0522d;
 }
 
-.restriction-point.misses circle {
-  fill: var(--last);
+@media (prefers-color-scheme: dark) {
+  .restriction-picture {
+    --fold-6: #c592e6;
+    --fold-4: #4dd0c0;
+    --fold-3: #74c97c;
+    --fold-2: #e3b341;
+    --miss: #e0905f;
+  }
+}
+
+.restriction-point.turned circle {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+
+.restriction-point.fold-6 circle { fill: var(--fold-6); }
+.restriction-point.fold-4 circle { fill: var(--fold-4); }
+.restriction-point.fold-3 circle { fill: var(--fold-3); }
+.restriction-point.fold-2 circle { fill: var(--fold-2); }
+.restriction-point.misses circle { fill: var(--miss); }
+
+.restriction-sub {
+  font-size: 16px;
 }
 
 .restriction-point text,
@@ -95,7 +122,7 @@
 }
 
 .restriction-gap.misses line {
-  stroke: var(--last);
+  stroke: var(--miss);
   stroke-dasharray: 6 4;
 }
 

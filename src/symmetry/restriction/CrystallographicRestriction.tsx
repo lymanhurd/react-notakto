@@ -19,13 +19,13 @@ const CrystallographicRestriction = () => (
       A wallpaper pattern repeats in two different directions, so its translations form a <em>lattice</em>: start
       at one point and take every place you can reach by sliding. Among all those slides, pick a shortest one,
       and call its length one step. Turn the picture so that this step points to the right. Then the lattice has
-      points A, B, C and D in a row, one step apart.
+      points P₀, P₁, P₂ and P₃ in a row, one step apart.
     </p>
     <p>
       Suppose turning by some angle about a lattice point carries the whole lattice onto itself. Then it works
       about every lattice point, because a slide carries one point to another, and turning back the other way
-      works too. So turn A about B, and turn D about C by the same angle the other way. Both land on lattice
-      points, A′ and D′, at the same height, so the slide from A′ to D′ is horizontal.
+      works too. So turn P₀ about P₁, and turn P₃ about P₂ by the same angle the other way. Both land on lattice
+      points, P₀′ and P₃′, at the same height, so the slide from P₀′ to P₃′ is horizontal.
     </p>
     <RestrictionDemo />
     <p>
@@ -42,7 +42,7 @@ const CrystallographicRestriction = () => (
           <tr>
             <th scope="col">Turn</th>
             <th scope="col">Angle θ</th>
-            <th scope="col">A′D′ = 1 + 2 cos θ</th>
+            <th scope="col">P₀′P₃′ = 1 + 2 cos θ</th>
             <th scope="col">Whole number?</th>
           </tr>
         </thead>

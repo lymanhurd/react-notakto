@@ -1,10 +1,10 @@
 // The crystallographic restriction, measured with four lattice points in a row.
 //
-// A, B, C, D sit one shortest step t apart. Turning A about B by θ (clockwise) and D about C by
-// θ the other way lifts both to the same height, so A′D′ is horizontal. Its signed length, in
+// P₀, P₁, P₂, P₃ sit one shortest step t apart. Turning P₀ about P₁ by θ (clockwise) and P₃ about P₂ by
+// θ the other way lifts both to the same height, so P₀′P₃′ is horizontal. Its signed length, in
 // units of t, is 1 + 2 cos θ, and it must be a whole number of t for a lattice to allow the turn.
 
-/** The signed length of A′D′ in units of t: positive when D′ is still to the right of A′. */
+/** The signed length of P₀′P₃′ in units of t: positive when P₃′ is still to the right of P₀′. */
 export const gap = (deg: number) => 1 + 2 * Math.cos((deg * Math.PI) / 180);
 
 /** Whether a number is whole, allowing for rounding in the cosine. */
@@ -32,7 +32,7 @@ export function latticeFor(deg: number): LatticeKind | null {
   return null;
 }
 
-/** The lattice points in a window, with t = 1 and the row A B C D on y = 0. */
+/** The lattice points in a window, with t = 1 and the row P₀ P₁ P₂ P₃ on y = 0. */
 export function latticePoints(kind: LatticeKind, xMin: number, xMax: number, yMax: number) {
   const pts: { x: number; y: number }[] = [];
   const dy = kind === 'square' ? 1 : Math.sqrt(3) / 2;
@@ -68,13 +68,13 @@ export function verdict(deg: number): string {
   const g = gap(deg);
   const n = foldOf(deg);
   const turn = `Turning by ${fmtAngle(deg)}${n ? ` (a ${n}-fold turn)` : ''}`;
-  const len = `A′D′ = 1 + 2 cos ${fmtAngle(deg)} = ${fmt(g)} ${fmt(g) === '1' || fmt(g) === '−1' ? 'step' : 'steps'}`;
+  const len = `P₀′P₃′ = 1 + 2 cos ${fmtAngle(deg)} = ${fmt(g)} ${fmt(g) === '1' || fmt(g) === '−1' ? 'step' : 'steps'}`;
   if (deg === 0) return `${turn} moves nothing: ${len}.`;
   if (!isWhole(g)) {
     return `${turn}: ${len}. That is not a whole number of steps, so no lattice has this turn.`;
   }
   const k = Math.round(g);
-  const where = k === 0 ? ' A′ and D′ land on the same point.'
-    : k < 0 ? ' D′ ends up one step to the left of A′.' : '';
+  const where = k === 0 ? ' P₀′ and P₃′ land on the same point.'
+    : k < 0 ? ' P₃′ ends up one step to the left of P₀′.' : '';
   return `${turn}: ${len}, a whole number of steps, so a lattice can have this turn.${where}`;
 }

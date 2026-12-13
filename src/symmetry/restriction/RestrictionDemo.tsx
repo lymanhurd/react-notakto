@@ -12,13 +12,16 @@ const HOLD = 0.25;
 const calm = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-calm');
 
-const Dot = ({ x, y, label, dx = 0, className = '' }: { x: number; y: number; label: string; dx?: number; className?: string }) => {
-  const above = className.includes('turned');
+/** A point labelled P with a subscript, and a prime once it has been turned. */
+const Dot = ({ x, y, n, dx = 0, className = '' }: { x: number; y: number; n: number; dx?: number; className?: string }) => {
+  const turned = className.includes('turned');
   return (
-  <g className={`restriction-point ${className}`}>
-    <circle cx={X(x)} cy={Y(y)} r={9} />
-    <text x={X(x) + dx} y={Y(y) + (above ? (y < 0.4 ? -48 : -20) : 34)} textAnchor="middle">{label}</text>
-  </g>
+    <g className={`restriction-point ${className}`}>
+      <circle cx={X(x)} cy={Y(y)} r={turned ? 12 : 9} />
+      <text x={X(x) + dx} y={Y(y) + (turned ? (y < 0.4 ? -48 : -22) : 36)} textAnchor="middle">
+        P<tspan className="restriction-sub" dy={7}>{n}</tspan>{turned && <tspan dy={-7}>′</tspan>}
+      </text>
+    </g>
   );
 };
 
@@ -36,13 +39,13 @@ function Lattice({ kind }: { kind: LatticeKind }) {
   );
 }
 
-/** The picture: A B C D, the two turned segments, and where the lattice needs its points on the new row. */
+/** The picture: P₀ P₁ P₂ P₃, the two turned segments, and where the lattice needs its points on the new row. */
 function Picture({ deg }: { deg: number }) {
   const p = points(deg);
   const g = gap(deg);
   const whole = isWhole(g);
   const h = p.A2.y;
-  // Lattice points the row through A′ must have: A′ plus whole steps.
+  // Lattice points the row through P₀′ must have: P₀′ plus whole steps.
   const ticks = [];
   for (let k = -3; k <= 5; k++) ticks.push(p.A2.x + k);
   const r = (deg * Math.PI) / 180;
@@ -53,6 +56,9 @@ function Picture({ deg }: { deg: number }) {
     return `M${X(cx + s * (sweep ? -1 : 1))} ${Y(0)} A${s * T} ${s * T} 0 0 ${sweep} ${X(ex)} ${Y(ey)}`;
   };
   const lattice = latticeFor(deg);
+  // The deck's colours: an allowed turn's ends take the colour of its centres; a failed one is sienna.
+  const fold = foldOf(deg);
+  const ends = !whole ? 'misses' : fold && [2, 3, 4, 6].includes(fold) ? `fold-${fold}` : '';
   return (
     <>
       {lattice && <Lattice kind={lattice} />}
@@ -81,17 +87,30 @@ function Picture({ deg }: { deg: number }) {
           <text x={X((p.A2.x + p.D2.x) / 2)} y={Y(h) - 66} textAnchor="middle">{fmt(Math.abs(g))} {whole ? '✓' : '✗'}</text>
         </g>
       )}
-      <Dot {...p.A} label="A" />
-      <Dot {...p.B} label="B" />
-      <Dot {...p.C} label="C" />
-      <Dot {...p.D} label="D" />
-      {deg > 0 && <Dot {...p.A2} label="A′" dx={g < 0.05 && g > -0.05 ? -22 : 0} className="turned" />}
-      {deg > 0 && <Dot {...p.D2} label="D′" dx={g < 0.05 && g > -0.05 ? 22 : 0} className={`turned ${whole ? 'fits' : 'misses'}`} />}
+      <Dot {...p.A} n={0} />
+      <Dot {...p.B} n={1} />
+      <Dot {...p.C} n={2} />
+      <Dot {...p.D} n={3} />
+      {deg > 0 && <Dot {...p.A2} n={0} dx={g < 0.05 && g > -0.05 ? -26 : 0} className={`turned ${ends}`} />}
+      {deg > 0 && <Dot {...p.D2} n={3} dx={g < 0.05 && g > -0.05 ? 26 : 0} className={`turned ${ends}`} />}
     </>
   );
 }
 
-/** Pick a turn; watch the outer segments swing towards each other; see whether A′D′ is a whole number of steps. */
+const COLOR_NAMES: Record<number, string> = { 2: 'gold', 3: 'green', 4: 'teal', 6: 'purple' };
+
+/** The caption under the picture: the lattice drawn, or what the rings mean, and the colour of the moved ends. */
+function legend(deg: number, playing: boolean): string {
+  if (playing || deg === 0) return '\u00a0';
+  const lattice = latticeFor(deg);
+  const n = foldOf(deg);
+  const color = !allowed(deg) ? 'The moved ends are sienna (orange-brown): they miss the lattice.'
+    : n && COLOR_NAMES[n] ? `The moved ends are ${COLOR_NAMES[n]}, the colour for ${n}-fold centres.` : '';
+  const back = lattice ? latticeNote(lattice) : deg < 180 ? 'Grey rings mark where the lattice would need points, whole steps from P₀′.' : '';
+  return `${back} ${color}`.trim();
+}
+
+/** Pick a turn; watch the outer segments swing towards each other; see whether P₀′P₃′ is a whole number of steps. */
 const RestrictionDemo = () => {
   const [deg, setDeg] = useState(72);
   const [shown, setShown] = useState(72);
@@ -142,11 +161,11 @@ const RestrictionDemo = () => {
       </div>
 
       <svg className="restriction-picture" viewBox="-170 -200 640 250" role="img"
-        aria-label={playing ? `The outer segments turning by ${fmtAngle(deg)}.` : `Points A, B, C and D in a row, one step apart. A turned about B and D turned about C, the other way. ${text}${lattice ? ` ${latticeNote(lattice)}` : ''}`}>
+        aria-label={playing ? `The outer segments turning by ${fmtAngle(deg)}.` : `Points P₀, P₁, P₂ and P₃ in a row, one step apart. P₀ turned about P₁ and P₃ turned about P₂, the other way. ${text}${lattice ? ` ${latticeNote(lattice)}` : ''}`}>
         <Picture deg={shown} />
       </svg>
       <p className="frieze-legend restriction-legend">
-        {lattice ? latticeNote(lattice) : deg > 0 && deg < 180 ? 'Grey rings mark where the lattice would need points, whole steps from A′.' : '\u00a0'}
+        {legend(deg, playing)}
       </p>
 
       <div className="restriction-slider">
