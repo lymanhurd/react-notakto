@@ -1,17 +1,48 @@
 import { describe, it, expect } from 'vitest'
 import {
-  FRIEZES, GROUPS, allMoves, answersFor, findingFor, groupHint, groupOf, isSymmetry, moveKey, stillPossible, type Frieze,
+  FRIEZES, GROUPS, PART_ONE, PART_TWO, allMoves, answersFor, findingFor, groupHint, groupOf, isSymmetry, moveKey, stillPossible, type Frieze,
 } from './friezes'
 
 const byId = (id: string) => FRIEZES.find(f => f.id === id)!
 
 describe('frieze symmetries', () => {
   it('puts the seven starter friezes in the seven different groups', () => {
-    const groups = FRIEZES.map(f => [f.id, groupOf(f).id])
+    const groups = FRIEZES.slice(0, 7).map(f => [f.id, groupOf(f).id])
     expect(groups).toEqual([
       ['G', 'hop'], ['A', 'sidle'], ['B', 'jump'], ['H', 'spinning-jump'],
       ['N', 'spinning-hop'], ['Ff', 'step'], ['Aa', 'spinning-sidle'],
     ])
+  })
+
+  it('gives each extra frieze the group worked out by hand', () => {
+    const expected: Record<string, string> = {
+      FFv: 'sidle', NF: 'hop', DDv: 'spinning-jump', BE: 'jump', FFr: 'spinning-hop',
+      AV: 'sidle', HO: 'spinning-jump', RL: 'hop', NZ: 'spinning-hop', CD: 'jump',
+      LLh: 'step', NNh: 'spinning-sidle', PPh: 'step', UUh: 'spinning-sidle', F4: 'spinning-sidle', FFhh: 'step',
+    }
+    expect(Object.fromEntries(FRIEZES.slice(7).map(f => [f.id, groupOf(f).id]))).toEqual(expected)
+  })
+
+  it('gives each frieze its shortest repeat, so "half a repeat" means what it says', () => {
+    for (const f of FRIEZES) {
+      const p = f.motifs.length
+      for (let q = 1; q < p; q++) {
+        const repeats = f.motifs.every((m, k) => { const n = f.motifs[(k + q) % p]; return n.letter === m.letter && n.o === m.o })
+        expect(repeats, `${f.id} repeats every ${q}`).toBe(false)
+      }
+    }
+  })
+
+  it('keeps every part 1 strip in a part 1 group, and gives every new part 2 strip a glide', () => {
+    for (const f of PART_ONE.friezes) {
+      expect(answersFor(f).g, f.id).toBe(false)
+      expect(PART_ONE.groups.map(g => g.id)).toContain(groupOf(f).id)
+    }
+    for (const f of PART_TWO.friezes.slice(0, 8)) expect(answersFor(f).g, f.id).toBe(true)
+    // Each part 1 group, and each glide group in part 2, has at least three patterns to practise on.
+    const count = (fs: Frieze[], id: string) => fs.filter(f => groupOf(f).id === id).length
+    for (const g of PART_ONE.groups) expect(count(PART_ONE.friezes, g.id), g.id).toBeGreaterThanOrEqual(3)
+    for (const id of ['step', 'spinning-sidle']) expect(count(PART_TWO.friezes, id), id).toBeGreaterThanOrEqual(4)
   })
 
   it('gives the seven groups seven different sets of answers', () => {

@@ -19,7 +19,9 @@ export interface Motif { letter: string; o: Orientation }
 export interface Frieze { id: string; name: string; spoken: string; motifs: Motif[] }
 
 const up = (letter: string): Motif => ({ letter, o: 0 });
+const backwards = (letter: string): Motif => ({ letter, o: 1 });
 const flipped = (letter: string): Motif => ({ letter, o: 2 });
+const turned = (letter: string): Motif => ({ letter, o: 3 });
 
 /** The starter friezes, in Lyman's teaching order. */
 export const FRIEZES: Frieze[] = [
@@ -30,6 +32,33 @@ export const FRIEZES: Frieze[] = [
   { id: 'N', name: 'N N N N', spoken: 'N repeated', motifs: [up('N')] },
   { id: 'Ff', name: 'F and upside-down F', spoken: 'F alternating with F flipped upside down', motifs: [up('F'), flipped('F')] },
   { id: 'Aa', name: 'A and upside-down A', spoken: 'A alternating with A upside down', motifs: [up('A'), flipped('A')] },
+
+  // Part 1, more problems: two letters taking turns, still without glide reflections. A strip keeps
+  // only the symmetries that work for both letters at once, which can be fewer than either has alone.
+  { id: 'FFv', name: 'F and backwards F', spoken: 'F alternating with F flipped left to right', motifs: [up('F'), backwards('F')] },
+  { id: 'NF', name: 'N F N F', spoken: 'N alternating with F', motifs: [up('N'), up('F')] },
+  { id: 'DDv', name: 'D and backwards D', spoken: 'D alternating with D flipped left to right', motifs: [up('D'), backwards('D')] },
+  { id: 'BE', name: 'B E B E', spoken: 'B alternating with E', motifs: [up('B'), up('E')] },
+  { id: 'FFr', name: 'F and turned F', spoken: 'F alternating with F turned 180 degrees', motifs: [up('F'), turned('F')] },
+  { id: 'AV', name: 'A V A V', spoken: 'A alternating with V', motifs: [up('A'), up('V')] },
+  { id: 'HO', name: 'H O H O', spoken: 'H alternating with O', motifs: [up('H'), up('O')] },
+  { id: 'RL', name: 'R L R L', spoken: 'R alternating with L', motifs: [up('R'), up('L')] },
+  { id: 'NZ', name: 'N Z N Z', spoken: 'N alternating with Z', motifs: [up('N'), up('Z')] },
+  { id: 'CD', name: 'C D C D', spoken: 'C alternating with D', motifs: [up('C'), up('D')] },
+
+  // Part 2, more problems: strips that need a glide reflection (step or spinning sidle).
+  { id: 'LLh', name: 'L and upside-down L', spoken: 'L alternating with L flipped upside down', motifs: [up('L'), flipped('L')] },
+  { id: 'NNh', name: 'N and upside-down N', spoken: 'N alternating with N flipped upside down', motifs: [up('N'), flipped('N')] },
+  { id: 'PPh', name: 'P and upside-down P', spoken: 'P alternating with P flipped upside down', motifs: [up('P'), flipped('P')] },
+  { id: 'UUh', name: 'U and upside-down U', spoken: 'U alternating with U flipped upside down', motifs: [up('U'), flipped('U')] },
+  {
+    id: 'F4', name: 'F four ways', spoken: 'F, then F flipped left to right, then F flipped upside down, then F turned 180 degrees, repeated',
+    motifs: [up('F'), backwards('F'), flipped('F'), turned('F')],
+  },
+  {
+    id: 'FFhh', name: 'Two F, two upside-down F', spoken: 'two Fs, then two Fs flipped upside down, repeated',
+    motifs: [up('F'), up('F'), flipped('F'), flipped('F')],
+  },
 ];
 
 /**
@@ -220,11 +249,14 @@ export function stillPossible(g: FriezeGroup, findings: Partial<Record<Question,
 
 /**
  * One frieze module: its strips, the moves offered, the questions asked and the groups to pick from.
- * Part 1 leaves out glide reflections, so every strip is one letter repeated and has exactly that
- * letter's own symmetries; part 2 adds glides and the two strips that need them.
+ * Part 1 leaves out glide reflections: first one letter repeated, which has exactly that letter's
+ * own symmetries, then two letters taking turns, none of which has a glide. Part 2 adds glides and
+ * the strips that need them.
  */
 export interface FriezeLevel {
   friezes: Frieze[];
+  /** The picker's rows of buttons, each a labelled set of the friezes above (by id). */
+  rows: { label: string; ids: string[] }[];
   moves: typeof MOVE_KINDS;
   questions: typeof QUESTIONS;
   groups: FriezeGroup[];
@@ -233,15 +265,27 @@ export interface FriezeLevel {
 const pickFriezes = (ids: string[]) => ids.map(id => FRIEZES.find(f => f.id === id)!);
 const pickGroups = (ids: string[]) => ids.map(id => GROUPS.find(g => g.id === id)!);
 
+const PART_ONE_ROWS = [
+  { label: 'One letter repeated', ids: ['G', 'A', 'B', 'N', 'H'] },
+  { label: 'Two letters taking turns', ids: ['FFv', 'NF', 'DDv', 'BE', 'FFr', 'AV', 'HO', 'RL', 'NZ', 'CD'] },
+];
+
+const PART_TWO_ROWS = [
+  { label: 'Patterns with glides', ids: ['Ff', 'Aa', 'LLh', 'NNh', 'PPh', 'UUh', 'F4', 'FFhh'] },
+  { label: 'One letter repeated', ids: ['G', 'A', 'B', 'N', 'H'] },
+];
+
+const level = (rows: FriezeLevel['rows']) => ({ rows, friezes: pickFriezes(rows.flatMap(r => r.ids)) });
+
 export const PART_ONE: FriezeLevel = {
-  friezes: pickFriezes(['G', 'A', 'B', 'N', 'H']),
+  ...level(PART_ONE_ROWS),
   moves: MOVE_KINDS.filter(m => m.kind !== 'glide'),
   questions: QUESTIONS.filter(q => q.q !== 'g'),
   groups: pickGroups(['hop', 'sidle', 'jump', 'spinning-hop', 'spinning-jump']),
 };
 
 export const PART_TWO: FriezeLevel = {
-  friezes: pickFriezes(['Ff', 'Aa', 'G', 'A', 'B', 'N', 'H']),
+  ...level(PART_TWO_ROWS),
   moves: MOVE_KINDS,
   questions: QUESTIONS,
   groups: GROUPS,

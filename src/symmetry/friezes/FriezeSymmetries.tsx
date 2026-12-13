@@ -4,7 +4,7 @@ import '../letters/letters.css';
 import './friezes.css';
 import FriezeDemo from './FriezeDemo';
 
-/** The first frieze page: strips of one repeated letter, without glide reflections. */
+/** The first frieze page: strips of one repeated letter, then two letters taking turns, without glide reflections. */
 const FriezeSymmetries = () => (
   <main id="main" className="lesson-page symmetry-page">
     <p className="eyebrow">Symmetry</p>
@@ -20,10 +20,16 @@ const FriezeSymmetries = () => (
       letters.)
     </p>
     <p>
-      Every strip here is one letter repeated, and it turns out to have precisely the symmetries of that one
-      letter, together with the slides. A row of A&rsquo;s has vertical mirrors because A has one; a row of
-      N&rsquo;s has half turns because N does. So the five ways to sort letters give five frieze groups, with
-      the names John Conway gave them.
+      Start with the strips in the first row, each one letter repeated. Such a strip turns out to have
+      precisely the symmetries of that one letter, together with the slides. A row of A&rsquo;s has vertical
+      mirrors because A has one; a row of N&rsquo;s has half turns because N does. So the five ways to sort
+      letters give five frieze groups, with the names John Conway gave them.
+    </p>
+    <p>
+      The second row has more problems: two letters taking turns. Now a move has to work for both letters at
+      once, so it is worth trying every kind of place. N has a half turn, but in N F N F the F spoils it. Two
+      plain F&rsquo;s, one of them flipped, can make a pattern with mirrors that neither letter has by
+      itself. Each of these strips still lands in one of the same five groups.
     </p>
     <FriezeDemo />
     <p>

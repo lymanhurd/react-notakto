@@ -8,6 +8,18 @@
   border-radius: var(--radius);
 }
 
+.frieze-picker-row + .frieze-picker-row {
+  margin-top: 12px;
+}
+
+.frieze-picker-label {
+  max-width: none;
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .frieze-picker,
 .frieze-moves {
   display: flex;

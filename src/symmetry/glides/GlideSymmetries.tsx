@@ -30,6 +30,11 @@ const GlideSymmetries = () => (
       With four yes-or-no questions there are sixteen possible answers, but only seven of them happen,
       because some symmetries bring others with them. Those are the seven frieze groups.
     </p>
+    <p>
+      The first row of patterns below all have glide reflections, and some have more besides. Some
+      repeat every four letters, and then the glide slides along by two. The second row is the one-letter
+      strips from part 1 again, to check that a glide never adds anything new to them.
+    </p>
     <FriezeDemo level={PART_TWO} />
   </main>
 );

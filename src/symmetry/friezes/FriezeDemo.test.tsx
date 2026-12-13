@@ -86,6 +86,32 @@ describe('the two parts', () => {
     expect(screen.getAllByRole('row')).toHaveLength(1 + 1 + 5)
   })
 
+  it('offers two letters taking turns as more part 1 problems', async () => {
+    const user = userEvent.setup()
+    render(<FriezeDemo />)
+    const rows = screen.getAllByRole('group', { name: /^Pattern:/ })
+    expect(rows.map(r => r.getAttribute('aria-label'))).toEqual(['Pattern: one letter repeated', 'Pattern: two letters taking turns'])
+    await user.click(screen.getByRole('button', { name: 'N F N F' }))
+    // N's own half turn fails once F is next to it.
+    await user.click(screen.getByRole('button', { name: /^Half turn/ }))
+    await user.click(screen.getByRole('button', { name: /^Half-turn centre on letter 4\b/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('looks different')
+    await user.click(screen.getByRole('button', { name: /^Half turn/ }))
+    await user.click(screen.getByRole('button', { name: /^Half-turn centre between letters 4 and 5\b/ }))
+    await user.click(screen.getByRole('button', { name: 'Hop' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Yes: N alternating with F is a hop')
+  })
+
+  it('offers more glide patterns in part 2', async () => {
+    const user = userEvent.setup()
+    render(<FriezeDemo level={PART_TWO} />)
+    await user.click(screen.getByRole('button', { name: 'F four ways' }))
+    await user.click(screen.getByRole('button', { name: /^Glide reflection/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('so this glide is a new symmetry')
+    await user.click(screen.getByRole('button', { name: 'Spinning sidle' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Yes:')
+  })
+
   it('finds a glide in part 2 that works although the flip alone does not', async () => {
     const user = userEvent.setup()
     render(<FriezeDemo level={PART_TWO} />)

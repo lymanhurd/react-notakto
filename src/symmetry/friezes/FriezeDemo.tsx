@@ -211,13 +211,22 @@ const FriezeDemo = ({ level = PART_ONE }: { level?: FriezeLevel }) => {
 
   return (
     <div className="frieze-demo">
-      <div className="frieze-picker" role="group" aria-label="Pattern">
-        {FRIEZES.map((fr, i) => (
-          <button key={fr.id} type="button" className="btn-theme" aria-pressed={i === index} onClick={() => choose(i)}>
-            {fr.name}{solved.has(fr.id) && <><span aria-hidden="true"> ✓</span><span className="visually-hidden">{', named'}</span></>}
-          </button>
-        ))}
-      </div>
+      {level.rows.map(row => (
+        <div key={row.label} className="frieze-picker-row">
+          <p className="frieze-picker-label" aria-hidden="true">{row.label}</p>
+          <div className="frieze-picker" role="group" aria-label={`Pattern: ${row.label.toLowerCase()}`}>
+            {row.ids.map(id => {
+              const i = FRIEZES.findIndex(fr => fr.id === id);
+              const fr = FRIEZES[i];
+              return (
+                <button key={fr.id} type="button" className="btn-theme" aria-pressed={i === index} onClick={() => choose(i)}>
+                  {fr.name}{solved.has(fr.id) && <><span aria-hidden="true"> ✓</span><span className="visually-hidden">{', named'}</span></>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
 
       <svg className={`frieze-strip${move ? ' frieze-moving' : ''}`} viewBox={viewBox}
         role={choosing ? 'group' : 'img'} aria-label={choosing ? `A frieze of ${f.spoken}. Choose a ${choosing === 'v' ? 'mirror' : 'centre'}.` : label}>
