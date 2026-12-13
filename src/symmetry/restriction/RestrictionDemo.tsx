@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FOLDS, allowed, fmt, fmtAngle, foldOf, gap, isWhole, points, verdict } from './restriction';
+import { FOLDS, allowed, fmt, fmtAngle, foldOf, gap, isWhole, latticeFor, latticeNote, latticePoints, points, verdict, type LatticeKind } from './restriction';
 
 /** One step t is this many SVG units; y is flipped so up is up. */
 const T = 100;
@@ -22,6 +22,20 @@ const Dot = ({ x, y, label, dx = 0, className = '' }: { x: number; y: number; la
   );
 };
 
+/** The square or triangular lattice, drawn faintly behind the points once a turn lands on it. */
+function Lattice({ kind }: { kind: LatticeKind }) {
+  const pts = latticePoints(kind, -1.6, 4.6, 1.8);
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - 1) < 1e-6;
+  const edges: [number, number][] = [];
+  pts.forEach((a, i) => pts.forEach((b, j) => { if (j > i && near(a, b)) edges.push([i, j]); }));
+  return (
+    <g className="restriction-lattice">
+      {edges.map(([i, j]) => <line key={`${i}-${j}`} x1={X(pts[i].x)} y1={Y(pts[i].y)} x2={X(pts[j].x)} y2={Y(pts[j].y)} />)}
+      {pts.map(q => <circle key={`${q.x},${q.y}`} cx={X(q.x)} cy={Y(q.y)} r={6} />)}
+    </g>
+  );
+}
+
 /** The picture: A B C D, the two turned segments, and where the lattice needs its points on the new row. */
 function Picture({ deg }: { deg: number }) {
   const p = points(deg);
@@ -38,10 +52,12 @@ function Picture({ deg }: { deg: number }) {
     const ey = s * Math.sin(from);
     return `M${X(cx + s * (sweep ? -1 : 1))} ${Y(0)} A${s * T} ${s * T} 0 0 ${sweep} ${X(ex)} ${Y(ey)}`;
   };
+  const lattice = latticeFor(deg);
   return (
     <>
+      {lattice && <Lattice kind={lattice} />}
       <line className="restriction-row" x1={X(-1.6)} y1={Y(0)} x2={X(4.6)} y2={Y(0)} />
-      {deg > 0 && h > 0.01 && (
+      {deg > 0 && h > 0.01 && !lattice && (
         <g className="restriction-new-row">
           <line x1={X(-1.6)} y1={Y(h)} x2={X(4.6)} y2={Y(h)} />
           {ticks.filter(x => x > -1.6 && x < 4.6).map(x => <circle key={x} cx={X(x)} cy={Y(h)} r={14} />)}
@@ -109,6 +125,7 @@ const RestrictionDemo = () => {
 
   const fold = foldOf(deg);
   const text = verdict(deg);
+  const lattice = playing ? null : latticeFor(deg);
 
   return (
     <div className="restriction-demo">
@@ -125,9 +142,12 @@ const RestrictionDemo = () => {
       </div>
 
       <svg className="restriction-picture" viewBox="-170 -200 640 250" role="img"
-        aria-label={playing ? `The outer segments turning by ${fmtAngle(deg)}.` : `Points A, B, C and D in a row, one step apart. A turned about B and D turned about C, the other way. ${text}`}>
+        aria-label={playing ? `The outer segments turning by ${fmtAngle(deg)}.` : `Points A, B, C and D in a row, one step apart. A turned about B and D turned about C, the other way. ${text}${lattice ? ` ${latticeNote(lattice)}` : ''}`}>
         <Picture deg={shown} />
       </svg>
+      <p className="frieze-legend restriction-legend">
+        {lattice ? latticeNote(lattice) : deg > 0 && deg < 180 ? 'Grey rings mark where the lattice would need points, whole steps from A′.' : '\u00a0'}
+      </p>
 
       <div className="restriction-slider">
         <label htmlFor="restriction-angle">Angle of turn</label>

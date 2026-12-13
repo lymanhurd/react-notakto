@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import RestrictionDemo from './RestrictionDemo'
-import { FOLDS, allowed, gap, points, verdict } from './restriction'
+import { FOLDS, allowed, gap, latticeFor, latticePoints, points, verdict } from './restriction'
 
 afterEach(cleanup)
 
@@ -23,6 +23,18 @@ describe('the crystallographic restriction', () => {
       expect(p.D2.x - p.A2.x).toBeCloseTo(gap(d))
       expect(Math.hypot(p.A2.x - 1, p.A2.y)).toBeCloseTo(1)
     }
+  })
+
+  it('puts A′ and D′ on the square or triangular lattice for 4-, 3- and 6-fold turns', () => {
+    for (const d of [60, 90, 120]) {
+      const kind = latticeFor(d)!
+      const pts = latticePoints(kind, -2, 5, 2)
+      const p = points(d)
+      for (const q of [p.A2, p.D2]) expect(pts.some(r => Math.hypot(r.x - q.x, r.y - q.y) < 1e-9), `${d}°`).toBe(true)
+    }
+    expect([45, 72, 180].map(latticeFor)).toEqual([null, null, null])
+    expect(latticeFor(90)).toBe('square')
+    expect(latticeFor(60)).toBe('triangular')
   })
 
   it('says why in words', () => {

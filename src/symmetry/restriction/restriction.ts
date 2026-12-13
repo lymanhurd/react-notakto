@@ -23,6 +23,31 @@ export function points(deg: number) {
   };
 }
 
+/** The lattice that has a turn: square for quarter turns, triangular (isometric) for thirds and sixths. */
+export type LatticeKind = 'square' | 'triangular';
+
+export function latticeFor(deg: number): LatticeKind | null {
+  if (Math.abs(deg - 90) < 1e-9) return 'square';
+  if (Math.abs(deg - 60) < 1e-9 || Math.abs(deg - 120) < 1e-9) return 'triangular';
+  return null;
+}
+
+/** The lattice points in a window, with t = 1 and the row A B C D on y = 0. */
+export function latticePoints(kind: LatticeKind, xMin: number, xMax: number, yMax: number) {
+  const pts: { x: number; y: number }[] = [];
+  const dy = kind === 'square' ? 1 : Math.sqrt(3) / 2;
+  for (let j = 0; j * dy <= yMax + 1e-9; j++) {
+    const shift = kind === 'square' ? 0 : (j % 2) / 2;
+    for (let i = Math.ceil(xMin - shift); i + shift <= xMax; i++) pts.push({ x: i + shift, y: j * dy });
+  }
+  return pts;
+}
+
+/** A sentence about the lattice drawn behind the points. */
+export const latticeNote = (kind: LatticeKind) => kind === 'square'
+  ? 'Behind the points is a square lattice: a quarter turn about any of its points carries it onto itself.'
+  : 'Behind the points is a triangular (isometric) lattice: a turn by 60° or 120° about any of its points carries it onto itself.';
+
 /** n-fold turns to try, from 2-fold up. */
 export const FOLDS = [2, 3, 4, 5, 6, 7, 8, 10, 12];
 

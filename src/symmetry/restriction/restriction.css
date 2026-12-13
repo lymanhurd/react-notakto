@@ -124,3 +124,17 @@
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
   font-weight: 600;
 }
+
+/* The square or triangular lattice behind an allowed 3-, 4- or 6-fold turn. */
+.restriction-lattice line {
+  stroke: color-mix(in srgb, var(--muted) 45%, transparent);
+  stroke-width: 2;
+}
+
+.restriction-lattice circle {
+  fill: var(--muted);
+}
+
+.lesson-page .restriction-legend {
+  margin: 0 0 12px;
+}
