@@ -35,4 +35,12 @@ export const demos: DemoEntry[] = [
     tags: ['Interactive demo'],
     isNew: true,
   },
+  {
+    title: 'The Crystallographic Restriction',
+    href: '/symmetry/restriction/',
+    description:
+      'Why can a wallpaper pattern have 2-, 3-, 4- and 6-fold turns but never 5-fold? Swing four points of a lattice and watch which angles land.',
+    tags: ['Interactive demo'],
+    isNew: true,
+  },
 ];

@@ -199,7 +199,7 @@
   border-style: dashed;
 }
 
-/* Kinds of place for a mirror or half-turn centre: places a whole repeat apart act the same and
+/* Kinds of place for a mirror or half-turn centre: places half a repeat apart act the same and
    share a colour and a dash pattern (so colour is never the only difference). */
 .frieze-strip {
   --place-0: #c2410c;
@@ -248,6 +248,22 @@
 
 .frieze-table tr.still-possible th {
   box-shadow: inset 5px 0 0 var(--accent);
+}
+
+/* Once anything is known, the groups still in the running stand out and the rest fade back. */
+.frieze-table tr.still-possible th,
+.frieze-table tr.still-possible td {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  font-weight: 600;
+}
+
+.frieze-table tr.ruled-out th,
+.frieze-table tr.ruled-out td {
+  font-weight: 400;
+}
+
+.frieze-table tr.ruled-out code {
+  color: var(--muted);
 }
 
 .frieze-table td.frieze-unknown {

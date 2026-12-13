@@ -85,7 +85,7 @@ function placeName(at: number, first: number): string {
 
 /**
  * The mirrors or centres to choose from, as buttons drawn on the strip. Places that act the same
- * (a whole repeat apart) share a colour and dash pattern; a kind of place already tried shows ✓ or ✗.
+ * (half a repeat apart) share a colour and dash pattern; a kind of place already tried shows ✓ or ✗.
  */
 function Candidates({ f, kind, first, last, tried, onPick }: {
   f: Frieze; kind: 'v' | 'r'; first: number; last: number; tried: Set<string>; onPick: (at: number) => void;
@@ -100,7 +100,7 @@ function Candidates({ f, kind, first, last, tried, onPick }: {
         const done = tried.has(moveKey(f, m));
         const works = done && isSymmetry(f, m);
         const name = (kind === 'v' ? `Mirror ${placeName(at, first)}` : `Half-turn centre ${placeName(at, first).replace('through', 'on')}`)
-          + `, kind ${placeClass(f, at) + 1} of ${2 * f.motifs.length}` + (done ? (works ? ', tried: looks the same' : ', tried: looks different') : '');
+          + (f.motifs.length > 1 ? `, kind ${placeClass(f, at) + 1} of ${f.motifs.length}` : '') + (done ? (works ? ', tried: looks the same' : ', tried: looks different') : '');
         return (
           <g key={at} className={`frieze-candidate place-${placeClass(f, at)}`} role="button" tabIndex={0} aria-label={name}
             onClick={() => onPick(at)}

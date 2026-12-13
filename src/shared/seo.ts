@@ -157,6 +157,7 @@ export const PAGES: Record<string, PageSeo> = {
   '/symmetry/': { kind: 'page', image: og('site'), tagline: 'Turn it, flip it, slide it: the mathematics of patterns.', noindex: true },
   '/symmetry/friezes/': { kind: 'page', image: og('site'), tagline: 'Strips of one repeated letter, and the symmetries they share with that letter.', noindex: true },
   '/symmetry/glides/': { kind: 'page', image: og('site'), tagline: 'Flip, then slide half a repeat: the glide reflection and all seven frieze groups.', noindex: true },
+  '/symmetry/restriction/': { kind: 'page', image: og('site'), tagline: 'Why a lattice allows only 2-, 3-, 4- and 6-fold turns.', noindex: true },
   '/symmetry/letters/': { kind: 'page', image: og('site'), tagline: 'Which capital letters look the same in a mirror or upside down?', noindex: true },
   '/about/': { kind: 'about', image: og('site'), tagline: 'Lyman Hurd and the Mathematics of Games class' },
   '/contact/': { kind: 'contact', image: og('site'), tagline: 'Questions, ideas and classroom stories welcome' },

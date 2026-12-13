@@ -85,12 +85,14 @@ export function mapCell(f: Frieze, m: Move, k: number): { to: number; d: Orienta
 }
 
 /**
- * The different kinds of place for a mirror or centre: places a whole repeat apart act the same,
- * so a frieze with period p has 2p of them (p letter middles and p gaps).
+ * The different kinds of place for a mirror or centre. Places half a repeat apart act the same:
+ * a mirror (or half turn) followed by a slide of one repeat is the mirror (or half turn) half a
+ * repeat along. So a frieze with period p has p kinds of place: one for a single repeated letter
+ * (any mirror decides the question), two for a pair of letters (through a letter, or between two).
  */
 export function placeClass(f: Frieze, at: number): number {
   const p = f.motifs.length;
-  return mod(Math.round(at * 2), 2 * p);
+  return mod(Math.round(at * 2), p);
 }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -118,7 +120,7 @@ export function isSymmetry(f: Frieze, m: Move): boolean {
 
 /** Every different move of each kind: one of each simple move, and a mirror or centre at each kind of place. */
 export function allMoves(f: Frieze): Move[] {
-  const places = Array.from({ length: 2 * f.motifs.length }, (_, i) => i / 2);
+  const places = Array.from({ length: f.motifs.length }, (_, i) => i / 2);
   return [
     { kind: 'slide' },
     ...places.map(at => ({ kind: 'v', at }) as Move),

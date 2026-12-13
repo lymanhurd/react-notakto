@@ -27,6 +27,7 @@ import Symmetry from './symmetry/Symmetry'
 import LetterSymmetries from './symmetry/letters/LetterSymmetries'
 import FriezeSymmetries from './symmetry/friezes/FriezeSymmetries'
 import GlideSymmetries from './symmetry/glides/GlideSymmetries'
+import CrystallographicRestriction from './symmetry/restriction/CrystallographicRestriction'
 
 afterEach(() => {
   cleanup()
@@ -73,6 +74,7 @@ const pages: [string, () => ReactElement][] = [
   ['Letter Symmetries', () => <LetterSymmetries />],
   ['Frieze Patterns', () => <FriezeSymmetries />],
   ['Glide Reflections', () => <GlideSymmetries />],
+  ['Crystallographic Restriction', () => <CrystallographicRestriction />],
 ]
 
 describe('accessibility (axe-core)', () => {

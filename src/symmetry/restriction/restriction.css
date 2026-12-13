@@ -1,0 +1,167 @@
+/* The crystallographic restriction demo. Shares feedback and table styles with the other symmetry demos. */
+
+.restriction-demo {
+  margin: 16px 0;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.restriction-folds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.restriction-folds .btn-theme[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.restriction-fold-angle {
+  font-weight: 400;
+  font-size: 0.85em;
+}
+
+.restriction-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 16px 0 8px;
+  background: var(--bg);
+  border: 1px dashed var(--muted);
+  border-radius: 8px;
+}
+
+.restriction-row,
+.restriction-old {
+  stroke: var(--muted);
+  stroke-width: 3;
+}
+
+.restriction-old {
+  stroke-dasharray: 8 8;
+}
+
+.restriction-new-row line {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 2 8;
+}
+
+/* Where the lattice needs its points on the new row: open rings, one step apart from A′. */
+.restriction-new-row circle {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.restriction-turned {
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.restriction-arc {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 3;
+}
+
+.restriction-point circle {
+  fill: var(--ink);
+}
+
+/* The Week 5 deck's colours for centres: purple 6, teal 4, green 3, gold 2; sienna for a miss. */
+.restriction-picture {
+  --fold-6: #7b3fa0;
+  --fold-4: #00897b;
+  --fold-3: #2e8b3a;
+  --fold-2: #b8860b;
+  --miss: #a0522d;
+}
+
+@media (prefers-color-scheme: dark) {
+  .restriction-picture {
+    --fold-6: #c592e6;
+    --fold-4: #4dd0c0;
+    --fold-3: #74c97c;
+    --fold-2: #e3b341;
+    --miss: #e0905f;
+  }
+}
+
+.restriction-point.turned circle {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+
+.restriction-point.fold-6 circle { fill: var(--fold-6); }
+.restriction-point.fold-4 circle { fill: var(--fold-4); }
+.restriction-point.fold-3 circle { fill: var(--fold-3); }
+.restriction-point.fold-2 circle { fill: var(--fold-2); }
+.restriction-point.misses circle { fill: var(--miss); }
+
+.restriction-sub {
+  font-size: 16px;
+}
+
+.restriction-point text,
+.restriction-gap text {
+  fill: var(--ink);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.restriction-gap line {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.restriction-gap.misses line {
+  stroke: var(--miss);
+  stroke-dasharray: 6 4;
+}
+
+.restriction-slider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+}
+
+.restriction-slider input {
+  flex: 1 1 200px;
+  max-width: 420px;
+  accent-color: var(--accent);
+}
+
+.restriction-slider .restriction-angle {
+  min-width: 4.5em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.restriction-table tr.restriction-ok th,
+.restriction-table tr.restriction-ok td {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  font-weight: 600;
+}
+
+/* The square or triangular lattice behind an allowed 3-, 4- or 6-fold turn. */
+.restriction-lattice line {
+  stroke: color-mix(in srgb, var(--muted) 45%, transparent);
+  stroke-width: 2;
+}
+
+.restriction-lattice circle {
+  fill: var(--muted);
+}
+
+.lesson-page .restriction-legend {
+  margin: 0 0 12px;
+}
