@@ -282,3 +282,24 @@
   font-weight: 400;
   font-style: italic;
 }
+
+/* Conway's footprint pictures in the group table. */
+.frieze-footprints {
+  display: block;
+  width: 10rem;
+  margin-top: 6px;
+  height: auto;
+  fill: currentColor;
+}
+
+.frieze-footprints-axis {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+}
+
+.frieze-footprints-note {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85em;
+}

@@ -127,9 +127,25 @@ export function placeClass(f: Frieze, at: number): number {
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 export const motifAt = (f: Frieze, k: number) => f.motifs[mod(k, f.motifs.length)];
 
+/** The SVG transform that draws a 100 × 100 cell in each orientation. */
+export const ORIENT: Record<Orientation, string> = {
+  0: '',
+  1: ' translate(100 0) scale(-1 1)',
+  2: ' translate(0 100) scale(1 -1)',
+  3: ' rotate(180 50 50)',
+};
+
+/**
+ * Conway's footprints, drawn as "letters" in the same 100 × 100 cells so the same checker can find
+ * their symmetries. `foot` is a right footprint below the middle line with its toes pointing along
+ * the strip; `feet` is that print and its mirror image above the line (both feet together);
+ * `footUp` is a right footprint in the middle of the cell with its toes pointing up.
+ */
+export const FOOTPRINT_CATEGORY: Record<string, string> = { foot: 'e', feet: 'eh', footUp: 'e' };
+
 /** The orientations that leave a letter looking the same (its own symmetries). */
 function stabilizer(letter: string): Orientation[] {
-  const cat = CATEGORIES.find(c => c.id === LETTER_CATEGORY[letter])!;
+  const cat = CATEGORIES.find(c => c.id === (LETTER_CATEGORY[letter] ?? FOOTPRINT_CATEGORY[letter]))!;
   return cat.ops.map(op => BIT[op]);
 }
 
@@ -197,18 +213,31 @@ export const QUESTIONS: { q: Question; label: string; short: string }[] = [
 ];
 
 /** The seven frieze groups and the answers that pick each one out. */
-export interface FriezeGroup { id: string; conway: string; iuc: string; orbifold: string; answers: Answers }
+export interface FriezeGroup {
+  id: string; conway: string; iuc: string; orbifold: string; answers: Answers;
+  /** Conway's footprint picture for the group: the prints left by moving that way, and what they show. */
+  footprints: Motif[]; walk: string;
+}
 
 const a = (h: number, v: number, r: number, g: number): Answers => ({ h: !!h, v: !!v, r: !!r, g: !!g });
+const print = (letter: string, o: Orientation): Motif => ({ letter, o });
 
 export const GROUPS: FriezeGroup[] = [
-  { id: 'hop', conway: 'Hop', iuc: 'p1', orbifold: '∞∞', answers: a(0, 0, 0, 0) },
-  { id: 'step', conway: 'Step', iuc: 'p11g', orbifold: '∞×', answers: a(0, 0, 0, 1) },
-  { id: 'sidle', conway: 'Sidle', iuc: 'p1m1', orbifold: '*∞∞', answers: a(0, 1, 0, 0) },
-  { id: 'jump', conway: 'Jump', iuc: 'p11m', orbifold: '∞*', answers: a(1, 0, 0, 0) },
-  { id: 'spinning-hop', conway: 'Spinning hop', iuc: 'p2', orbifold: '22∞', answers: a(0, 0, 1, 0) },
-  { id: 'spinning-sidle', conway: 'Spinning sidle', iuc: 'p2mg', orbifold: '2*∞', answers: a(0, 1, 1, 1) },
-  { id: 'spinning-jump', conway: 'Spinning jump', iuc: 'p2mm', orbifold: '*22∞', answers: a(1, 1, 1, 0) },
+  { id: 'hop', conway: 'Hop', iuc: 'p1', orbifold: '∞∞', answers: a(0, 0, 0, 0),
+    footprints: [print('foot', 0)], walk: 'hopping along on one foot, every print the same' },
+  { id: 'step', conway: 'Step', iuc: 'p11g', orbifold: '∞×', answers: a(0, 0, 0, 1),
+    footprints: [print('foot', 0), print('foot', 2)], walk: 'walking, left and right footprints taking turns' },
+  { id: 'sidle', conway: 'Sidle', iuc: 'p1m1', orbifold: '*∞∞', answers: a(0, 1, 0, 0),
+    footprints: [print('footUp', 0), print('footUp', 1)], walk: 'sidling sideways, left and right footprints side by side with toes pointing up' },
+  { id: 'jump', conway: 'Jump', iuc: 'p11m', orbifold: '∞*', answers: a(1, 0, 0, 0),
+    footprints: [print('feet', 0)], walk: 'jumping with both feet together, one footprint above the other' },
+  { id: 'spinning-hop', conway: 'Spinning hop', iuc: 'p2', orbifold: '22∞', answers: a(0, 0, 1, 0),
+    footprints: [print('foot', 0), print('foot', 3)], walk: 'hopping on one foot and spinning half a turn with every hop' },
+  { id: 'spinning-sidle', conway: 'Spinning sidle', iuc: 'p2mg', orbifold: '2*∞', answers: a(0, 1, 1, 1),
+    footprints: [print('footUp', 0), print('footUp', 1), print('footUp', 2), print('footUp', 3)],
+    walk: 'sidling sideways and spinning half a turn between steps, so pairs of footprints point up, then down' },
+  { id: 'spinning-jump', conway: 'Spinning jump', iuc: 'p2mm', orbifold: '*22∞', answers: a(1, 1, 1, 0),
+    footprints: [print('feet', 0), print('feet', 1)], walk: 'jumping with both feet together and spinning half a turn with every jump' },
 ];
 
 const same = (x: Answers, y: Answers) => QUESTIONS.every(({ q }) => x[q] === y[q]);

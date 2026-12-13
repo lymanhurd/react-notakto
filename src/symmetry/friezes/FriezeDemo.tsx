@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { LETTER_PATHS } from '../letters/letters';
+import Footprints from './Footprints';
 import {
-  PART_ONE, type Frieze, type FriezeGroup, type FriezeLevel, type Move, type MoveKind, type Orientation,
+  ORIENT, PART_ONE, type Frieze, type FriezeGroup, type FriezeLevel, type Move, type MoveKind,
   type Question, findingFor, groupHint, groupOf, isSymmetry, moveKey, moveResult, motifAt, placeClass, placesTried, stillPossible,
 } from './friezes';
 
@@ -17,12 +18,6 @@ const MIDDLE_X = MIDDLE * CELL + CELL / 2;
 /** The x coordinate of a place on the strip (see Move in friezes.ts). */
 const xOf = (at: number) => at * CELL + CELL / 2;
 
-const ORIENT: Record<Orientation, string> = {
-  0: '',
-  1: ' translate(100 0) scale(-1 1)',
-  2: ' translate(0 100) scale(1 -1)',
-  3: ' rotate(180 50 50)',
-};
 
 /** The CSS transform (and its origin, in SVG units) that carries the strip through a move. */
 function moveTransform(f: Frieze, m: Move): CSSProperties {
@@ -265,7 +260,7 @@ const FriezeDemo = ({ level = PART_ONE }: { level?: FriezeLevel }) => {
           <caption className="visually-hidden">{`Your findings so far, and the answers that pick out each of the ${GROUPS.length} frieze groups`}</caption>
           <thead>
             <tr>
-              <th scope="col">Group</th>
+              <th scope="col">Group <span className="frieze-footprints-note">(with Conway&rsquo;s footprints)</span></th>
               {QUESTIONS.map(q => <th key={q.q} scope="col">{q.label}</th>)}
               <th scope="col">IUC</th>
               <th scope="col">Orbifold</th>
@@ -292,6 +287,7 @@ const FriezeDemo = ({ level = PART_ONE }: { level?: FriezeLevel }) => {
                   <button type="button" className="frieze-pick" disabled={!possible} onClick={() => pick(g)}>
                     {g.conway}{!possible && <span className="visually-hidden">{', ruled out'}</span>}
                   </button>
+                  <Footprints g={g} />
                 </th>
                 {QUESTIONS.map(q => <td key={q.q}>{g.answers[q.q] ? 'Yes' : 'No'}</td>)}
                 <td><code>{g.iuc}</code></td>

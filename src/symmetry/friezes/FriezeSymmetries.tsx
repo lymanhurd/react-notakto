@@ -26,6 +26,14 @@ const FriezeSymmetries = () => (
       letters give five frieze groups, with the names John Conway gave them.
     </p>
     <p>
+      Conway chose names you can act out. Each group is the trail of footprints left by one way of moving
+      along the strip: a <em>hop</em> on one foot, a <em>sidle</em> sideways with the feet side by side, a{' '}
+      <em>jump</em> with both feet together, and the <em>spinning</em> versions, which turn half a turn
+      between prints. The table below shows his footprint picture for each group. Its prints have exactly
+      the symmetries of the letter strips in the same group, so a picture is a handy way to remember which
+      group is which.
+    </p>
+    <p>
       The second row has more problems: two letters taking turns. Now a move has to work for both letters at
       once, so it is worth trying every kind of place. N has a half turn, but in N F N F the F spoils it. Two
       plain F&rsquo;s, one of them flipped, can make a pattern with mirrors that neither letter has by

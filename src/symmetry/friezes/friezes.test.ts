@@ -45,6 +45,13 @@ describe('frieze symmetries', () => {
     for (const id of ['step', 'spinning-sidle']) expect(count(PART_TWO.friezes, id), id).toBeGreaterThanOrEqual(4)
   })
 
+  it("draws Conway's footprints for each group with exactly that group's symmetries", () => {
+    for (const g of GROUPS) {
+      const f: Frieze = { id: g.id, name: '', spoken: '', motifs: g.footprints }
+      expect(groupOf(f).id).toBe(g.id)
+    }
+  })
+
   it('gives the seven groups seven different sets of answers', () => {
     expect(new Set(GROUPS.map(g => JSON.stringify(g.answers))).size).toBe(7)
   })

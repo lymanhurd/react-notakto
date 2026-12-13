@@ -35,6 +35,12 @@ const GlideSymmetries = () => (
       repeat every four letters, and then the glide slides along by two. The second row is the one-letter
       strips from part 1 again, to check that a glide never adds anything new to them.
     </p>
+    <p>
+      Conway&rsquo;s footprints show where the glide comes from. Walking leaves a <em>step</em>: left and
+      right prints taking turns, each one the mirror image of the last, half a stride along. That is a glide
+      reflection, and nothing else. The <em>spinning sidle</em> has glides too, hidden among its mirrors and
+      half turns.
+    </p>
     <FriezeDemo level={PART_TWO} />
   </main>
 );
