@@ -146,6 +146,33 @@ describe('Turing machines explorer', () => {
     expect(screen.queryByRole('button', { name: /Display settings|Machine details/ })).toBeNull()
   })
 
+  it("keeps Skelet's 43 machines behind the More button", () => {
+    render(<TuringMachines />)
+    const more = screen.getByRole('button', { name: /More: hard to prove/ })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('group', { name: "Skelet's 43 machines" })).toBeNull()
+    fireEvent.click(more)
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    const grid = screen.getByRole('group', { name: "Skelet's 43 machines" })
+    expect(within(grid).getAllByRole('button')).toHaveLength(43)
+    press('Skelet #17')
+    expect(screen.getByRole('button', { name: 'Skelet #17' })).toHaveAttribute('aria-pressed', 'true')
+    expect(window.location.search).toBe('?preset=skelet17')
+    expect(screen.getByText('Never halts, hard to prove')).toBeInTheDocument()
+    expect(screen.getByText(/Chris Xu's 2024 paper/)).toBeInTheDocument()
+    fireEvent.click(more)
+    expect(screen.queryByRole('group', { name: "Skelet's 43 machines" })).toBeNull()
+  })
+
+  it('opens the More list when the address names one of Skelet\'s machines', async () => {
+    window.history.replaceState(null, '', '/?preset=skelet33')
+    render(<TuringMachines />)
+    expect(screen.getByRole('button', { name: 'Skelet #33' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Machine code')).toHaveValue('1LC1RD_1RE1RZ_0LD0LC_1RB0RA_1RA1LE')
+    press('Skip to the end')
+    await waitFor(() => expect(screen.getByText(/Never halts: it has run 47,176,871 steps, past BB\(5\)/)).toBeInTheDocument(), { timeout: 20_000 })
+  }, 30_000)
+
   it('explains the machine code beside the examples', () => {
     render(<TuringMachines />)
     expect(screen.getByText('How to read the machine code')).toBeInTheDocument()

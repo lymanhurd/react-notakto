@@ -37,6 +37,16 @@ const REFERENCES = {
     cite: 'The bbchallenge Collaboration, "Determination of the fifth Busy Beaver value," arXiv:2509.12337 (2025).',
     url: 'https://arxiv.org/abs/2509.12337',
   },
+  skelet: {
+    id: 'ref-skelet',
+    cite: "The Busy Beaver Challenge, \"Skelet's 43 machines\" (list of the machines with their equivalents in the challenge's database).",
+    url: 'https://bbchallenge.org/skelet',
+  },
+  xu: {
+    id: 'ref-xu',
+    cite: 'Chris Xu, "Skelet #17 and the fifth Busy Beaver number," arXiv:2407.02426 (2024).',
+    url: 'https://arxiv.org/abs/2407.02426',
+  },
   knuth: {
     id: 'ref-knuth',
     cite: 'Donald E. Knuth, "Mathematics and Computer Science: Coping with Finiteness," Science 194(4271), 1235–1242 (1976).',

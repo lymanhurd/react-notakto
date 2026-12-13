@@ -4,7 +4,7 @@ import '../lesson.css';
 import '../tag-systems/tag.css';
 import './tm.css';
 import {
-  MAX_RUN, MAX_STATES, PRESETS, RECORDS, START, type Bit, type Config, type Machine, type Move, type Outcome, type PresetKind,
+  ALL_PRESETS, MAX_RUN, MAX_STATES, PRESETS, RECORDS, SKELET_PRESETS, START, type Bit, type Config, type Machine, type Move, type Outcome, type PresetKind,
   Runner, configKey, configRunsAway, parseCode, presetMachine, readAt, recordFor, resize, ruleIndex,
   sameMachine, stateName, step, toCode, validate,
 } from './logic';
@@ -22,7 +22,9 @@ const SPEEDS = [['Slow', 1], ['Medium', 4], ['Fast', 20], ['Fastest', 300]] as c
 /** Skip to the end takes this many steps between screen updates. */
 const CHUNK = 2_000_000;
 
-const KIND_LABEL: Record<PresetKind, string> = { record: 'Record', never: 'Never halts' };
+const KIND_LABEL: Record<PresetKind, string> = { record: 'Record', never: 'Never halts', hard: 'Never halts, hard to prove' };
+/** Colour key for an example: green for the records, orange for the machines that never halt. */
+const kindClass = (k: PresetKind) => `kind-${k === 'record' ? 'halt' : 'grow'}`;
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const plural = (n: number, word: string, words = `${word}s`) => `${fmt(n)} ${n === 1 ? word : words}`;
@@ -39,11 +41,11 @@ function machineFromUrl(): Machine {
     const parsed = parseCode(code);
     if ('machine' in parsed) return parsed.machine;
   }
-  return presetMachine(PRESETS.find(p => p.id === q.get('preset')) ?? PRESET_DEFAULT);
+  return presetMachine(ALL_PRESETS.find(p => p.id === q.get('preset')) ?? PRESET_DEFAULT);
 }
 
 function writeUrl(m: Machine) {
-  const preset = PRESETS.find(p => sameMachine(presetMachine(p), m));
+  const preset = ALL_PRESETS.find(p => sameMachine(presetMachine(p), m));
   const q = new URLSearchParams();
   if (preset) q.set('preset', preset.id);
   else q.set('machine', toCode(m));
@@ -162,6 +164,8 @@ const TuringMachines = () => {
   const [codeError, setCodeError] = useState<string | null>(null);
   const [layout, setLayout] = useState(loadLayout);
   const { numbers } = layout;
+  // Skelet's 43 machines sit behind a "More" button, open from the start if one of them is loaded.
+  const [showMore, setShowMore] = useState(() => SKELET_PRESETS.some(p => sameMachine(presetMachine(p), machine)));
 
   useEffect(() => {
     try {
@@ -174,7 +178,7 @@ const TuringMachines = () => {
 
   const errors = useMemo(() => validate(machine), [machine]);
   const valid = errors.length === 0;
-  const preset = PRESETS.find(p => sameMachine(presetMachine(p), machine));
+  const preset = ALL_PRESETS.find(p => sameMachine(presetMachine(p), machine));
   const record = recordFor(machine.states);
 
   // Step by step: every snapshot so far, and where each pattern first appeared (to spot a repeat).
@@ -407,13 +411,22 @@ const TuringMachines = () => {
             <button
               key={p.id}
               type="button"
-              className={`btn-theme tag-preset kind-${p.kind === 'record' ? 'halt' : 'grow'}`}
+              className={`btn-theme tag-preset ${kindClass(p.kind)}`}
               aria-pressed={preset?.id === p.id}
               onClick={() => apply(presetMachine(p))}
             >
               {p.name}
             </button>
           ))}
+          <button
+            type="button"
+            className={`btn-theme tag-preset tm-more ${kindClass('hard')}`}
+            aria-expanded={showMore}
+            aria-controls="tm-skelet"
+            onClick={() => setShowMore(v => !v)}
+          >
+            More: hard to prove <span className="tm-more-arrow" aria-hidden="true">{showMore ? '▴' : '▾'}</span>
+          </button>
           <span className="tm-code-field">
             <label htmlFor="tm-code">Machine code</label>
             <input
@@ -448,6 +461,30 @@ const TuringMachines = () => {
             </select>
           </span>
         </div>
+        {showMore && (
+          <div id="tm-skelet" className="tm-skelet">
+            <p className="tm-skelet-intro">
+              <strong>Skelet's 43.</strong> Five-state machines that never halt, though for years nobody could prove
+              it. Georgi Georgiev (“Skelet”) could not settle them with his 2003 program; all 43 were finally proved
+              as part of the 2024 proof of BB(5). <Cite to="skelet">The full list</Cite> is kept by the Busy Beaver
+              Challenge.
+            </p>
+            <div className="tm-skelet-grid" role="group" aria-label="Skelet's 43 machines">
+              {SKELET_PRESETS.map(p => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`btn-theme tag-preset tm-skelet-btn ${kindClass(p.kind)}`}
+                  aria-label={`Skelet ${p.name}`}
+                  aria-pressed={preset?.id === p.id}
+                  onClick={() => apply(presetMachine(p))}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {codeError && <p className="tm-code-error">{codeError} The table is unchanged.</p>}
         <details className="tm-code-help" id="tm-code-help">
           <summary>How to read the machine code</summary>
@@ -468,7 +505,7 @@ const TuringMachines = () => {
         </details>
         <p className="tag-blurb">
           {preset
-            ? <><span className={`tag-kind kind-${preset.kind === 'record' ? 'halt' : 'grow'}`}>{KIND_LABEL[preset.kind]}</span> {preset.blurb}</>
+            ? <><span className={`tag-kind ${kindClass(preset.kind)}`}>{KIND_LABEL[preset.kind]}</span> {preset.blurb}</>
             : 'Your own machine. Share it by copying the address bar.'}
         </p>
 
@@ -744,7 +781,9 @@ const TuringMachines = () => {
           of them into “halts” or “never halts.” The machines that halt are easy: run them and count the steps. The
           hard part is the rest. Running a machine can never show that it won't halt later, so each one needs a
           proof. Some repeat a pattern exactly, and some run off into blank tape forever (this page spots both).
-          Others count in binary or build ever-longer patterns, and need cleverer arguments.
+          Others count in binary or build ever-longer patterns, and need cleverer arguments. The examples under{' '}
+          <strong>More: hard to prove</strong> are among the hardest 5-state cases: proving that one of them,
+          Skelet #17, never halts took a paper of its own (<Cite to="xu">Xu, 2024</Cite>).
         </p>
         <p>
           For 1 and 2 states <Cite to="rado">Radó</Cite> sorted the machines by hand. <Cite to="linRado">Lin and

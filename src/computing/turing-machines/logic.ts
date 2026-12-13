@@ -1,3 +1,5 @@
+import { SKELET } from './skelet';
+
 // Busy beaver Turing machines: two symbols (0 and 1), a tape that starts all 0s, states A, B, C...
 // (stored as 1..n), start in state A, and "go to state Z" (stored as 0) means halt. The halting move still writes its symbol,
 // moves the head and counts as a step (the usual convention, which makes BB(1) = Σ(1) = 1).
@@ -130,7 +132,8 @@ export function randomMachine(states: number, random = Math.random): Machine {
 
 // ---- Presets -----------------------------------------------------------------------------------
 
-export type PresetKind = 'record' | 'never';
+/** record: a busy beaver champion; never: never halts; hard: never halts, but that is hard to prove. */
+export type PresetKind = 'record' | 'never' | 'hard';
 
 export interface Preset {
   id: string;
@@ -170,6 +173,30 @@ export const PRESETS: Preset[] = [
     blurb: 'Write a 1, move right, stay in state A. The head only ever reads 0s, so the halting rule is never used: it writes 1s forever.',
   },
 ];
+
+/** Notes added to the blurbs of a few of Skelet's machines. */
+const SKELET_NOTES: Record<number, string> = {
+  1: ' Pavel Kropitz and Shawn Ligocki showed that it does settle into a pattern that repeats every 8,468,569,863 steps, moving along the tape, but it may take as many as about 5.4 × 10^51 steps to get there.',
+  17: " One of the very hardest: Chris Xu's 2024 paper proving that it never halts was one of the last pieces of the proof of BB(5).",
+  33: ' Skelet #33, #34 and #35 differ only in their last rule (state E reading 1).',
+  34: ' Skelet #33, #34 and #35 differ only in their last rule (state E reading 1).',
+  35: ' Skelet #33, #34 and #35 differ only in their last rule (state E reading 1).',
+};
+
+/**
+ * Skelet's 43 machines, shown behind the "More" button. Skip to the end runs each one past BB(5),
+ * which shows it never halts only because BB(5) itself has been proved.
+ */
+export const SKELET_PRESETS: Preset[] = SKELET.map(({ n, code, id }) => ({
+  id: `skelet${n}`,
+  name: `#${n}`,
+  kind: 'hard',
+  code,
+  blurb: `Skelet #${n} is one of 43 five-state machines that Georgi Georgiev ("Skelet") could not settle with his 2003 program (it is machine #${id.toLocaleString('en-US')} in the Busy Beaver Challenge's list). It never halts, but nobody could prove that until the 2024 proof that BB(5) = 47,176,870 settled all 43. Skip to the end runs it past 47,176,870 steps, which shows it never halts only because that proof is done.${SKELET_NOTES[n] ?? ''}`,
+}));
+
+/** Every example, for looking one up by id or by its rules. */
+export const ALL_PRESETS: Preset[] = [...PRESETS, ...SKELET_PRESETS];
 
 export const presetMachine = (p: Preset) => (parseCode(p.code) as { machine: Machine }).machine;
 

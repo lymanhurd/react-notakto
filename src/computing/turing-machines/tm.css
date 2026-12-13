@@ -394,3 +394,40 @@ html.a11y-large .tm-page .tm-toggle {
   align-items: center;
   padding: 10px 14px;
 }
+
+/* ---- More: Skelet's 43 machines, behind a button so the examples row stays short ---- */
+
+.tm-more-arrow {
+  display: inline-block;
+  margin-left: 2px;
+}
+
+.tm-skelet {
+  margin-top: -4px;
+  padding: 10px 12px 12px;
+  border: 1.5px solid var(--border);
+  border-left: 5px solid var(--tag-grow);
+  border-radius: 10px;
+}
+
+.tm-skelet-intro {
+  max-width: 80ch;
+  margin: 0 0 10px;
+}
+
+.tm-skelet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr));
+  gap: 6px;
+}
+
+.tm-page .tm-skelet-btn {
+  min-width: 0;
+  padding: 4px 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-skelet-grid .tag-preset[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}

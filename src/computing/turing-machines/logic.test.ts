@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  PRESETS, RECORDS, START, Runner, configKey, configRunsAway, parseCode, presetMachine, randomMachine,
+  ALL_PRESETS, PRESETS, RECORDS, SKELET_PRESETS, START, Runner, configKey, configRunsAway, parseCode, presetMachine, randomMachine,
   resize, runToEnd, step, toCode, validate, type Config, type Machine,
 } from './logic'
 
@@ -73,6 +73,29 @@ describe('Turing machine logic', () => {
 
   it('runs the 5-state champion to 47,176,870 steps and 4,098 ones', () => {
     expect(runToEnd(presetMachine(PRESETS.find(p => p.id === 'bb5')!))).toEqual({ kind: 'halt', steps: 47_176_870, ones: 4098 })
+  }, 30_000)
+
+  it("has Skelet's 43 machines, each a 5-state machine with one halting rule", () => {
+    expect(SKELET_PRESETS.map(p => p.name)).toEqual(Array.from({ length: 43 }, (_, i) => `#${i + 1}`))
+    expect(new Set(ALL_PRESETS.map(p => p.id)).size).toBe(ALL_PRESETS.length)
+    expect(new Set(ALL_PRESETS.map(p => toCode(presetMachine(p)))).size).toBe(ALL_PRESETS.length)
+    for (const p of SKELET_PRESETS) {
+      const m = presetMachine(p)
+      expect(m.states).toBe(5)
+      expect(m.rules.filter(r => r.next === 0)).toHaveLength(1)
+      expect(p.kind).toBe('hard')
+    }
+    // Spot checks against bbchallenge.org/skelet.
+    expect(SKELET_PRESETS[0].code).toBe('1LC1LE_---1LD_1RD0LD_1LA1RE_0LB0RC')
+    expect(SKELET_PRESETS[16].code).toBe('1LB---_0RC1LE_0RD1RC_1LA1RB_0LB0LA')
+    expect(SKELET_PRESETS[42].code).toBe('1LB0RA_0LC---_1RC1LD_1LE1RA_0LB0RD')
+  })
+
+  it('runs Skelet #1 and #17 past BB(5), so they never halt', () => {
+    // All 43 do (checked once, about 0.4 s each); two keep the test quick.
+    for (const p of [SKELET_PRESETS[0], SKELET_PRESETS[16]]) {
+      expect(runToEnd(presetMachine(p))).toMatchObject({ kind: 'record', steps: 47_176_871, record: 47_176_870 })
+    }
   }, 30_000)
 
   it('spots a machine that runs off into blank tape', () => {
