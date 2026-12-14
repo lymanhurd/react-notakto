@@ -271,7 +271,7 @@ const FriezeDemo = ({ level = PART_ONE }: { level?: FriezeLevel }) => {
         {choosing
           ? `Pick a ${choosing === 'v' ? 'mirror line' : 'centre'} on the strip. There is one of each kind of place; try them all. One that works brings a copy every half repeat.`
           : move && (move.m.kind === 'v' || move.m.kind === 'r') && isSymmetry(f, move.m)
-            ? `It works, so it comes in two families. Solid: the ${move.m.kind === 'v' ? 'mirror' : 'centre'} you chose and its copies one repeat apart. Dashed and paler: a second family, half a repeat over.`
+            ? `It works, so it comes in two families. Red: the ${move.m.kind === 'v' ? 'mirror' : 'centre'} you chose and its copies one repeat apart. Blue: a second family, half a repeat over.`
             : move
             ? 'The pattern turns grey and the moved copy is drawn over it in teal; the move is marked in orange.'
             : 'Pick a move below to see a copy of the strip carried through it.'}

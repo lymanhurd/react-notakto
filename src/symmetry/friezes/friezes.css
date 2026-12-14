@@ -322,17 +322,27 @@
   padding-left: 1.25rem;
 }
 
-/* The two families of a working mirror or half turn: the chosen one and its copies a repeat apart
-   (solid), and the second family half a repeat over (dashed, paler). */
-.frieze-strip .family-first .symmetry-mark,
-.frieze-strip .symmetry-mark.family-first {
-  stroke-dasharray: none;
+/* The two families of a working mirror or half turn, in Lyman's red and blue dotted lines: red for
+   the chosen one and its copies a repeat apart, blue for the second family half a repeat over. */
+.frieze-strip {
+  --family-red: #b91c1c;
+  --family-blue: #1d4ed8;
 }
 
-.frieze-strip .family-second {
-  opacity: 0.6;
+@media (prefers-color-scheme: dark) {
+  .frieze-strip {
+    --family-red: #f87171;
+    --family-blue: #60a5fa;
+  }
 }
 
+.frieze-strip .family-first { --place: var(--family-red); }
+.frieze-strip .family-second { --place: var(--family-blue); }
+
+.frieze-strip .symmetry-mark.family-first,
 .frieze-strip .symmetry-mark.family-second {
-  stroke-dasharray: 3 7;
+  stroke: var(--place);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 12;
 }
