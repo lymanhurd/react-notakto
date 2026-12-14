@@ -1,8 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { LETTER_PATHS } from '../letters/letters';
 import Footprints from './Footprints';
 import {
-  ORIENT, PART_ONE, type Frieze, type FriezeGroup, type FriezeLevel, type Move, type MoveKind,
+  ORIENT, PART_ONE, glyphPath, unitOf, type Frieze, type FriezeGroup, type FriezeLevel, type Move, type MoveKind,
   type Question, findingFor, groupHint, groupOf, isSymmetry, moveKey, moveResult, motifAt, placeClass, placesTried, stillPossible,
 } from './friezes';
 
@@ -39,7 +38,7 @@ function Cells({ f }: { f: Frieze }) {
   const cells = [];
   for (let k = -EXTRA; k < VIEW_CELLS + EXTRA; k++) {
     const m = motifAt(f, k);
-    cells.push(<path key={k} className="frieze-stroke" d={LETTER_PATHS[m.letter]} transform={`translate(${k * CELL} 0)${ORIENT[m.o]}`} />);
+    cells.push(<path key={k} className="frieze-stroke" d={glyphPath(m.letter)} transform={`translate(${k * CELL} 0)${ORIENT[m.o]}`} />);
   }
   return <>{cells}</>;
 }
@@ -73,9 +72,9 @@ function MoveMark({ f, m }: { f: Frieze; m: Move }) {
 }
 
 /** Where a place is, counting letters from the left edge of the view, for screen readers. */
-function placeName(at: number, first: number): string {
+function placeName(at: number, first: number, unit: string): string {
   const n = Math.floor(at) - first + 1;
-  return Number.isInteger(at) ? `through letter ${n}` : `between letters ${n} and ${n + 1}`;
+  return Number.isInteger(at) ? `through ${unit} ${n}` : `between ${unit}s ${n} and ${n + 1}`;
 }
 
 /**
@@ -94,7 +93,8 @@ function Candidates({ f, kind, first, last, tried, onPick }: {
         const m: Move = { kind, at };
         const done = tried.has(moveKey(f, m));
         const works = done && isSymmetry(f, m);
-        const name = (kind === 'v' ? `Mirror ${placeName(at, first)}` : `Half-turn centre ${placeName(at, first).replace('through', 'on')}`)
+        const where = placeName(at, first, unitOf(f));
+        const name = (kind === 'v' ? `Mirror ${where}` : `Half-turn centre ${where.replace('through', 'on')}`)
           + (f.motifs.length > 1 ? `, kind ${placeClass(f, at) + 1} of ${f.motifs.length}` : '') + (done ? (works ? ', tried: looks the same' : ', tried: looks different') : '');
         return (
           <g key={at} className={`frieze-candidate place-${placeClass(f, at)}`} role="button" tabIndex={0} aria-label={name}
@@ -174,8 +174,8 @@ const FriezeDemo = ({ level = PART_ONE }: { level?: FriezeLevel }) => {
       setFeedback({
         kind: 'info',
         text: kind === 'v'
-          ? 'Where should the mirror go? Click one of the dashed lines, through a letter or between two (or Tab to one and press Enter).'
-          : 'Where should the centre of the half turn go? Click one of the lenses, on a letter or between two (or Tab to one and press Enter).',
+          ? `Where should the mirror go? Click one of the dashed lines, through a ${unitOf(f)} or between two (or Tab to one and press Enter).`
+          : `Where should the centre of the half turn go? Click one of the lenses, on a ${unitOf(f)} or between two (or Tab to one and press Enter).`,
       });
       return;
     }

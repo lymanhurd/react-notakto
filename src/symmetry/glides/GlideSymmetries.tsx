@@ -31,9 +31,10 @@ const GlideSymmetries = () => (
       because some symmetries bring others with them. Those are the seven frieze groups.
     </p>
     <p>
-      The first row of patterns below all have glide reflections, and some have more besides. Some
-      repeat every four letters, and then the glide slides along by two. The second row is the one-letter
-      strips from part 1 again, to check that a glide never adds anything new to them.
+      The first two rows of patterns below all have glide reflections, and some have more besides. The
+      square spirals in four positions repeat every four shapes, so their glide slides along by two. The
+      last row is the one-letter strips from part 1 again, to check that a glide never adds anything new
+      to them.
     </p>
     <p>
       Conway&rsquo;s footprints show where the glide comes from. Walking leaves a <em>step</em>: left and

@@ -14,11 +14,12 @@ describe('frieze symmetries', () => {
     ])
   })
 
-  it('gives each extra frieze the group worked out by hand', () => {
+  it('gives each Greek border the group worked out by hand', () => {
     const expected: Record<string, string> = {
-      FFv: 'sidle', NF: 'hop', DDv: 'spinning-jump', BE: 'jump', FFr: 'spinning-hop',
-      AV: 'sidle', HO: 'spinning-jump', RL: 'hop', NZ: 'spinning-hop', CD: 'jump',
-      LLh: 'step', NNh: 'spinning-sidle', PPh: 'step', UUh: 'spinning-sidle', F4: 'spinning-sidle', FFhh: 'step',
+      'o-wave': 'hop', 'o-key': 'hop', 'o-egg': 'sidle', 'o-anthemion': 'sidle', 'o-laurel': 'jump', 'o-volute': 'jump',
+      'o-sspiral': 'spinning-hop', 'o-keyturn': 'spinning-hop', 'o-bead': 'spinning-jump', 'o-ring': 'spinning-jump',
+      'o-olive': 'step', 'o-keyflip': 'step', 'o-sine': 'spinning-sidle', 'o-zigzag': 'spinning-sidle',
+      'o-fret': 'spinning-sidle', 'o-key4': 'spinning-sidle',
     }
     expect(Object.fromEntries(FRIEZES.slice(7).map(f => [f.id, groupOf(f).id]))).toEqual(expected)
   })
@@ -39,10 +40,11 @@ describe('frieze symmetries', () => {
       expect(PART_ONE.groups.map(g => g.id)).toContain(groupOf(f).id)
     }
     for (const f of PART_TWO.friezes.slice(0, 8)) expect(answersFor(f).g, f.id).toBe(true)
-    // Each part 1 group, and each glide group in part 2, has at least three patterns to practise on.
+    expect(PART_TWO.rows.slice(0, 2).flatMap(r => r.ids)).toHaveLength(8)
+    // Each group in part 1, and each glide group in part 2, has at least three patterns to practise on.
     const count = (fs: Frieze[], id: string) => fs.filter(f => groupOf(f).id === id).length
     for (const g of PART_ONE.groups) expect(count(PART_ONE.friezes, g.id), g.id).toBeGreaterThanOrEqual(3)
-    for (const id of ['step', 'spinning-sidle']) expect(count(PART_TWO.friezes, id), id).toBeGreaterThanOrEqual(4)
+    for (const id of ['step', 'spinning-sidle']) expect(count(PART_TWO.friezes, id), id).toBeGreaterThanOrEqual(3)
   })
 
   it("draws Conway's footprints for each group with exactly that group's symmetries", () => {

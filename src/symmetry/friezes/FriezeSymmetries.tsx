@@ -34,10 +34,9 @@ const FriezeSymmetries = () => (
       group is which.
     </p>
     <p>
-      The second row has more problems: two letters taking turns. Now a move has to work for both letters at
-      once, so it is worth trying every kind of place. N has a half turn, but in N F N F the F spoils it. Two
-      plain F&rsquo;s, one of them flipped, can make a pattern with mirrors that neither letter has by
-      itself. Each of these strips still lands in one of the same five groups.
+      The second row has more problems: borders in the style of ancient Greek pottery and temples, such as
+      the running wave, egg and dart, and bead and reel. Some repeat one shape and some alternate two, so
+      try a mirror or centre on a shape and between two. Each border lands in one of the same five groups.
     </p>
     <FriezeDemo />
     <aside className="frieze-activity" aria-labelledby="feet-activity-heading">

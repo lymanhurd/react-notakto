@@ -10,13 +10,21 @@
 // the same, and the two orientations differ only by one of the letter's own symmetries. This works
 // for any frieze of letters, not only the seven below.
 
-import { LETTER_CATEGORY, CATEGORIES, type Op } from '../letters/letters';
+import { LETTER_CATEGORY, LETTER_PATHS, CATEGORIES, type Op } from '../letters/letters';
+import { ORNAMENTS } from './ornaments';
 
 export type Orientation = 0 | 1 | 2 | 3;
 const BIT: Record<Op, Orientation> = { e: 0, v: 1, h: 2, r: 3 };
 
 export interface Motif { letter: string; o: Orientation }
-export interface Frieze { id: string; name: string; spoken: string; motifs: Motif[] }
+export interface Frieze {
+  id: string; name: string; spoken: string; motifs: Motif[];
+  /** What one cell holds, for sentences like "through the middle of a letter". Letters unless said. */
+  unit?: 'letter' | 'shape';
+}
+
+/** The word for what one cell of a frieze holds. */
+export const unitOf = (f: Frieze) => f.unit ?? 'letter';
 
 const up = (letter: string): Motif => ({ letter, o: 0 });
 const backwards = (letter: string): Motif => ({ letter, o: 1 });
@@ -33,32 +41,24 @@ export const FRIEZES: Frieze[] = [
   { id: 'Ff', name: 'F and upside-down F', spoken: 'F alternating with F flipped upside down', motifs: [up('F'), flipped('F')] },
   { id: 'Aa', name: 'A and upside-down A', spoken: 'A alternating with A upside down', motifs: [up('A'), flipped('A')] },
 
-  // Part 1, more problems: two letters taking turns, still without glide reflections. A strip keeps
-  // only the symmetries that work for both letters at once, which can be fewer than either has alone.
-  { id: 'FFv', name: 'F and backwards F', spoken: 'F alternating with F flipped left to right', motifs: [up('F'), backwards('F')] },
-  { id: 'NF', name: 'N F N F', spoken: 'N alternating with F', motifs: [up('N'), up('F')] },
-  { id: 'DDv', name: 'D and backwards D', spoken: 'D alternating with D flipped left to right', motifs: [up('D'), backwards('D')] },
-  { id: 'BE', name: 'B E B E', spoken: 'B alternating with E', motifs: [up('B'), up('E')] },
-  { id: 'FFr', name: 'F and turned F', spoken: 'F alternating with F turned 180 degrees', motifs: [up('F'), turned('F')] },
-  { id: 'AV', name: 'A V A V', spoken: 'A alternating with V', motifs: [up('A'), up('V')] },
-  { id: 'HO', name: 'H O H O', spoken: 'H alternating with O', motifs: [up('H'), up('O')] },
-  { id: 'RL', name: 'R L R L', spoken: 'R alternating with L', motifs: [up('R'), up('L')] },
-  { id: 'NZ', name: 'N Z N Z', spoken: 'N alternating with Z', motifs: [up('N'), up('Z')] },
-  { id: 'CD', name: 'C D C D', spoken: 'C alternating with D', motifs: [up('C'), up('D')] },
-
-  // Part 2, more problems: strips that need a glide reflection (step or spinning sidle).
-  { id: 'LLh', name: 'L and upside-down L', spoken: 'L alternating with L flipped upside down', motifs: [up('L'), flipped('L')] },
-  { id: 'NNh', name: 'N and upside-down N', spoken: 'N alternating with N flipped upside down', motifs: [up('N'), flipped('N')] },
-  { id: 'PPh', name: 'P and upside-down P', spoken: 'P alternating with P flipped upside down', motifs: [up('P'), flipped('P')] },
-  { id: 'UUh', name: 'U and upside-down U', spoken: 'U alternating with U flipped upside down', motifs: [up('U'), flipped('U')] },
-  {
-    id: 'F4', name: 'F four ways', spoken: 'F, then F flipped left to right, then F flipped upside down, then F turned 180 degrees, repeated',
-    motifs: [up('F'), backwards('F'), flipped('F'), turned('F')],
-  },
-  {
-    id: 'FFhh', name: 'Two F, two upside-down F', spoken: 'two Fs, then two Fs flipped upside down, repeated',
-    motifs: [up('F'), up('F'), flipped('F'), flipped('F')],
-  },
+  // Greek borders, built from the tiles in ornaments.ts. Part 1: no glides.
+  { id: 'o-wave', name: 'Running wave', spoken: 'a running wave: breaking waves, all curling the same way', motifs: [up('wave')], unit: 'shape' },
+  { id: 'o-key', name: 'Square spirals', spoken: 'a row of square spirals, all the same', motifs: [up('key')], unit: 'shape' },
+  { id: 'o-egg', name: 'Egg and dart', spoken: 'egg and dart: eggs in their shells alternating with arrows pointing down', motifs: [up('egg'), up('dart')], unit: 'shape' },
+  { id: 'o-anthemion', name: 'Palmette and lotus', spoken: 'an anthemion: fan-shaped palmettes alternating with lotus flowers', motifs: [up('palmette'), up('lotus')], unit: 'shape' },
+  { id: 'o-laurel', name: 'Laurel', spoken: 'a laurel band: a stem with pairs of leaves above and below, all leaning the same way', motifs: [up('laurel')], unit: 'shape' },
+  { id: 'o-volute', name: 'Volutes', spoken: 'a stem with pairs of curls, one above and one below, all curling the same way', motifs: [up('volute')], unit: 'shape' },
+  { id: 'o-sspiral', name: 'Double spirals', spoken: 'a row of S-shaped double spirals', motifs: [up('sSpiral')], unit: 'shape' },
+  { id: 'o-keyturn', name: 'Turning spirals', spoken: 'square spirals, every other one turned half a turn', motifs: [up('key'), turned('key')], unit: 'shape' },
+  { id: 'o-bead', name: 'Bead and reel', spoken: 'bead and reel: long beads alternating with pairs of thin discs on a string', motifs: [up('oval'), up('reel')], unit: 'shape' },
+  { id: 'o-ring', name: 'Rings and crosses', spoken: 'a chain of rings, each with a cross inside', motifs: [up('ring')], unit: 'shape' },
+  // Part 2: borders with glide reflections.
+  { id: 'o-olive', name: 'Olive branch', spoken: 'an olive branch: a stem with leaves on alternate sides, all leaning the same way', motifs: [up('leaf'), flipped('leaf')], unit: 'shape' },
+  { id: 'o-keyflip', name: 'Flipping spirals', spoken: 'square spirals, every other one flipped upside down', motifs: [up('key'), flipped('key')], unit: 'shape' },
+  { id: 'o-sine', name: 'Wave line', spoken: 'a smooth wave rising and falling along the strip', motifs: [up('crest'), flipped('crest')], unit: 'shape' },
+  { id: 'o-zigzag', name: 'Zigzag', spoken: 'a zigzag line', motifs: [up('zig'), backwards('zig')], unit: 'shape' },
+  { id: 'o-fret', name: 'Square wave', spoken: 'a square wave, like the top of a castle wall', motifs: [up('battlement'), backwards('battlement')], unit: 'shape' },
+  { id: 'o-key4', name: 'Spirals four ways', spoken: 'square spirals in four positions: as drawn, flipped left to right, flipped upside down, and turned', motifs: [up('key'), backwards('key'), flipped('key'), turned('key')], unit: 'shape' },
 ];
 
 /**
@@ -88,15 +88,15 @@ export const MOVE_KINDS: { kind: MoveKind; label: string; question: Question | n
 ];
 
 /** "the middle of a letter" or "the gap between two letters", for a place on the strip. */
-export const placeWords = (at: number) => (Number.isInteger(at) ? 'through the middle of a letter' : 'between two letters');
+export const placeWords = (at: number, unit = 'letter') => (Number.isInteger(at) ? `through the middle of a ${unit}` : `between two ${unit}s`);
 
 /** What a move does, as a phrase after "The pattern". */
-export function describeMove(m: Move): string {
+export function describeMove(m: Move, unit = 'letter'): string {
   switch (m.kind) {
     case 'slide': return 'slid along by one repeat';
-    case 'v': return `flipped in a vertical mirror ${placeWords(m.at)}`;
+    case 'v': return `flipped in a vertical mirror ${placeWords(m.at, unit)}`;
     case 'h': return 'flipped in the horizontal mirror along the middle of the strip';
-    case 'r': return `given a half turn about a point ${Number.isInteger(m.at) ? 'in the middle of a letter' : 'between two letters'}`;
+    case 'r': return `given a half turn about a point ${Number.isInteger(m.at) ? `in the middle of a ${unit}` : `between two ${unit}s`}`;
     case 'glide': return 'flipped top to bottom and then slid along by half a repeat';
   }
 }
@@ -127,6 +127,9 @@ export function placeClass(f: Frieze, at: number): number {
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 export const motifAt = (f: Frieze, k: number) => f.motifs[mod(k, f.motifs.length)];
 
+/** The stroke path for a letter or an ornamental tile. */
+export const glyphPath = (glyph: string) => LETTER_PATHS[glyph] ?? ORNAMENTS[glyph].path;
+
 /** The SVG transform that draws a 100 × 100 cell in each orientation. */
 export const ORIENT: Record<Orientation, string> = {
   0: '',
@@ -145,7 +148,7 @@ export const FOOTPRINT_CATEGORY: Record<string, string> = { foot: 'e', feet: 'eh
 
 /** The orientations that leave a letter looking the same (its own symmetries). */
 function stabilizer(letter: string): Orientation[] {
-  const cat = CATEGORIES.find(c => c.id === (LETTER_CATEGORY[letter] ?? FOOTPRINT_CATEGORY[letter]))!;
+  const cat = CATEGORIES.find(c => c.id === (LETTER_CATEGORY[letter] ?? ORNAMENTS[letter]?.category ?? FOOTPRINT_CATEGORY[letter]))!;
   return cat.ops.map(op => BIT[op]);
 }
 
@@ -262,9 +265,10 @@ export function groupHint(f: Frieze, pick: FriezeGroup, questions = QUESTIONS): 
 
 /** The sentence said after a move: the move, and whether the strip lands on itself. */
 export function moveResult(f: Frieze, m: Move): string {
+  const u = unitOf(f);
   const said = isSymmetry(f, m)
-    ? `The pattern ${describeMove(m)}: every letter lands exactly on a matching letter, so it looks the same.`
-    : `The pattern ${describeMove(m)}: the letters don't land on matching letters, so it looks different.`;
+    ? `The pattern ${describeMove(m, u)}: every ${u} lands exactly on a matching ${u}, so it looks the same.`
+    : `The pattern ${describeMove(m, u)}: the ${u}s don't land on matching ${u}s, so it looks different.`;
   if (m.kind === 'glide' && isSymmetry(f, m) && !isSymmetry(f, { kind: 'h' })) {
     return `${said} The flip on its own does not work here, so this glide is a new symmetry.`;
   }
@@ -279,8 +283,8 @@ export function stillPossible(g: FriezeGroup, findings: Partial<Record<Question,
 /**
  * One frieze module: its strips, the moves offered, the questions asked and the groups to pick from.
  * Part 1 leaves out glide reflections: first one letter repeated, which has exactly that letter's
- * own symmetries, then two letters taking turns, none of which has a glide. Part 2 adds glides and
- * the strips that need them.
+ * own symmetries, then Greek borders, none of which has a glide. Part 2 adds glides and the strips
+ * that need them.
  */
 export interface FriezeLevel {
   friezes: Frieze[];
@@ -296,11 +300,12 @@ const pickGroups = (ids: string[]) => ids.map(id => GROUPS.find(g => g.id === id
 
 const PART_ONE_ROWS = [
   { label: 'One letter repeated', ids: ['G', 'A', 'B', 'N', 'H'] },
-  { label: 'Two letters taking turns', ids: ['FFv', 'NF', 'DDv', 'BE', 'FFr', 'AV', 'HO', 'RL', 'NZ', 'CD'] },
+  { label: 'Greek borders', ids: ['o-wave', 'o-egg', 'o-laurel', 'o-sspiral', 'o-bead', 'o-key', 'o-anthemion', 'o-volute', 'o-keyturn', 'o-ring'] },
 ];
 
 const PART_TWO_ROWS = [
-  { label: 'Patterns with glides', ids: ['Ff', 'Aa', 'LLh', 'NNh', 'PPh', 'UUh', 'F4', 'FFhh'] },
+  { label: 'Letters with glides', ids: ['Ff', 'Aa'] },
+  { label: 'Borders with glides', ids: ['o-olive', 'o-zigzag', 'o-keyflip', 'o-sine', 'o-key4', 'o-fret'] },
   { label: 'One letter repeated', ids: ['G', 'A', 'B', 'N', 'H'] },
 ];
 

@@ -86,26 +86,27 @@ describe('the two parts', () => {
     expect(screen.getAllByRole('row')).toHaveLength(1 + 1 + 5)
   })
 
-  it('offers two letters taking turns as more part 1 problems', async () => {
+  it('offers Greek borders as more part 1 problems', async () => {
     const user = userEvent.setup()
     render(<FriezeDemo />)
     const rows = screen.getAllByRole('group', { name: /^Pattern:/ })
-    expect(rows.map(r => r.getAttribute('aria-label'))).toEqual(['Pattern: one letter repeated', 'Pattern: two letters taking turns'])
-    await user.click(screen.getByRole('button', { name: 'N F N F' }))
-    // N's own half turn fails once F is next to it.
-    await user.click(screen.getByRole('button', { name: /^Half turn/ }))
-    await user.click(screen.getByRole('button', { name: /^Half-turn centre on letter 4\b/ }))
-    expect(screen.getByRole('status')).toHaveTextContent('looks different')
-    await user.click(screen.getByRole('button', { name: /^Half turn/ }))
-    await user.click(screen.getByRole('button', { name: /^Half-turn centre between letters 4 and 5\b/ }))
-    await user.click(screen.getByRole('button', { name: 'Hop' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Yes: N alternating with F is a hop')
+    expect(rows.map(r => r.getAttribute('aria-label'))).toEqual(['Pattern: one letter repeated', 'Pattern: greek borders'])
+    await user.click(screen.getByRole('button', { name: 'Egg and dart' }))
+    // A mirror through an egg works; one between an egg and a dart does not.
+    await user.click(screen.getByRole('button', { name: /^Vertical mirror/ }))
+    await user.click(screen.getByRole('button', { name: /^Mirror between shapes 4 and 5\b/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('the shapes don\'t land on matching shapes')
+    await user.click(screen.getByRole('button', { name: /^Vertical mirror/ }))
+    await user.click(screen.getByRole('button', { name: /^Mirror through shape 4\b/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('through the middle of a shape: every shape lands exactly on a matching shape')
+    await user.click(screen.getByRole('button', { name: 'Sidle' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Yes: egg and dart')
   })
 
   it('offers more glide patterns in part 2', async () => {
     const user = userEvent.setup()
     render(<FriezeDemo level={PART_TWO} />)
-    await user.click(screen.getByRole('button', { name: 'F four ways' }))
+    await user.click(screen.getByRole('button', { name: 'Spirals four ways' }))
     await user.click(screen.getByRole('button', { name: /^Glide reflection/ }))
     expect(screen.getByRole('status')).toHaveTextContent('so this glide is a new symmetry')
     await user.click(screen.getByRole('button', { name: 'Spinning sidle' }))
