@@ -303,3 +303,21 @@
   font-weight: 400;
   font-size: 0.85em;
 }
+
+/* The "Try it with your feet" activity below the demo. */
+.frieze-activity {
+  margin: 24px 0;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.frieze-activity h2 {
+  margin-top: 0;
+}
+
+.frieze-activity ul {
+  padding-left: 1.25rem;
+}

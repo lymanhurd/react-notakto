@@ -40,6 +40,25 @@ const FriezeSymmetries = () => (
       itself. Each of these strips still lands in one of the same five groups.
     </p>
     <FriezeDemo />
+    <aside className="frieze-activity" aria-labelledby="feet-activity-heading">
+      <h2 id="feet-activity-heading">Try it with your feet</h2>
+      <p>
+        Conway&rsquo;s names are meant to be acted out. Put a strip of tape on the floor for the middle line of
+        the frieze, and take turns moving along it in each of these ways:
+      </p>
+      <ul>
+        <li><strong>Hop:</strong> hop along on one foot.</li>
+        <li><strong>Sidle:</strong> face across the tape and shuffle sideways, feet side by side.</li>
+        <li><strong>Jump:</strong> jump along with both feet together, one on each side of the tape.</li>
+        <li><strong>Spinning hop:</strong> hop on one foot, turning half a turn with every hop.</li>
+        <li><strong>Spinning jump:</strong> jump with both feet together, turning half a turn with every jump.</li>
+      </ul>
+      <p>
+        Then check the trail. Where would a mirror go? Where could you stand and spin half a turn without the
+        prints changing? For a lasting trail, step on paper with chalky shoes or trace around your feet. As a
+        game, one student makes a trail in secret and the others name its group.
+      </p>
+    </aside>
     <p>
       There are seven frieze groups in all. The last two need a new kind of move, the glide reflection, which
       comes in <a href="/symmetry/glides/">Frieze Patterns II: Glide Reflections</a>.

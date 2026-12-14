@@ -42,6 +42,20 @@ const GlideSymmetries = () => (
       half turns.
     </p>
     <FriezeDemo level={PART_TWO} />
+    <aside className="frieze-activity" aria-labelledby="feet-activity-heading">
+      <h2 id="feet-activity-heading">Try it with your feet</h2>
+      <p>
+        With a strip of tape on the floor as the middle line, act out the two new groups:
+      </p>
+      <ul>
+        <li><strong>Step:</strong> just walk along the tape, left foot on one side and right foot on the other.</li>
+        <li><strong>Spinning sidle:</strong> face across the tape and take a sideways step, then turn half a turn and take another, and keep going.</li>
+      </ul>
+      <p>
+        In the step, no single move carries one footprint onto the next: it takes a flip and a slide together.
+        That is the glide reflection. Then try all seven ways in a row, and have classmates name each trail.
+      </p>
+    </aside>
   </main>
 );
 
