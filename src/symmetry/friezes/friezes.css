@@ -322,8 +322,17 @@
   padding-left: 1.25rem;
 }
 
-/* The rest of a family of mirrors or centres that works: one every half repeat. */
-.frieze-strip .echo,
-.frieze-strip .symmetry-mark.echo {
-  opacity: 0.55;
+/* The two families of a working mirror or half turn: the chosen one and its copies a repeat apart
+   (solid), and the second family half a repeat over (dashed, paler). */
+.frieze-strip .family-first .symmetry-mark,
+.frieze-strip .symmetry-mark.family-first {
+  stroke-dasharray: none;
+}
+
+.frieze-strip .family-second {
+  opacity: 0.6;
+}
+
+.frieze-strip .symmetry-mark.family-second {
+  stroke-dasharray: 3 7;
 }

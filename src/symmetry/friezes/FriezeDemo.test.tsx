@@ -90,15 +90,20 @@ describe('places to try', () => {
     expect(screen.getAllByRole('button', { name: /^Half-turn centre / })).toHaveLength(2)
   })
 
-  it('draws the whole family of mirrors, one every half repeat, once one works', async () => {
+  it('draws two families once a mirror works: copies a repeat apart, and a second family half a repeat over', async () => {
     const user = userEvent.setup()
     const { container } = render(<FriezeDemo />)
     await user.click(screen.getByRole('button', { name: 'Egg and dart' }))
     await user.click(screen.getByRole('button', { name: /^Vertical mirror/ }))
     await user.click(screen.getByRole('button', { name: /^Mirror through shape 4\b/ }))
-    const xs = [...container.querySelectorAll('.frieze-strip line.symmetry-mark')].map(l => Number(l.getAttribute('x1')))
-    // Repeat of two shapes (200 units), so mirrors 100 apart: through every egg and every dart.
-    expect(xs.slice(1).map((x, i) => x - xs[i])).toEqual(Array(xs.length - 1).fill(100))
+    const xs = (cls: string) => [...container.querySelectorAll(`.frieze-strip line.${cls}`)].map(l => Number(l.getAttribute('x1')))
+    // Egg and dart repeats every two shapes (200 units): the chosen family through every egg,
+    // the second family through every dart, 100 units over.
+    const first = xs('family-first'), second = xs('family-second')
+    expect(first).toContain(450)
+    expect(first.slice(1).map((x, i) => x - first[i])).toEqual(Array(first.length - 1).fill(200))
+    expect(second.slice(1).map((x, i) => x - second[i])).toEqual(Array(second.length - 1).fill(200))
+    expect(second.map(x => (x - 450 + 1000) % 200)).toEqual(Array(second.length).fill(100))
   })
 })
 

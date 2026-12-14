@@ -55,17 +55,20 @@ const Arrow = ({ from, to, y }: { from: number; to: number; y: number }) => (
 );
 
 /**
- * A mirror or half turn that works brings a whole family with it, one every half repeat along the
- * strip. Returns the places of that family in view (just the chosen place if the move fails).
+ * A mirror or half turn that works comes in two families. The first is the chosen one and its copies
+ * one whole repeat apart (slide, then the move, then slide back). The second sits half a repeat over:
+ * the move followed by a slide of one repeat is the same kind of move there. Returns the places in
+ * view, each marked with its family (just the chosen place if the move fails).
  */
-function family(f: Frieze, m: Move & { at: number }): number[] {
-  if (!isSymmetry(f, m)) return [m.at];
-  const step = f.motifs.length / 2;
-  const places: number[] = [];
-  for (let at = m.at - Math.ceil(VIEW_CELLS / step) * step; at <= VIEW_CELLS; at += step) {
-    if (at >= -0.5 && at <= VIEW_CELLS - 0.5) places.push(at);
+function families(f: Frieze, m: Move & { at: number }): { at: number; second: boolean }[] {
+  if (!isSymmetry(f, m)) return [{ at: m.at, second: false }];
+  const half = f.motifs.length / 2;
+  const out: { at: number; second: boolean }[] = [];
+  for (let i = -2 * VIEW_CELLS; i <= 2 * VIEW_CELLS; i++) {
+    const at = m.at + i * half;
+    if (at >= -0.5 && at <= VIEW_CELLS - 0.5) out.push({ at, second: Math.abs(i) % 2 === 1 });
   }
-  return places;
+  return out;
 }
 
 /** The mark for a move: mirror line, half-turn lens, glide axis with its slide, or the slide itself. */
@@ -75,15 +78,15 @@ function MoveMark({ f, m }: { f: Frieze; m: Move }) {
     case 'slide': return <Arrow from={MIDDLE_X} to={MIDDLE_X + p * CELL} y={-6} />;
     case 'v': return (
       <g className={`place-${placeClass(f, m.at)}`}>
-        {family(f, m).map(at => (
-          <line key={at} className={`symmetry-mark${at === m.at ? '' : ' echo'}`} x1={xOf(at)} y1={-12} x2={xOf(at)} y2={112} />
+        {families(f, m).map(({ at, second }) => (
+          <line key={at} className={`symmetry-mark family-${second ? 'second' : 'first'}`} x1={xOf(at)} y1={-12} x2={xOf(at)} y2={112} />
         ))}
       </g>
     );
     case 'h': return <line className="symmetry-mark" x1={0} y1={MID_Y} x2={VIEW_CELLS * CELL} y2={MID_Y} />;
     case 'r': return (
       <g className={`place-${placeClass(f, m.at)}`}>
-        {family(f, m).map(at => <g key={at} className={at === m.at ? undefined : 'echo'}><Lens x={xOf(at)} /></g>)}
+        {families(f, m).map(({ at, second }) => <g key={at} className={`family-${second ? 'second' : 'first'}`}><Lens x={xOf(at)} /></g>)}
       </g>
     );
     case 'glide': return (
@@ -267,7 +270,9 @@ const FriezeDemo = ({ level = PART_ONE }: { level?: FriezeLevel }) => {
       <p className="frieze-legend">
         {choosing
           ? `Pick a ${choosing === 'v' ? 'mirror line' : 'centre'} on the strip. There is one of each kind of place; try them all. One that works brings a copy every half repeat.`
-          : move
+          : move && (move.m.kind === 'v' || move.m.kind === 'r') && isSymmetry(f, move.m)
+            ? `It works, so it comes in two families. Solid: the ${move.m.kind === 'v' ? 'mirror' : 'centre'} you chose and its copies one repeat apart. Dashed and paler: a second family, half a repeat over.`
+            : move
             ? 'The pattern turns grey and the moved copy is drawn over it in teal; the move is marked in orange.'
             : 'Pick a move below to see a copy of the strip carried through it.'}
       </p>
