@@ -55,8 +55,22 @@ describe('search and sharing tags', () => {
     document.body.innerHTML = ''
   })
 
-  it('leaves other pages without an intro', () => {
-    expect(staticIntro('/about/', '<title>About</title>')).toBe('')
+  it('gives the other indexable pages an accessible intro, so their HTML is not one empty shell', async () => {
+    for (const path of ['/', '/computing/', '/about/', '/contact/', '/accessibility/', '/privacy/']) {
+      const file = entries.find(([p]) => p === path)![1]
+      const intro = staticIntro(path, readPage(file))
+      expect(intro, path).toContain('<h1>')
+      document.body.innerHTML = `<div id="root">${intro}</div>`
+      const results = await axe.run(document.body, { rules: { region: { enabled: false } } })
+      expect(results.violations.map(v => v.id), path).toEqual([])
+    }
+    document.body.innerHTML = ''
+  })
+
+  it('leaves unreleased pages and discussion.html without an intro', () => {
+    expect(staticIntro('/symmetry/', readPage('symmetry/index.html'))).toBe('')
+    expect(staticIntro('/progress/', readPage('progress/index.html'))).toBe('')
+    expect(staticIntro('/discussion.html', readPage('discussion.html'))).toBe('')
   })
 })
 
