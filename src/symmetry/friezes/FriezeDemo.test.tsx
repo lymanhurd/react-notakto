@@ -43,7 +43,7 @@ describe('the frieze demo', () => {
     render(<FriezeDemo />)
     await user.click(screen.getByRole('button', { name: 'N N N N' }))
     await user.click(screen.getByRole('button', { name: /^Half turn/ }))
-    screen.getByRole('button', { name: /^Half-turn centre between letters 3 and 4\b/ }).focus()
+    screen.getByRole('button', { name: /^Half-turn centre between letters 4 and 5\b/ }).focus()
     await user.keyboard('{Enter}')
     expect(screen.getByRole('status')).toHaveTextContent('half turn about a point between two letters: every letter lands exactly')
   })
@@ -71,9 +71,34 @@ describe('partial findings', () => {
     expect(screen.getByRole('button', { name: 'Sidle' })).toBeEnabled()
 
     await user.click(screen.getByRole('button', { name: /^Vertical mirror/ }))
-    expect(screen.getByRole('button', { name: /^Mirror through letter 2, kind 1 of 2, tried: looks different/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Mirror through letter 4, kind 1 of 2, tried: looks different/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^Mirror between letters 4 and 5,/ }))
     expect(screen.getByRole('button', { name: 'Sidle, ruled out' })).toBeDisabled()
+  })
+})
+
+describe('places to try', () => {
+  it('offers one place of each kind, not a crowd of lines closer than any real mirrors', async () => {
+    const user = userEvent.setup()
+    render(<FriezeDemo />)
+    // One letter repeated: through a letter, and between two.
+    await user.click(screen.getByRole('button', { name: /^Vertical mirror/ }))
+    expect(screen.getAllByRole('button', { name: /^Mirror / })).toHaveLength(2)
+    // Egg and dart repeats every two shapes: two kinds of place.
+    await user.click(screen.getByRole('button', { name: 'Egg and dart' }))
+    await user.click(screen.getByRole('button', { name: /^Half turn/ }))
+    expect(screen.getAllByRole('button', { name: /^Half-turn centre / })).toHaveLength(2)
+  })
+
+  it('draws the whole family of mirrors, one every half repeat, once one works', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<FriezeDemo />)
+    await user.click(screen.getByRole('button', { name: 'Egg and dart' }))
+    await user.click(screen.getByRole('button', { name: /^Vertical mirror/ }))
+    await user.click(screen.getByRole('button', { name: /^Mirror through shape 4\b/ }))
+    const xs = [...container.querySelectorAll('.frieze-strip line.symmetry-mark')].map(l => Number(l.getAttribute('x1')))
+    // Repeat of two shapes (200 units), so mirrors 100 apart: through every egg and every dart.
+    expect(xs.slice(1).map((x, i) => x - xs[i])).toEqual(Array(xs.length - 1).fill(100))
   })
 })
 

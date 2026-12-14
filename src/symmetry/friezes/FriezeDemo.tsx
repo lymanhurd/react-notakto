@@ -54,14 +54,38 @@ const Arrow = ({ from, to, y }: { from: number; to: number; y: number }) => (
   </g>
 );
 
+/**
+ * A mirror or half turn that works brings a whole family with it, one every half repeat along the
+ * strip. Returns the places of that family in view (just the chosen place if the move fails).
+ */
+function family(f: Frieze, m: Move & { at: number }): number[] {
+  if (!isSymmetry(f, m)) return [m.at];
+  const step = f.motifs.length / 2;
+  const places: number[] = [];
+  for (let at = m.at - Math.ceil(VIEW_CELLS / step) * step; at <= VIEW_CELLS; at += step) {
+    if (at >= -0.5 && at <= VIEW_CELLS - 0.5) places.push(at);
+  }
+  return places;
+}
+
 /** The mark for a move: mirror line, half-turn lens, glide axis with its slide, or the slide itself. */
 function MoveMark({ f, m }: { f: Frieze; m: Move }) {
   const p = f.motifs.length;
   switch (m.kind) {
     case 'slide': return <Arrow from={MIDDLE_X} to={MIDDLE_X + p * CELL} y={-6} />;
-    case 'v': return <g className={`place-${placeClass(f, m.at)}`}><line className="symmetry-mark" x1={xOf(m.at)} y1={-12} x2={xOf(m.at)} y2={112} /></g>;
+    case 'v': return (
+      <g className={`place-${placeClass(f, m.at)}`}>
+        {family(f, m).map(at => (
+          <line key={at} className={`symmetry-mark${at === m.at ? '' : ' echo'}`} x1={xOf(at)} y1={-12} x2={xOf(at)} y2={112} />
+        ))}
+      </g>
+    );
     case 'h': return <line className="symmetry-mark" x1={0} y1={MID_Y} x2={VIEW_CELLS * CELL} y2={MID_Y} />;
-    case 'r': return <g className={`place-${placeClass(f, m.at)}`}><Lens x={xOf(m.at)} /></g>;
+    case 'r': return (
+      <g className={`place-${placeClass(f, m.at)}`}>
+        {family(f, m).map(at => <g key={at} className={at === m.at ? undefined : 'echo'}><Lens x={xOf(at)} /></g>)}
+      </g>
+    );
     case 'glide': return (
       <>
         <line className="symmetry-mark glide" x1={0} y1={MID_Y} x2={VIEW_CELLS * CELL} y2={MID_Y} />
@@ -81,11 +105,13 @@ function placeName(at: number, first: number, unit: string): string {
  * The mirrors or centres to choose from, as buttons drawn on the strip. Places that act the same
  * (half a repeat apart) share a colour and dash pattern; a kind of place already tried shows ✓ or ✗.
  */
-function Candidates({ f, kind, first, last, tried, onPick }: {
-  f: Frieze; kind: 'v' | 'r'; first: number; last: number; tried: Set<string>; onPick: (at: number) => void;
+function Candidates({ f, kind, first, tried, onPick }: {
+  f: Frieze; kind: 'v' | 'r'; first: number; tried: Set<string>; onPick: (at: number) => void;
 }) {
-  const places: number[] = [];
-  for (let at = first; at <= last; at += 0.5) places.push(at);
+  // One place of each kind, side by side in the middle of the strip. Places half a repeat apart act
+  // the same, so drawing more would only crowd the strip with lines closer together than any real
+  // mirrors or centres can be. A single repeated letter still offers both "through" and "between".
+  const places = candidatePlaces(f);
   return (
     <>
       {places.map(at => {
@@ -120,6 +146,11 @@ function Candidates({ f, kind, first, last, tried, onPick }: {
   );
 }
 
+/** The places offered for a mirror or centre: one of each kind, starting at the middle cell. */
+function candidatePlaces(f: Frieze): number[] {
+  return Array.from({ length: Math.max(f.motifs.length, 2) }, (_, i) => MIDDLE + i / 2);
+}
+
 /** On a narrow screen the strip shows only the five middle cells, so the letters stay a readable size. */
 function useNarrow(): boolean {
   const query = '(max-width: 560px)';
@@ -149,7 +180,6 @@ const FriezeDemo = ({ level = PART_ONE }: { level?: FriezeLevel }) => {
   const f = FRIEZES[index];
   const narrow = useNarrow();
   const first = narrow ? MIDDLE - 2 : 1;
-  const last = narrow ? MIDDLE + 2 : VIEW_CELLS - 2;
   const viewBox = narrow ? `${(MIDDLE - 2) * CELL} -20 ${5 * CELL} 140` : `0 -20 ${VIEW_CELLS * CELL} 140`;
 
   const choose = (i: number) => {
@@ -232,11 +262,11 @@ const FriezeDemo = ({ level = PART_ONE }: { level?: FriezeLevel }) => {
           </g>
         )}
         {move && <MoveMark f={f} m={move.m} />}
-        {choosing && <Candidates f={f} kind={choosing} first={first} last={last} tried={tried} onPick={at => play({ kind: choosing, at })} />}
+        {choosing && <Candidates f={f} kind={choosing} first={first} tried={tried} onPick={at => play({ kind: choosing, at })} />}
       </svg>
       <p className="frieze-legend">
         {choosing
-          ? `Pick a ${choosing === 'v' ? 'mirror line' : 'centre'} on the strip. Places with the same colour act the same, so try one of each colour.`
+          ? `Pick a ${choosing === 'v' ? 'mirror line' : 'centre'} on the strip. There is one of each kind of place; try them all. One that works brings a copy every half repeat.`
           : move
             ? 'The pattern turns grey and the moved copy is drawn over it in teal; the move is marked in orange.'
             : 'Pick a move below to see a copy of the strip carried through it.'}
