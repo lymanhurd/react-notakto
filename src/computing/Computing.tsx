@@ -5,6 +5,7 @@ import SiteFooter from '../shared/SiteFooter';
 import CourseSwitch from '../shared/CourseSwitch';
 import SiteNav from '../shared/SiteNav';
 import ContactActions from '../shared/ContactActions';
+import PuzzleTeaser from './daily/PuzzleTeaser';
 
 /** Landing page for Computing in the Small: same layout and rules as the games landing page. */
 const Computing = () => (
@@ -32,6 +33,7 @@ const Computing = () => (
             with more to follow. Check back soon.
           </p>
         </aside>
+        <PuzzleTeaser />
 
         <section id="lessons" aria-labelledby="lessons-heading">
           <p className="eyebrow">Explore free, right in your browser</p>

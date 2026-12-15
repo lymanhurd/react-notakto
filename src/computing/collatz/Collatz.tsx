@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { markExplored } from '../explored';
 import '../../shared/theme.css';
 import '../lesson.css';
 import '../tag-systems/tag.css';
@@ -342,6 +343,13 @@ const Collatz = () => {
     : outcomeOf(path);
   const finished = outcome !== null;
   const t = path.length - 1;
+
+  // Badges: a run that reaches 1, 27 followed all the way down, a loop among the negatives.
+  const outcomeKind = outcome?.kind;
+  useEffect(() => {
+    if (outcomeKind === 'one') markExplored('collatz:run', ...(start === 27n && rule === 'standard' ? ['collatz:27' as const] : []));
+    if (outcomeKind === 'cycle' && start < 0n) markExplored('collatz:run', 'collatz:negative-loop');
+  }, [outcomeKind, start, rule]);
   const current = path[t];
 
   const advance = (n = 1) => {

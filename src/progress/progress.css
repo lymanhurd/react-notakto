@@ -154,9 +154,23 @@
   font-size: 1.1rem;
 }
 
-.badges h4 {
+.badges h4,
+.badges h5 {
   margin: 0 0 8px;
   font-size: 1rem;
+}
+
+/* Computing in the Small: a course heading, then its three kinds of badge. */
+.badges h3.badges-course {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 1.2rem;
+}
+
+.badges h4.badge-subhead {
+  margin: 16px 0 10px;
+  font-size: 1.05rem;
 }
 
 .badges-summary {

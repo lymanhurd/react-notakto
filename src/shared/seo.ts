@@ -154,6 +154,11 @@ export const PAGES: Record<string, PageSeo> = {
     teaches: "How a Turing machine follows its rule table, and Radó's busy beaver game: the record holders for 1 to 5 states, and why BB(n) can't be computed.",
     about: ['Turing machine', 'Busy beaver', 'Halting problem', 'Models of computation'],
   },
+  '/computing/daily/': {
+    kind: 'lesson', image: og('computing-daily'), tagline: 'A new Computing in the Small puzzle every day.',
+    teaches: "Practicing the course's ideas: Wolfram's classes and rule numbers for cellular automata, Collatz paths, tag systems and Turing machines, one puzzle a day.",
+    about: ['Cellular automata', 'Collatz conjecture', 'Tag systems', 'Turing machine', 'Logic puzzles'],
+  },
   '/symmetry/': { kind: 'page', image: og('site'), tagline: 'Turn it, flip it, slide it: the mathematics of patterns.', noindex: true },
   '/symmetry/friezes/': { kind: 'page', image: og('site'), tagline: 'Strips of one repeated letter, and the symmetries they share with that letter.', noindex: true },
   '/symmetry/glides/': { kind: 'page', image: og('site'), tagline: 'Flip, then slide half a repeat: the glide reflection and all seven frieze groups.', noindex: true },

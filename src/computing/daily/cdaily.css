@@ -1,0 +1,283 @@
+/* Computing in the Small puzzle of the day. Header, streak and notes come from src/daily/daily.css. */
+
+.computing-daily {
+  --cd-on: var(--ink);
+  --cd-off: var(--surface);
+}
+
+.cd-mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+.cd-exhibit {
+  margin: 0 0 16px;
+}
+
+.cd-picture {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--cd-off);
+}
+
+.cd-picture.cd-grid {
+  max-width: 520px;
+}
+
+html.a11y-large .cd-picture.cd-grid {
+  max-width: 760px;
+}
+
+.cd-paper {
+  fill: var(--cd-off);
+}
+
+.cd-ink {
+  fill: var(--cd-on);
+}
+
+.cd-lines {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 0.06;
+}
+
+.cd-text-version {
+  margin: 10px 0 0;
+}
+
+.cd-text-version summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.cd-rows {
+  max-height: 16rem;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding-left: 3.2rem;
+  font-size: 0.9rem;
+}
+
+.cd-rows.cd-mono {
+  letter-spacing: 0.25em;
+}
+
+.cd-big {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 700;
+}
+
+.cd-table {
+  border-collapse: collapse;
+  margin: 0 0 10px;
+  background: var(--surface);
+}
+
+.cd-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 6px;
+}
+
+.cd-table th,
+.cd-table td {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.cd-table td.cd-mono,
+.cd-table th.cd-mono {
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+}
+
+.cd-feedback:empty {
+  display: none;
+}
+
+.cd-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 0 0 16px;
+}
+
+.cd-answer label {
+  font-weight: 600;
+}
+
+.cd-answer input {
+  width: 8rem;
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: 1.1rem;
+  border: 2px solid var(--muted);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.cd-answer input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cd-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.cd-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  padding: 10px 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.cd-choice span {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.cd-choice:hover:not([aria-disabled='true']) {
+  background: var(--accent-soft);
+}
+
+.cd-choice:focus-visible,
+.cd-pattern:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cd-choice[aria-disabled='true'] {
+  cursor: default;
+  border-color: var(--border);
+}
+
+/* A wrong choice is crossed out, not just greyed, so it doesn't rely on color. */
+.cd-choice.tried strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.cd-patterns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.cd-pattern {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 56px;
+  padding: 8px 6px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.cd-pattern.on {
+  border-color: var(--accent);
+}
+
+.cd-pattern[aria-disabled='true'] {
+  cursor: default;
+}
+
+.cd-triple {
+  display: flex;
+}
+
+.cd-cell {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--muted);
+  background: var(--cd-off);
+}
+
+.cd-cell.on {
+  background: var(--cd-on);
+}
+
+html.a11y-large .cd-cell {
+  width: 20px;
+  height: 20px;
+}
+
+.cd-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cd-bit {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-worked {
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.cd-worked h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.cd-path {
+  overflow-wrap: anywhere;
+}
+
+.cd-trace {
+  max-height: 18rem;
+  overflow: auto;
+  padding-left: 2.6rem;
+  white-space: pre;
+}
+
+.cd-mark {
+  color: var(--last-text);
+  font-weight: 700;
+}
+
+.cd-patterns-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding-left: 1.2rem;
+}
+
+/* High contrast: plain black and white cells. */
+html.a11y-contrast .computing-daily {
+  --cd-on: #000000;
+  --cd-off: #ffffff;
+}

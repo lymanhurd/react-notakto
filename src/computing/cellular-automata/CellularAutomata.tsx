@@ -4,8 +4,9 @@ import '../lesson.css';
 import './ca.css';
 import {
   PATTERNS, type Flip, type Start, complement, evolveWithFlips, toggleFlip, dependsOn, equivalents, evolve, initialRow, isNeighborsOnly, mirror, output,
-  patternLabel, rerandomizeParity, seedFromClock, toggleBit, usedPatterns,
+  patternLabel, representative, rerandomizeParity, seedFromClock, toggleBit, usedPatterns, wolframClass,
 } from './logic';
+import { markExplored } from '../explored';
 import { CATEGORIES, NEIGHBORS_ONLY, type CategoryId } from './categories';
 import { CategoryDialog } from './CategoryDialog';
 import { Cite, ReferenceList } from './references';
@@ -225,6 +226,15 @@ const CellularAutomata = () => {
   // The halves only stay apart on a ring with an even number of cells, so add one cell when needed.
   const parityOn = parity && neighborsOnly;
   const width = parityOn && cells % 2 === 1 ? cells + 1 : cells;
+
+  // Badges: each Wolfram class looked at, Rule 110 (or a relative), and any change made here.
+  useEffect(() => {
+    markExplored(`cellular-automata:class-${wolframClass(rule)}`, ...(representative(rule) === 110 ? ['cellular-automata:110' as const] : []));
+  }, [rule]);
+  const firstSettings = useRef(settings);
+  useEffect(() => {
+    if (settings !== firstSettings.current) markExplored('cellular-automata:run');
+  }, [settings]);
   const [openCategory, setOpenCategory] = useState<CategoryId | null>(null);
   const [ruleDraft, setRuleDraft] = useState(String(rule));
   const [seedDraft, setSeedDraft] = useState(String(seed));

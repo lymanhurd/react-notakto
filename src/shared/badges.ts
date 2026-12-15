@@ -12,13 +12,21 @@ import { load, save } from './storage';
 import { track } from './analytics';
 import { dateKey, loadDaily, puzzleFor } from '../daily/logic';
 import type { Kind } from '../daily/logic';
+import { CKINDS, kindFor, loadComputingDaily } from '../computing/daily/logic';
+import { LESSON_IDS, loadExplored } from '../computing/explored';
+import type { LessonId, Milestone } from '../computing/explored';
+import { lessons } from '../computing/lessons';
 
 export const BADGES_KEY = 'badges';
 
 /** Wins without help needed for a game's Master badge. */
 export const MASTER_WINS = 3;
 
-export type BadgeGroup = 'daily' | 'game' | 'cross';
+/**
+ * daily, game and cross are the games' badges; cdaily (puzzle of the day), lesson and course
+ * belong to Computing in the Small.
+ */
+export type BadgeGroup = 'daily' | 'game' | 'cross' | 'cdaily' | 'lesson' | 'course';
 
 export interface Badge {
   id: string;
@@ -26,9 +34,9 @@ export interface Badge {
   /** How to earn it, as a short sentence. */
   how: string;
   group: BadgeGroup;
-  /** The game's title, for game badges. */
+  /** The game's (or lesson's) title, for game and lesson badges. */
   game?: string;
-  /** The game's short name ("nim", "silver", …), for game badges. */
+  /** The game's or lesson's short name ("nim", "silver", "collatz", …), for game and lesson badges. */
   gameId?: string;
   earned: boolean;
 }
@@ -125,6 +133,97 @@ export function allBadges(): Badge[] {
       earned: records.every(r => r.record.cleanWins >= MASTER_WINS),
     },
   );
+  badges.push(...computingBadges());
+  return badges;
+}
+
+/** The deep dives in each lesson: one or two badges per lesson beyond "Tried It". */
+const DEEP_DIVES: { lesson: LessonId; id: string; title: string; how: string; needs: Milestone[] }[] = [
+  {
+    lesson: 'collatz', id: 'mountain', title: 'Mountain Climber', needs: ['collatz:27'],
+    how: 'Follow 27 all the way down to 1. It climbs as high as 9,232 on the way.',
+  },
+  {
+    lesson: 'collatz', id: 'loop-hunter', title: 'Loop Hunter', needs: ['collatz:negative-loop'],
+    how: 'Find a loop among the negative numbers: a path that never reaches 1.',
+  },
+  {
+    lesson: 'tag-systems', id: 'post', title: "Post's Puzzle", needs: ['tag-systems:post'],
+    how: "Run Post's 3-tag system, the one nobody has solved in a hundred years.",
+  },
+  {
+    lesson: 'tag-systems', id: 'inventor', title: 'Inventor', needs: ['tag-systems:own-halt'],
+    how: 'Write a tag system of your own and run it until it halts.',
+  },
+  {
+    lesson: 'cellular-automata', id: 'classifier', title: 'Classifier',
+    needs: ['cellular-automata:class-1', 'cellular-automata:class-2', 'cellular-automata:class-3', 'cellular-automata:class-4'],
+    how: "Look at a rule from each of Wolfram's four classes.",
+  },
+  {
+    lesson: 'turing-machines', id: 'busy-beaver', title: 'Busy Beaver', needs: ['turing-machines:bb5'],
+    how: 'Run the 5-state champion until it halts, after 47,176,870 steps.',
+  },
+];
+
+const lessonTitle = (id: LessonId) => lessons.find(l => l.href === `/computing/${id}/`)?.title ?? id;
+
+/** The Computing in the Small badges: puzzle of the day, each lesson, and the whole course. */
+function computingBadges(): Badge[] {
+  const daily = loadComputingDaily();
+  const solved = Object.keys(daily.days).filter(d => daily.days[d].solved);
+  const firstTry = solved.filter(d => daily.days[d].tries === 1).length;
+  const kinds = new Set(solved.map(kindFor));
+  const done = loadExplored();
+  const has = (...ms: Milestone[]) => ms.every(m => done[m] !== undefined);
+
+  const badges: Badge[] = [
+    { id: 'cdaily-first', title: 'First Run', how: 'Solve a puzzle of the day.', earned: solved.length > 0 },
+    { id: 'cdaily-3', title: 'Three in a Row', how: 'Reach a 3-day puzzle streak.', earned: daily.best >= 3 },
+    { id: 'cdaily-5', title: 'Full Week', how: 'Reach a 5-day streak: one of each kind of puzzle.', earned: daily.best >= 5 },
+    { id: 'cdaily-20', title: 'Steady State', how: 'Reach a 20-day streak: about a school month.', earned: daily.best >= 20 },
+    { id: 'cdaily-sharp', title: 'First Try', how: 'Solve 5 puzzles of the day on the first try.', earned: firstTry >= 5 },
+    {
+      id: 'cdaily-kinds', title: 'Every Kind',
+      how: 'Solve all five kinds of puzzle: a class, a rule, Collatz, a tag system and a Turing machine.',
+      earned: CKINDS.every(k => kinds.has(k)),
+    },
+  ].map(b => ({ ...b, group: 'cdaily' as const }));
+
+  for (const lesson of LESSON_IDS) {
+    const g = { group: 'lesson' as const, game: lessonTitle(lesson), gameId: lesson };
+    badges.push({
+      ...g, id: `${lesson}-tried`, title: 'Tried It',
+      how: `Open ${lessonTitle(lesson)} and run something.`, earned: has(`${lesson}:run`),
+    });
+    for (const d of DEEP_DIVES.filter(d => d.lesson === lesson)) {
+      badges.push({ ...g, id: `${lesson}-${d.id}`, title: d.title, how: d.how, earned: has(...d.needs) });
+    }
+  }
+
+  const course = { group: 'course' as const };
+  badges.push(
+    {
+      ...course, id: 'course-explorer', title: 'Explored Every Module',
+      how: 'Try every lesson in Computing in the Small.',
+      earned: LESSON_IDS.every(l => has(`${l}:run`)),
+    },
+    {
+      ...course, id: 'course-complete', title: 'Course Complete',
+      how: 'Earn every lesson badge.',
+      earned: DEEP_DIVES.every(d => has(...d.needs)) && LESSON_IDS.every(l => has(`${l}:run`)),
+    },
+    {
+      ...course, id: 'course-two-machines', title: 'One Problem, Two Machines',
+      how: 'Run 3N+1 to the end in the Collatz lesson, then run the tag system that computes it.',
+      earned: has('collatz:run', 'tag-systems:collatz'),
+    },
+    {
+      ...course, id: 'course-universal', title: 'Universal',
+      how: 'Run Rule 110, a tag system and a Turing machine: three tiny machines that can each compute anything.',
+      earned: has('cellular-automata:110', 'tag-systems:run', 'turing-machines:run'),
+    },
+  );
   return badges;
 }
 
@@ -149,8 +248,8 @@ export function syncBadges(today: string = dateKey()): Badge[] {
 }
 
 /**
- * Record a newly earned badge in Umami. `game` is the game's short name for game
- * badges, or "daily" / "cross" for Daily Challenge and across-games badges;
+ * Record a newly earned badge in Umami. `game` is the game's or lesson's short name
+ * for game and lesson badges, or the group ("daily", "cross", "cdaily", "course") for the rest;
  * `total` is how many badges this player has earned, counting this one.
  */
 function trackBadge(b: Badge, total: number): void {

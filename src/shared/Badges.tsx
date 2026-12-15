@@ -31,9 +31,11 @@ export function NewBadges() {
   );
 }
 
-const GROUP_TITLES: Record<Exclude<BadgeGroup, 'game'>, string> = {
+const GROUP_TITLES: Record<Exclude<BadgeGroup, 'game' | 'lesson'>, string> = {
   daily: 'Daily Challenge',
   cross: 'Across games',
+  cdaily: 'Puzzle of the day',
+  course: 'Across the course',
 };
 
 const shortDate = (date: string) => {
@@ -64,12 +66,28 @@ export function BadgeShelf() {
   });
   const isEarned = (b: Badge) => b.earned || dates[b.id] !== undefined;
   const earnedCount = badges.filter(isEarned).length;
-  const gameTitles = [...new Set(badges.filter(b => b.group === 'game').map(b => b.game!))];
-
+  const titles = (group: BadgeGroup) => [...new Set(badges.filter(b => b.group === group).map(b => b.game!))];
   const list = (items: Badge[]) => (
     <ul className="badge-list">
       {items.map(b => <BadgeItem key={b.id} badge={b} date={dates[b.id]} />)}
     </ul>
+  );
+
+  /** One small card per game (or lesson), each with its own badges. */
+  const byTitle = (group: 'game' | 'lesson', Heading: 'h4' | 'h5' = 'h4') => (
+    <div className="badge-games">
+      {titles(group).map(title => {
+        const items = badges.filter(b => b.group === group && b.game === title);
+        return (
+          <div className="badge-game" key={title}>
+            <Heading className="badge-game-title">
+              {title} <span className="badge-game-count">{items.filter(isEarned).length}/{items.length}</span>
+            </Heading>
+            {list(items)}
+          </div>
+        );
+      })}
+    </div>
   );
 
   return (
@@ -83,20 +101,20 @@ export function BadgeShelf() {
       {list(badges.filter(b => b.group === 'daily'))}
 
       <h3>Games</h3>
-      <div className="badge-games">
-        {gameTitles.map(title => {
-          const items = badges.filter(b => b.game === title);
-          return (
-            <div className="badge-game" key={title}>
-              <h4>{title} <span className="badge-game-count">{items.filter(isEarned).length}/{items.length}</span></h4>
-              {list(items)}
-            </div>
-          );
-        })}
-      </div>
+      {byTitle('game')}
 
       <h3>{GROUP_TITLES.cross}</h3>
       {list(badges.filter(b => b.group === 'cross'))}
+
+      <h3 className="badges-course" id="computing-badges">Computing in the Small</h3>
+      <h4 className="badge-subhead">{GROUP_TITLES.cdaily}</h4>
+      {list(badges.filter(b => b.group === 'cdaily'))}
+
+      <h4 className="badge-subhead">Lessons</h4>
+      {byTitle('lesson', 'h5')}
+
+      <h4 className="badge-subhead">{GROUP_TITLES.course}</h4>
+      {list(badges.filter(b => b.group === 'course'))}
     </section>
   );
 }

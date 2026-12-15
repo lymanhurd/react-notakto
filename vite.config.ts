@@ -94,6 +94,7 @@ const pages: Record<string, string> = {
     cellularAutomata: resolve(__dirname, 'computing/cellular-automata/index.html'),
     tagSystems: resolve(__dirname, 'computing/tag-systems/index.html'),
     turingMachines: resolve(__dirname, 'computing/turing-machines/index.html'),
+    computingDaily: resolve(__dirname, 'computing/daily/index.html'),
     // Not linked anywhere yet, and noindex (see PAGES in src/shared/seo.ts) until it is ready.
     symmetry: resolve(__dirname, 'symmetry/index.html'),
     symmetryLetters: resolve(__dirname, 'symmetry/letters/index.html'),

@@ -23,6 +23,7 @@ import Collatz from './computing/collatz/Collatz'
 import CellularAutomata from './computing/cellular-automata/CellularAutomata'
 import TagSystems from './computing/tag-systems/TagSystems'
 import TuringMachines from './computing/turing-machines/TuringMachines'
+import ComputingDaily from './computing/daily/ComputingDaily'
 import Symmetry from './symmetry/Symmetry'
 import LetterSymmetries from './symmetry/letters/LetterSymmetries'
 import FriezeSymmetries from './symmetry/friezes/FriezeSymmetries'
@@ -70,6 +71,7 @@ const pages: [string, () => ReactElement][] = [
   ['Cellular Automata', () => <CellularAutomata />],
   ['Tag Systems', () => <TagSystems />],
   ['Turing Machines', () => <TuringMachines />],
+  ['Computing Puzzle of the Day', () => <ComputingDaily />],
   ['Symmetry', () => <Symmetry />],
   ['Letter Symmetries', () => <LetterSymmetries />],
   ['Frieze Patterns', () => <FriezeSymmetries />],

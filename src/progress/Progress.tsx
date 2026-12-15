@@ -3,6 +3,7 @@ import { games } from '../landing/games';
 import { BadgeShelf } from '../shared/Badges';
 import { getName, readRecord } from '../shared/player';
 import { currentStreak, dateKey, loadDaily } from '../daily/logic';
+import { loadComputingDaily } from '../computing/daily/logic';
 
 /**
  * The player's record in every game on this device: wins, wins without help and
@@ -13,6 +14,10 @@ export default function Progress() {
   const [rows] = useState(() => games.map(g => ({ game: g, record: readRecord(g.statsKey) })));
   const [daily] = useState(() => {
     const record = loadDaily();
+    return { streak: currentStreak(record, dateKey()), best: record.best };
+  });
+  const [cdaily] = useState(() => {
+    const record = loadComputingDaily();
     return { streak: currentStreak(record, dateKey()), best: record.best };
   });
 
@@ -41,6 +46,13 @@ export default function Progress() {
           ? <>current streak <strong>{daily.streak} {daily.streak === 1 ? 'day' : 'days'}</strong>, best {daily.best}.</>
           : daily.best > 0
             ? <>no streak right now (best {daily.best}). Solve today's puzzle to start a new one.</>
+            : <>solve today's puzzle to start a streak.</>}
+        <br />
+        <a href="/computing/daily/">Computing puzzle of the day</a>:{' '}
+        {cdaily.streak > 0
+          ? <>current streak <strong>{cdaily.streak} {cdaily.streak === 1 ? 'day' : 'days'}</strong>, best {cdaily.best}.</>
+          : cdaily.best > 0
+            ? <>no streak right now (best {cdaily.best}). Solve today's puzzle to start a new one.</>
             : <>solve today's puzzle to start a streak.</>}
       </p>
 

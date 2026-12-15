@@ -21,6 +21,7 @@ const LESSON_KEYS: { lesson: string; href: string; keys: string }[] = [
   { lesson: 'Tag Systems', href: '/computing/tag-systems/', keys: 'Step (or Append and Erase, when steps are shown in stages), Play, Back and Skip to the end are buttons. Tab to the step list or the picture to scroll it with the arrow keys.' },
   { lesson: 'Cellular Automata', href: '/computing/cellular-automata/', keys: 'Tab to the picture, then the arrow keys move a cursor from cell to cell (Shift for 10 at a time, Page Up/Page Down for 10 steps, Home/End to the ends of a step). Enter or Space flips that cell; D describes the picture. The rule bits are buttons: Enter flips a bit. Escape closes a property popup.' },
   { lesson: 'Turing Machines and Busy Beavers', href: '/computing/turing-machines/', keys: 'Step, Play, Reset and Skip to the end are buttons. In the rule table, Write and Move are buttons that switch with Enter or Space, and Next is a menu (Up/Down change the state). Tab to the tape to scroll it with the arrow keys.' },
+  { lesson: 'Puzzle of the Day', href: '/computing/daily/', keys: 'Every answer is a button or a number box: Tab to it, then Enter checks it. Each cellular automaton picture has a text version that reads it row by row, and the eight neighborhood buttons in “Find the rule” switch on and off with Enter or Space.' },
 ];
 
 export default function Accessibility() {

@@ -3,10 +3,11 @@ import '../../shared/theme.css';
 import '../lesson.css';
 import './tag.css';
 import {
-  COLLATZ, MAX_LENGTH, MAX_STEPS, PRESETS, type Outcome, type PresetKind, type TagSystem, Runner,
+  COLLATZ, MAX_LENGTH, MAX_STEPS, POST, PRESETS, type Outcome, type PresetKind, type TagSystem, Runner,
   alphabet, collatzShortcut, haltReason, isSymbol, repeatedSymbol, ruleMap, step, validate,
 } from './logic';
 import { Cite, ReferenceList } from './references';
+import { markExplored } from '../explored';
 
 /** Step-by-step mode keeps every word, so it stops at this many steps (Skip to the end goes much further). */
 const MAX_HISTORY = 5000;
@@ -370,6 +371,23 @@ const TagSystems = () => {
   const t = history.length - 1;
   const reason = valid ? haltReason(system, current) : null;
   const finished = !valid || !!end || reason !== null;
+
+  // Badges: any run, Post's system, a system of the student's own that halts, the Collatz system.
+  const ran = valid && (t > 0 || runOutcome !== null);
+  const halted = valid && ((t > 0 && reason !== null) || runOutcome?.kind === 'halt');
+  const isPost = sameSystem(system, POST);
+  // "Your own" system: not a preset, and changed from the one the page opened with (a puzzle's link opens one).
+  const [openedWith] = useState(system);
+  const own = !preset && !sameSystem(system, openedWith);
+  useEffect(() => {
+    if (!ran) return;
+    markExplored(
+      'tag-systems:run',
+      ...(isPost ? ['tag-systems:post' as const] : []),
+      ...(halted && own ? ['tag-systems:own-halt' as const] : []),
+      ...(halted && isCollatz ? ['tag-systems:collatz' as const] : []),
+    );
+  }, [ran, halted, isPost, isCollatz, own]);
 
   /** Take n whole steps of the trace (fewer if it ends). */
   const commit = (n: number) => {

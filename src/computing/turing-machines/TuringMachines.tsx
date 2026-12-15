@@ -9,6 +9,7 @@ import {
   sameMachine, stateName, step, toCode, validate,
 } from './logic';
 import { Cite, ReferenceList } from './references';
+import { markExplored } from '../explored';
 
 /** Step by step keeps every tape, so it stops after this many steps (Skip to the end goes much further). */
 const MAX_HISTORY = 10_000;
@@ -33,6 +34,7 @@ const moveWord = (m: Move) => (m === 'R' ? 'right' : 'left');
 const stateWord = (s: number) => (s === 0 ? 'Z (halt)' : `state ${stateName(s)}`);
 
 const PRESET_DEFAULT = PRESETS.find(p => p.id === 'bb2')!;
+const BB5_CODE = PRESETS.find(p => p.id === 'bb5')!.code;
 
 function machineFromUrl(): Machine {
   const q = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
@@ -221,6 +223,14 @@ const TuringMachines = () => {
   const t = history.length - 1;
   const halted = current.state === 0;
   const finished = !valid || halted || !!end;
+
+  // Badges: any run, and the 5-state champion run until it halts.
+  const ranTo = halted || runOutcome?.kind === 'halt' ? 'halt' : t > 0 || runOutcome ? 'ran' : null;
+  const isBb5 = toCode(machine) === BB5_CODE;
+  useEffect(() => {
+    if (!ranTo) return;
+    markExplored('turing-machines:run', ...(ranTo === 'halt' && isBb5 ? ['turing-machines:bb5' as const] : []));
+  }, [ranTo, isBb5]);
 
   /** Take n steps (fewer if the run ends). */
   const commit = (n: number) => {
