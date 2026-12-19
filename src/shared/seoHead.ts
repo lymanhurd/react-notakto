@@ -2,6 +2,8 @@
 // Pure string functions, so they run in Node during the build and in the tests.
 
 import { AUTHOR, PAGES, SITE_NAME, SITE_URL, STORE_HOME, WORKSHEETS, catalogEntry, withUtm } from './seo';
+import { games } from '../landing/games';
+import { lessons } from '../computing/lessons';
 
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -128,7 +130,8 @@ export function headTags(path: string, html: string): string {
  */
 export function staticIntro(path: string, html: string): string {
   const seo = PAGES[path];
-  if (!seo || (seo.kind !== 'game' && seo.kind !== 'lesson')) return '';
+  if (!seo || seo.noindex) return '';
+  if (seo.kind !== 'game' && seo.kind !== 'lesson') return pageIntro(path, html);
   const { title, description } = readHead(html);
   const entry = catalogEntry(path);
   const name = entry?.title ?? shortTitle(title);
@@ -148,6 +151,28 @@ export function staticIntro(path: string, html: string): string {
     seo.kind === 'game'
       ? `<p><a href="/">More games at ${escapeHtml(SITE_NAME)}</a></p>`
       : '<p><a href="/computing/">More lessons in Computing in the Small</a></p>',
+  ];
+  return `<div class="page seo-intro"><main>${parts.filter(Boolean).join('')}</main></div>`;
+}
+
+/**
+ * A short static intro for the home page, the Computing hub and the other indexable pages
+ * (About, Contact, Accessibility, Privacy). Without it their HTML before JavaScript runs is
+ * the same empty shell, and search engines can treat them as copies of one another.
+ */
+function pageIntro(path: string, html: string): string {
+  // discussion.html already has its own text, and noindex pages such as /progress/ need none.
+  if (!html.includes('<div id="root"></div>') || /<meta\s+name="robots"[^>]*noindex/.test(html)) return '';
+  const { title, description } = readHead(html);
+  const name = path === '/' ? SITE_NAME : shortTitle(title);
+  const list = (items: { title: string; href: string }[]) =>
+    `<ul>${items.map(i => `<li><a href="${escapeHtml(i.href)}">${escapeHtml(i.title)}</a></li>`).join('')}</ul>`;
+  const parts = [
+    `<h1>${escapeHtml(name)}</h1>`,
+    description ? `<p>${escapeHtml(description)}</p>` : '',
+    path === '/' ? `<h2>Games</h2>${list(games)}<h2>Computing in the Small</h2>${list(lessons)}` : '',
+    path === '/computing/' ? list(lessons) : '',
+    path !== '/' ? `<p><a href="/">${escapeHtml(SITE_NAME)}: free math strategy games and logic puzzles</a></p>` : '',
   ];
   return `<div class="page seo-intro"><main>${parts.filter(Boolean).join('')}</main></div>`;
 }
